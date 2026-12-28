@@ -1,0 +1,29 @@
+# Backup Center
+
+Aplikasi Android pribadi untuk mengelola beberapa akun Google Drive. Minimum Android 12 (API 31). Proyek Gradle berada di root repo. Kode Node di `reference/gdrive-dailox/` hanya menjadi acuan perilaku dan tidak masuk APK.
+
+## Akun
+
+Impor `credentials.json` dan `token.json` untuk akun yang sama dari tab Akun. Gunakan client OAuth berformat `installed` atau `web` dan token yang sudah memiliki `refresh_token` dengan akses Drive. Aplikasi memverifikasi alamat email lewat Drive. Data otorisasi yang diperlukan disimpan secara privat dengan AES-GCM dan kunci Android Keystore. Simpan sendiri kedua berkas asli di tempat aman.
+
+Akun pertama menjadi akun aktif dan utama. Mengganti akun aktif tidak mengubah akun utama. Hapus akun hanya menghapus data aplikasi yang terkait dengan akun itu. Aplikasi tidak mencabut otorisasi di Google.
+
+## Konfigurasi build
+
+Verifikasi versi pada 28 Desember 2026 menggunakan [Google Maven](https://maven.google.com/), [Maven Central](https://repo.maven.apache.org/maven2/), [Gradle](https://services.gradle.org/distributions/gradle-9.6.1-bin.zip.sha256) dan [tabel kompatibilitas AGP](https://developer.android.com/build/releases/agp-9-3-0-release-notes). Target Android 17 menggunakan [SDK 37](https://developer.android.com/about/versions/17/setup-sdk). Gunakan JDK minimal 17 yang kompatibel dengan Gradle. Pengujian lokal memakai JBR 25 dari Android Studio.
+
+| Komponen | Versi | Kegunaan |
+| --- | --- | --- |
+| Gradle Wrapper | 9.6.1 | Build konsisten, checksum distribusi dipin |
+| Android Gradle Plugin | 9.3.3 | Kotlin bawaan, resource, APK, R8 |
+| Kotlin Compose Compiler | 2.4.21 | Kompilasi antarmuka |
+| Activity Compose | 1.13.0 | Satu Activity, pemilih dokumen, tombol kembali |
+| Compose UI dan Foundation | 1.10.5 | Komponen dasar, daftar dan tata letak |
+| Material 3 | 1.4.0 | Tema dan kontrol |
+| Lifecycle | 2.10.0 | ViewModel dan observasi state sadar lifecycle |
+| Coroutines Android | 1.11.0 | Pekerjaan di luar utas utama |
+| JUnit dan org.json | 4.13.2 dan 20250517 | Uji lokal JVM saja |
+
+Versi dependensi dikunci di `gradle/libs.versions.toml`. Untuk regresi, kembalikan entri komponen terkait ke versi terakhir yang lulus build, uji, dan lint di riwayat Git. Untuk compiler, plugin Android atau Gradle, cocokkan dulu versi dalam tabel kompatibilitas dan checksum wrapper. Tidak ada pemroses anotasi atau SDK Drive tambahan.
+
+Build debug menggunakan ID aplikasi berakhiran `.debug` sehingga dapat terpisah dari rilis. R8 memangkas kelas dan resource tak terpakai. Varian debug tetap dapat diperiksa dengan debugger sehingga optimasi penuh dan pengaburan kode hanya berjalan pada rilis.

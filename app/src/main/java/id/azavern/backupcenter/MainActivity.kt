@@ -1,8 +1,7 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,8 +42,11 @@ private fun Shell(model: AppModel) {
     val s by model.state.collectAsStateWithLifecycle()
     val screen = s
     val detail = screen.draft != null
-    BackHandler(detail || screen.busy) { model.back() }
-    Scaffold { padding ->
+    val tabs = rememberSaveableStateHolder()
+    BackHandler(detail || screen.busy || screen.tab != Tab.HOME) { model.back() }
+    Scaffold(bottomBar = {
+        if (!detail && screen.initialized) BottomTabs(screen.tab, model::go)
+    }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
             contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = Space.pageWidth).fillMaxSize().padding(horizontal = Space.md),
@@ -54,8 +56,23 @@ private fun Shell(model: AppModel) {
                     if (detail) IconButton(model::back) {
                         Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
                     }
-                    Text(stringResource(if (detail) R.string.add_account else R.string.tab_accounts),
-                        style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    val title = when {
+                        detail -> R.string.add_account
+                        screen.tab == Tab.HOME -> R.string.app_name
+                        else -> screen.tab.title
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
+                        if (!detail) screen.registry.active?.let {
+                            Text(stringResource(R.string.active_name, it), style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    if (!detail && screen.tab != Tab.ACCOUNTS && screen.registry.active != null) {
+                        IconButton({ model.go(Tab.ACCOUNTS) }) {
+                            Icon(painterResource(R.drawable.ic_accounts), stringResource(R.string.tab_accounts))
+                        }
+                    }
                 }
                 when {
                     screen.busy -> LoadingState()
@@ -64,9 +81,19 @@ private fun Shell(model: AppModel) {
                         stringResource(R.string.retry), model::load)
                     screen.draft != null -> ImportForm(screen.draft,
                         { draft -> model.change { it.copy(draft = draft) } }, model::saveAccount)
-                    else -> Profiles(screen.registry,
-                        { model.change { it.copy(draft = ImportDraft()) } }, model::select, model::primary,
-                        { name -> model.change { it.copy(removing = name) } })
+                    else -> tabs.SaveableStateProvider(screen.tab.name + ":" + screen.registry.active) {
+                        when {
+                            screen.tab == Tab.ACCOUNTS -> Profiles(screen.registry,
+                                model::openImport, model::select, model::primary,
+                                { name -> model.change { it.copy(removing = name) } })
+                            screen.tab == Tab.HOME -> Home(screen.registry, screen.quota, screen.quotaLoading,
+                                screen.quotaError, model::refresh, model::go, model::openImport) {}
+                            screen.registry.active == null -> EmptyState(stringResource(R.string.connect),
+                                stringResource(R.string.connect_desc), action = stringResource(R.string.add_account),
+                                onClick = model::openImport)
+                            screen.tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search)
+                        }
+                    }
                 }
             }
         }

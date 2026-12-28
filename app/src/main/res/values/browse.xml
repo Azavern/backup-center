@@ -1,0 +1,16 @@
+<resources>
+    <string name="root_folder">Drive saya</string>
+    <string name="search_folder">Cari di folder ini</string>
+    <string name="empty_folder">Folder ini kosong</string>
+    <string name="empty_folder_note">Belum ada berkas atau folder di sini.</string>
+    <string name="no_matches">Tidak ada hasil</string>
+    <string name="no_matches_note">Coba nama berkas atau folder lain.</string>
+    <string name="refresh">Muat ulang</string>
+    <string name="shortcut">Pintasan</string>
+    <string name="file_kind">Berkas</string>
+    <string name="folder_kind">Folder</string>
+    <string name="drive_missing">Berkas atau folder tidak ditemukan. Periksa akun dan muat ulang.</string>
+    <string name="drive_no_access">Drive menolak permintaan. Periksa izin akun dan sisa ruang penyimpanan.</string>
+    <string name="drive_limited">Batas permintaan tercapai. Coba beberapa saat lagi.</string>
+    <string name="drive_failed">Drive belum dapat memproses permintaan. Periksa koneksi dan coba lagi.</string>
+</resources>

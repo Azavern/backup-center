@@ -74,7 +74,7 @@ fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
             modifier = Modifier.widthIn(max = Space.pageWidth),
             containerColor = colors.surface,
         ) {
-            Tab.entries.forEach { tab ->
+            Tab.entries.filter { it.enabled }.forEach { tab ->
                 val active = tab == selected
                 NavigationBarItem(
                     selected = active,

@@ -1,0 +1,166 @@
+package id.azavern.backupcenter
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+import java.io.InputStream
+import java.net.URL
+import java.net.URLDecoder
+import java.security.cert.Certificate
+import javax.net.ssl.HttpsURLConnection
+
+class DriveTest {
+    private fun item(id: String, name: String, parent: String? = "top", mime: String = FOLDER) =
+        JSONObject().put("id", id).put("name", name).put("mimeType", mime).put("trashed", false).apply {
+            if (parent != null) put("parents", JSONArray().put(parent))
+        }
+
+    private fun page(vararg items: JSONObject, next: String? = null): JSONObject =
+        JSONObject().put("files", JSONArray(items.toList())).put("nextPageToken", next)
+
+    private val replies = ArrayDeque<Pair<Int, JSONObject>>()
+    private val connections = mutableListOf<FakeConnection>()
+    private val refreshes = mutableListOf<Boolean>()
+    private val pauses = mutableListOf<Long>()
+    private val drive = GoogleDrive("Fixture", DriveTransport(
+        token = { force ->
+            refreshes.add(force)
+            if (force) "renewed" else "first"
+        },
+        connect = { url ->
+            val (status, body) = replies.removeFirst()
+            if (status == 0) throw IOException()
+            FakeConnection(url, status, body.toString()).also { connections.add(it) }
+        },
+        pause = { pauses.add(it) }
+    ))
+
+    @Test fun rootAliasPaginationAndMetadataAreVerified() {
+        replies.add(200 to item("top", "Drive", null))
+        replies.add(200 to page(item("sub", "Zoo"), next = "a + /&b"))
+        val file = item("abc", "Arsip", mime = "text/plain")
+            .put("size", "12345678901")
+            .put("sha256Checksum", "AB".repeat(32))
+            .put("md5Checksum", "cd".repeat(16))
+            .put("appProperties", JSONObject().put("cloneSource", "source"))
+        replies.add(200 to page(file, item("short", "Link", mime = SHORTCUT)))
+
+        val results = drive.children("root")
+        assertEquals(listOf("abc", "short", "sub"), results.map { it.id })
+        assertEquals(12345678901L, results.first().size)
+        assertEquals("ab".repeat(32), results.first().sha256)
+        assertEquals("cd".repeat(16), results.first().md5)
+        assertEquals("source", results.first().cloneSource)
+        assertTrue(results[1].shortcut)
+        assertTrue(results[2].folder)
+        val params = connections.last().url.query.split("&").associate {
+            it.substringBefore("=") to URLDecoder.decode(it.substringAfter("="), "UTF-8")
+        }
+        assertEquals("'top' in parents and trashed = false", params["q"])
+        assertEquals("a + /&b", params["pageToken"])
+        assertTrue(connections.all { it.closed && it.requestMethod == "GET" && !it.instanceFollowRedirects })
+    }
+
+    @Test fun rejectsIncompleteRepeatedOrMisparentedPages() {
+        replies.add(200 to page(next = "same"))
+        replies.add(200 to page(next = "same"))
+        problem(R.string.drive_incomplete_list) { drive.children("top") }
+        replies.add(200 to page().put("incompleteSearch", true))
+        problem(R.string.drive_incomplete_list) { drive.children("top") }
+        replies.add(200 to page(item("abc", "file", "other")))
+        problem(R.string.drive_incomplete_list) { drive.children("top") }
+        val file = item("abc", "file")
+        replies.add(200 to page(file, file))
+        problem(R.string.drive_incomplete_list) { drive.children("top") }
+    }
+
+    @Test fun malformedMetadataAndUnsafeQueriesFailBeforeUse() {
+        problem(R.string.drive_bad_response) { drive.children("x' or trashed = true") }
+        problem(R.string.drive_bad_response) { drive.get("../about") }
+        assertTrue(connections.isEmpty())
+        replies.add(200 to item("different", "filename"))
+        problem(R.string.drive_bad_response) { drive.get("requested") }
+        problem(R.string.drive_trashed) { item("abc", "x").put("trashed", true).toRemote() }
+        problem(R.string.drive_bad_response) { item("abc", "x").put("size", "-1").toRemote() }
+        problem(R.string.drive_bad_response) { item("abc", "x").put("md5Checksum", "bad").toRemote() }
+    }
+
+    @Test fun unauthorizedRefreshesOnlyOnceAndRedirectsNeverRetry() {
+        replies.add(401 to JSONObject())
+        replies.add(401 to JSONObject())
+        assertEquals(401, assertThrows(DriveFailure::class.java) { drive.get("item") }.status)
+        assertEquals(listOf(false, true), refreshes)
+        assertEquals("Bearer renewed", connections.last().getRequestProperty("Authorization"))
+        replies.add(302 to JSONObject())
+        assertFalse(assertThrows(DriveFailure::class.java) { drive.get("item") }.retryable)
+        assertTrue(pauses.isEmpty())
+    }
+
+    @Test fun throttlingRetriesButOrdinaryPermissionFailuresDoNot() {
+        val error = JSONObject("""{"error":{"errors":[{"reason":"userRateLimitExceeded"}]}}""")
+        replies.add(403 to error)
+        replies.add(503 to JSONObject())
+        replies.add(200 to item("ok", "ok"))
+        assertEquals("ok", drive.get("ok").id)
+        assertEquals(listOf(250L, 500L), pauses)
+        replies.add(403 to JSONObject())
+        assertFalse(assertThrows(DriveFailure::class.java) { drive.get("item") }.retryable)
+        repeat(3) { replies.add(0 to JSONObject()) }
+        problem(R.string.drive_network_error) { drive.get("item") }
+    }
+
+    @Test fun protectionUsesAnExactChainAndAlsoChecksPlannedFolders() {
+        val chain = listOf(
+            Remote("leaf", "backup", "text/plain", listOf("daily")),
+            Remote("daily", "dailox", FOLDER, listOf("center")),
+            Remote("center", "BACKUP-CENTER", FOLDER, listOf("group")),
+            Remote("group", "Nihilism", FOLDER)
+        )
+        val result = FixtureDrive(chain).branch("leaf")
+        assertEquals(chain, result)
+        problem(R.string.drive_protected) { protect(result) }
+        problem(R.string.drive_protected) { protect(listOf(Remote("", "dailox", FOLDER)) + result.drop(2)) }
+        protect(result.dropLast(1))
+        assertNull(result.named("missing"))
+        assertEquals("center", result.named("BACKUP-CENTER")?.id)
+        problem(R.string.drive_ambiguous) { (result + result).named("backup") }
+    }
+
+    @Test fun cyclesMultipleParentsAndShortcutAncestorsCannotResolve() {
+        val leaf = Remote("a", "A", FOLDER, listOf("b"))
+        val parent = Remote("b", "B", FOLDER, listOf("a"))
+        problem(R.string.drive_bad_path) { FixtureDrive(listOf(leaf, parent)).branch("a") }
+        problem(R.string.drive_bad_path) {
+            FixtureDrive(listOf(leaf.copy(parents = listOf("b", "c")))).branch("a")
+        }
+        problem(R.string.drive_bad_path) { FixtureDrive(listOf(leaf, parent.copy(mime = SHORTCUT))).branch("a") }
+    }
+
+    private fun problem(message: Int, block: () -> Unit) {
+        assertEquals(message, assertThrows(Problem::class.java) { block() }.messageId)
+    }
+
+    private class FixtureDrive(val items: List<Remote>) : Drive {
+        override fun get(id: String) = items.single { it.id == id }
+        override fun children(parent: String) = items.filter { parent in it.parents }
+    }
+
+    private class FakeConnection(url: URL, val status: Int, val body: String) : HttpsURLConnection(url) {
+        var closed = false
+        override fun disconnect() { closed = true }
+        override fun usingProxy() = false
+        override fun connect() = Unit
+        override fun getResponseCode() = status
+        override fun getInputStream(): InputStream = body.byteInputStream()
+        override fun getErrorStream(): InputStream = body.byteInputStream()
+        override fun getCipherSuite() = "fixture"
+        override fun getLocalCertificates(): Array<Certificate>? = null
+        override fun getServerCertificates(): Array<Certificate> = emptyArray()
+    }
+}
