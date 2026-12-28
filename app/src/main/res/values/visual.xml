@@ -4,6 +4,8 @@
     <string name="tab_upload">Upload</string>
     <string name="tab_tools">Tools</string>
     <string name="tab_accounts">Akun</string>
+    <string name="nav_upload">Unggah</string>
+    <string name="nav_tools">Alat</string>
     <string name="loading_content">Sedang memuat data</string>
     <color name="launcher_background">#00604E</color>
 </resources>

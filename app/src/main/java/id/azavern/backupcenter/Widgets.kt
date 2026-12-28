@@ -6,30 +6,22 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -37,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -51,65 +42,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-
-enum class Tab(val title: Int, val outline: Int, val filled: Int) {
-    HOME(R.string.tab_home, R.drawable.ic_home, R.drawable.ic_home_filled),
-    DRIVE(R.string.tab_drive, R.drawable.ic_drive, R.drawable.ic_drive_filled),
-    UPLOAD(R.string.tab_upload, R.drawable.ic_upload, R.drawable.ic_upload_filled),
-    TOOLS(R.string.tab_tools, R.drawable.ic_tools, R.drawable.ic_tools_filled),
-    ACCOUNTS(R.string.tab_accounts, R.drawable.ic_accounts, R.drawable.ic_accounts_filled),
-}
-
-@Composable
-fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.extraLarge
-    val tabColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = colors.onPrimary,
-        selectedTextColor = colors.primary,
-        indicatorColor = colors.primary,
-        unselectedIconColor = colors.onSurfaceVariant,
-        unselectedTextColor = colors.onSurfaceVariant,
-    )
-    Box(
-        modifier = Modifier.fillMaxWidth()
-            .windowInsetsPadding(NavigationBarDefaults.windowInsets)
-            .padding(start = Space.md, end = Space.md, top = Space.xs, bottom = Space.md),
-        contentAlignment = Alignment.Center,
-    ) {
-        NavigationBar(
-            modifier = Modifier.widthIn(max = Space.navWidth)
-                .shadow(Space.navElevation, shape)
-                .border(Dp.Hairline, colors.outlineVariant, shape),
-            containerColor = if (isSystemInDarkTheme()) colors.surfaceContainerHigh else colors.surfaceContainerLowest,
-            windowInsets = WindowInsets(0, 0, 0, 0),
-        ) {
-            Tab.entries.forEach { tab ->
-                val active = tab == selected
-                NavigationBarItem(
-                    selected = active,
-                    onClick = { onSelect(tab) },
-                    icon = {
-                        Icon(
-                            painterResource(if (active) tab.filled else tab.outline),
-                            contentDescription = null,
-                        )
-                    },
-                    label = {
-                        Text(
-                            stringResource(tab.title),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    colors = tabColors,
-                )
-            }
-        }
-    }
-}
 
 @Composable
 fun EmptyState(
