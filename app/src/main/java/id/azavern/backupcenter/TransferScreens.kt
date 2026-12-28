@@ -117,7 +117,7 @@ fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit) {
             items(plan.lines.size, key = { it }) { i ->
                 val line = plan.lines[i]
                 val message = stringResource(line.label) + if (line.note.isEmpty()) "" else " · " + line.note
-                InfoRow(line.title, message, if (line.skipped) R.drawable.ic_more else R.drawable.ic_check)
+                DetailRow(line.title, message, if (line.skipped) R.drawable.ic_more else R.drawable.ic_check)
             }
         }
         Button({

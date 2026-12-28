@@ -1,6 +1,8 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -92,9 +94,11 @@ private fun Shell(model: AppModel) {
                 }
                 when {
                     screen.busy -> LoadingState()
-                    !screen.initialized -> EmptyState(stringResource(R.string.action_error),
-                        stringResource(screen.error ?: R.string.unavailable), R.drawable.ic_warning,
-                        stringResource(R.string.retry), model::load)
+                    !screen.initialized -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                        EmptyState(stringResource(R.string.action_error),
+                            stringResource(screen.error ?: R.string.unavailable), R.drawable.ic_warning,
+                            stringResource(R.string.retry), model::load)
+                    }
                     screen.showJobs -> Jobs(screen) {
                         model.change { it.copy(showJobs = false) }
                         model.go(Tab.UPLOAD)
@@ -113,9 +117,10 @@ private fun Shell(model: AppModel) {
                                 { name -> model.change { it.copy(removing = name) } })
                             screen.tab == Tab.HOME -> Home(screen.registry, screen.quota, screen.quotaLoading,
                                 screen.quotaError, model::refresh, model::go, model::openImport) { LatestJob(screen, model::jobs) }
-                            screen.registry.active == null -> EmptyState(stringResource(R.string.connect),
-                                stringResource(R.string.connect_desc), action = stringResource(R.string.add_account),
-                                onClick = model::openImport)
+                            screen.registry.active == null -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                                EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
+                                    action = stringResource(R.string.add_account), onClick = model::openImport)
+                            }
                             screen.tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup)
                             screen.tab == Tab.UPLOAD -> UploadScreen(screen, model)
                             screen.tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search)

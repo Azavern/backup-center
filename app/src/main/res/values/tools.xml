@@ -18,8 +18,8 @@
     <string name="tool_films">Kelompok film</string>
     <string name="tool_numbers">Kelompok angka</string>
     <string name="tool_score_error">Isi ambang dengan angka dari 0 hingga 100.</string>
-    <string name="tool_outcome">%1$d perubahan berhasil</string>
+    <string name="tool_outcome">Perubahan berhasil · %1$d</string>
     <string name="tool_stopped">Operasi berhenti. %1$s</string>
-    <string name="tool_skips">%1$d item dilewati</string>
+    <string name="tool_skips">Dilewati · %1$d</string>
     <string name="tool_done">Selesai</string>
 </resources>

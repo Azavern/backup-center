@@ -86,7 +86,7 @@ fun ResultScreen(result: Outcome, back: () -> Unit) {
         if (skips.isNotEmpty()) {
             item { Text(stringResource(R.string.tool_skips, skips.size)) }
             items(skips) { line ->
-                InfoRow(line.title, stringResource(line.label) + " " + line.note, R.drawable.ic_more)
+                DetailRow(line.title, stringResource(line.label) + " " + line.note, R.drawable.ic_more)
             }
         }
     }

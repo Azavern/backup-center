@@ -153,6 +153,11 @@ fun EmptyState(
 
 @Composable
 fun InfoRow(title: String, body: String, icon: Int, onClick: (() -> Unit)? = null) {
+    DetailRow(title, body, icon, 2, onClick)
+}
+
+@Composable
+fun DetailRow(title: String, body: String, icon: Int, lines: Int = Int.MAX_VALUE, onClick: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val interact = if (onClick == null) Modifier else Modifier.clickable(
         role = Role.Button, onClick = onClick,
@@ -175,7 +180,7 @@ fun InfoRow(title: String, body: String, icon: Int, onClick: (() -> Unit)? = nul
         Column(Modifier.weight(1f)) {
             Text(
                 title, style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                color = colors.onSurface, maxLines = lines, overflow = TextOverflow.Ellipsis,
             )
             if (body.isNotEmpty()) {
                 Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)

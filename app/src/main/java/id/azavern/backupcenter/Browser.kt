@@ -11,6 +11,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 data class Browser(
@@ -57,8 +59,10 @@ fun BrowserScreen(
         }
         when {
             browser.loading -> LoadingState()
-            browser.error != null -> EmptyState(stringResource(R.string.action_error), stringResource(browser.error),
-                R.drawable.ic_warning, stringResource(R.string.retry)) { navigate(browser.path) }
+            browser.error != null -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                EmptyState(stringResource(R.string.action_error), stringResource(browser.error),
+                    R.drawable.ic_warning, stringResource(R.string.retry)) { navigate(browser.path) }
+            }
             else -> {
                 OutlinedTextField(browser.query, search, Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(R.string.search_folder)) },
