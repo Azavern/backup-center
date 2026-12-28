@@ -10,8 +10,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-val Tab.enabled get() = this != Tab.TOOLS
-
 data class ImportDraft(
     val name: String = "",
     val client: String? = null,
@@ -21,7 +19,7 @@ data class ImportDraft(
     val ready get() = name.isNotBlank() && client != null && token != null
 }
 
-enum class Pick { UPLOAD }
+enum class Pick { UPLOAD, ITEM, SOURCE, TARGET }
 
 data class UiState(
     val registry: Registry = Registry(),
@@ -36,6 +34,8 @@ data class UiState(
     val source: Local? = null,
     val destination: Remote? = null,
     val preview: Plan? = null,
+    val tool: ToolForm? = null,
+    val result: Outcome? = null,
     val history: List<JobEntry> = emptyList(),
     val showJobs: Boolean = false,
     val progress: Progress? = null,
@@ -60,7 +60,7 @@ fun Exception.userMessage() = when (this) {
     else -> R.string.unavailable
 }
 
-class AppModel(val ops: Operations) : ViewModel() {
+class AppModel(private val ops: Operations) : ViewModel() {
     private val accounts = ops.accounts
     private val mutable = MutableStateFlow(UiState())
     val state = mutable.asStateFlow()
@@ -134,6 +134,8 @@ class AppModel(val ops: Operations) : ViewModel() {
             val done = it.copy(picker = null, choosing = Browser())
             when (type) {
                 Pick.UPLOAD -> done.copy(destination = item)
+                Pick.SOURCE, Pick.ITEM -> done.copy(tool = it.tool?.copy(source = item, name = item.name))
+                Pick.TARGET -> done.copy(tool = it.tool?.copy(target = item))
             }
         }
     }
@@ -145,11 +147,27 @@ class AppModel(val ops: Operations) : ViewModel() {
         work({ ops.upload(account, source, target) }) { plan -> change { it.copy(preview = plan) } }
     }
 
+    fun openTool(type: Tool) = change { it.copy(tool = ToolForm(type)) }
+
+    fun reviewTool() {
+        val form = current.tool ?: return
+        val account = current.registry.active ?: return
+        if (form.ready) work({ form.plan(ops.drive(account), account) }) { plan ->
+            change { it.copy(preview = plan) }
+        }
+    }
+
     fun approve() {
         val plan = current.preview ?: return
         if (plan.account != current.registry.active || !plan.actionable || current.busy) return
         try {
-            if (plan is TransferPlan) {
+            if (current.progress?.job?.status == "running") throw Problem(R.string.job_busy)
+            if (plan is DrivePlan) {
+                work({ ops.perform(plan) }) { result ->
+                    browseRequest++
+                    change { it.copy(result = result, preview = null, browser = Browser()) }
+                }
+            } else if (plan is TransferPlan) {
                 ops.start(plan)
                 change { it.copy(preview = null, tab = Tab.UPLOAD, progress = ops.transfers.state.value) }
             }
@@ -157,6 +175,8 @@ class AppModel(val ops: Operations) : ViewModel() {
             change { it.copy(error = e.userMessage()) }
         }
     }
+
+    fun dismissProgress() = ops.transfers.dismiss()
 
     fun cancel() {
         change { it.copy(askCancel = false) }
@@ -263,6 +283,8 @@ class AppModel(val ops: Operations) : ViewModel() {
                 }
             }
             current.preview != null -> change { it.copy(preview = null) }
+            current.result != null -> change { it.copy(result = null, tool = null) }
+            current.tool != null -> change { it.copy(tool = null) }
             current.draft != null -> change { it.copy(draft = null) }
             current.tab == Tab.DRIVE && current.browser.query.isNotEmpty() -> search("")
             current.tab == Tab.DRIVE && current.browser.nested -> browse(current.browser.path.dropLast(1))

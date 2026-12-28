@@ -29,9 +29,11 @@ fun ChooseRemote(s: UiState, vm: AppModel) {
     val b = s.choosing
     Column {
         Box(Modifier.weight(1f)) {
-            BrowserScreen(b, vm::choosePath, { q -> vm.change { it.copy(choosing = it.choosing.copy(query = q)) } })
+            BrowserScreen(b, vm::choosePath, { q -> vm.change { it.copy(choosing = it.choosing.copy(query = q)) } },
+                if (s.picker == Pick.ITEM) vm::choose else null)
         }
-        Button({ b.folder?.let(vm::choose) }, Modifier.fillMaxWidth(), enabled = !b.loading && b.error == null && b.folder != null) {
+        Button({ b.folder?.let(vm::choose) }, Modifier.fillMaxWidth(), enabled = !b.loading && b.error == null && b.folder != null &&
+            (s.picker != Pick.ITEM || b.nested)) {
             Text(stringResource(R.string.use_here))
         }
     }
@@ -62,7 +64,7 @@ fun UploadScreen(s: UiState, vm: AppModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md), contentPadding = PaddingValues(bottom = Space.lg)) {
         val running = s.progress?.job?.status == "running"
         s.progress?.let { p ->
-            item { ProgressCard(p, { vm.change { it.copy(askCancel = true) } }, vm.ops.transfers::dismiss) }
+            item { ProgressCard(p, { vm.change { it.copy(askCancel = true) } }, vm::dismissProgress) }
         }
         if (!running) {
             item {

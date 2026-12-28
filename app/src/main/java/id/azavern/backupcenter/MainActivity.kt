@@ -47,7 +47,8 @@ class MainActivity : ComponentActivity() {
 private fun Shell(model: AppModel) {
     val s by model.state.collectAsStateWithLifecycle()
     val screen = s
-    val detail = screen.draft != null || screen.picker != null || screen.showJobs || screen.preview != null
+    val detail = screen.draft != null || screen.picker != null || screen.showJobs || screen.preview != null ||
+        screen.tool != null || screen.result != null
     val tabs = rememberSaveableStateHolder()
     BackHandler(detail || screen.busy || screen.tab != Tab.HOME) { model.back() }
     Scaffold(bottomBar = {
@@ -65,8 +66,11 @@ private fun Shell(model: AppModel) {
                     val title = when {
                         screen.draft != null -> R.string.add_account
                         screen.showJobs -> R.string.job_history
+                        screen.picker == Pick.ITEM -> R.string.tool_choose
                         screen.picker != null -> R.string.choose_target
                         screen.preview != null -> R.string.preview
+                        screen.result != null -> R.string.report
+                        screen.tool != null -> screen.tool.type.title
                         screen.tab == Tab.HOME -> R.string.app_name
                         else -> screen.tab.title
                     }
@@ -94,6 +98,8 @@ private fun Shell(model: AppModel) {
                     }
                     screen.picker != null -> ChooseRemote(screen, model)
                     screen.preview != null -> Review(screen.preview, model::approve)
+                    screen.result != null -> ResultScreen(screen.result, model::back)
+                    screen.tool != null -> ToolScreen(screen.tool, model)
                     screen.draft != null -> ImportForm(screen.draft,
                         { draft -> model.change { it.copy(draft = draft) } }, model::saveAccount)
                     else -> tabs.SaveableStateProvider(screen.tab.name + ":" + screen.registry.active) {
@@ -106,6 +112,7 @@ private fun Shell(model: AppModel) {
                             screen.registry.active == null -> EmptyState(stringResource(R.string.connect),
                                 stringResource(R.string.connect_desc), action = stringResource(R.string.add_account),
                                 onClick = model::openImport)
+                            screen.tab == Tab.TOOLS -> ToolList(model::openTool)
                             screen.tab == Tab.UPLOAD -> UploadScreen(screen, model)
                             screen.tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search)
                         }

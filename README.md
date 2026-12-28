@@ -35,3 +35,11 @@ Pilih berkas atau folder lewat pemilih Android dan tentukan folder Drive tujuan.
 Layanan latar depan menampilkan progres dan menyediakan pembatalan. Saat koneksi terputus, aplikasi menunggu jaringan lalu memeriksa posisi yang diterima server. Jika sistem menghentikan proses, buka kembali aplikasi dan pilih sumber serta tujuan yang sama untuk melanjutkan melalui pratinjau baru. [Android membatasi durasi layanan sinkronisasi data](https://developer.android.com/develop/background-work/services/fgs/timeout). Izin notifikasi bersifat opsional. Riwayat memuat maksimal 20 pekerjaan per akun.
 
 Operasi Drive memeriksa rantai folder dan menolak perubahan pada `Nihilism/BACKUP-CENTER/dailox`. Jika folder berubah sejak pratinjau, periksa kembali isinya. Pekerjaan yang berhenti di tengah jalan tidak membatalkan perubahan yang sudah berhasil.
+
+## Perkakas Drive
+
+Semua tindakan menggunakan akun yang terlihat di judul layar. Telusuri folder dari Drive saya. Pencarian nama menyaring isi folder saat ini. Periksa item yang akan berubah dan item yang dilewati sebelum memilih **Terapkan**.
+
+- **Ganti nama** menerima satu berkas atau folder. Mode ganti teks memproses nama berkas secara rekursif. Pengganti kosong menghapus teks yang dicari.
+- **Salin folder** menyalin isi folder dan melewati pintasan. Menjalankan ulang operasi melewati salinan yang sesuai. Nama ganda, perbedaan jenis dan asal salinan yang berbeda menghentikan operasi.
+- **Rapikan anime** mengenali pola seperti `[NEW] Alpha - Episode 01.mp4` dan `Alpha - Episode 12 [END].mp4`. Pilih folder tujuan berisi kelompok judul yang sudah ada. Nilai terbaik harus tunggal dan lebih besar dari ambang, dengan nilai bawaan 90.

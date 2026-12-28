@@ -80,8 +80,13 @@ fun GoogleDrive.write(path: String, body: JSONObject, params: Map<String, String
                       patch: Boolean = false): Remote {
     val fields = mapOf("supportsAllDrives" to "true", "fields" to DRIVE_FIELDS)
     return transport.json(path, fields + params) { connection ->
-        connection.requestMethod = "POST"
-        if (patch) connection.setRequestProperty("X-HTTP-Method-Override", "PATCH")
+        try {
+            connection.requestMethod = if (patch) "PATCH" else "POST"
+        } catch (error: java.net.ProtocolException) {
+            if (!patch) throw error
+            connection.requestMethod = "POST"
+            connection.setRequestProperty("X-HTTP-Method-Override", "PATCH")
+        }
         connection.doOutput = true
         connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
         val data = body.toString().toByteArray()

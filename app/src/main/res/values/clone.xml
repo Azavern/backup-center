@@ -1,0 +1,10 @@
+<resources>
+    <string name="clone_file">Salin berkas</string>
+    <string name="clone_skip_shortcut">Dilewati karena berupa pintasan</string>
+    <string name="clone_skip_existing">Dilewati karena sudah ada berkas dengan nama yang sama</string>
+    <string name="clone_folders">Pilih folder biasa sebagai sumber dan tujuan.</string>
+    <string name="clone_nested">Pilih dua folder berbeda yang tidak berada di dalam satu sama lain.</string>
+    <string name="clone_duplicate">Ada nama ganda dalam folder sumber. Bedakan namanya sebelum menyalin.</string>
+    <string name="clone_conflict">Nama yang sama di tujuan dipakai untuk jenis item atau sumber salinan yang berbeda. Periksa folder tujuan.</string>
+    <string name="clone_unverified">Salinan belum dapat diverifikasi. Periksa folder tujuan sebelum mencoba lagi.</string>
+</resources>

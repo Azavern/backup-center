@@ -305,7 +305,7 @@ private val shortcuts = listOf(
 
 @Composable
 private fun Shortcuts(go: (Tab) -> Unit) {
-    val choices = shortcuts.filter { it.first.enabled }
+    val choices = shortcuts
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         SectionTitle(R.string.home_shortcuts)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
