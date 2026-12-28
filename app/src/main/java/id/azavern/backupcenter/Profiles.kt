@@ -1,0 +1,109 @@
+package id.azavern.backupcenter
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
+@Composable
+fun ImportForm(draft: ImportDraft, edit: (ImportDraft) -> Unit, save: () -> Unit) {
+    val client = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) edit(draft.copy(client = it.toString()))
+    }
+    val token = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) edit(draft.copy(token = it.toString()))
+    }
+    val types = arrayOf("*/*")
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        item {
+            Text(stringResource(R.string.private_import), style = MaterialTheme.typography.bodyMedium)
+        }
+        item {
+            OutlinedTextField(
+                draft.name, { edit(draft.copy(name = it)) }, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.account_name)) },
+                supportingText = { Text(stringResource(R.string.account_help)) }, singleLine = true
+            )
+        }
+        item {
+            FileChoice(R.string.select_client, draft.client != null) { client.launch(types) }
+        }
+        item {
+            FileChoice(R.string.select_token, draft.token != null) { token.launch(types) }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.as_default), Modifier.weight(1f))
+                Switch(draft.primary, { edit(draft.copy(primary = it)) })
+            }
+        }
+        item {
+            Button(save, Modifier.fillMaxWidth(), enabled = draft.ready) { Text(stringResource(R.string.add_account)) }
+        }
+    }
+}
+
+@Composable
+private fun FileChoice(label: Int, ready: Boolean, action: () -> Unit) {
+    InfoRow(
+        stringResource(label), stringResource(if (ready) R.string.picked else R.string.unpicked),
+        if (ready) R.drawable.ic_check else R.drawable.ic_file, action
+    )
+}
+
+@Composable
+fun Profiles(registry: Registry, add: () -> Unit, select: (String) -> Unit, primary: (String) -> Unit, remove: (String) -> Unit) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        if (registry.profiles.isEmpty()) {
+            item {
+                EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
+                    action = stringResource(R.string.add_account), onClick = add)
+            }
+        } else {
+            items(registry.profiles, key = { it.name }) { profile ->
+                val active = registry.active == profile.name
+                val main = registry.primary == profile.name
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
+                    containerColor = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
+                )) {
+                    Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        Text(profile.name, style = MaterialTheme.typography.titleLarge)
+                        Text(profile.email)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            if (active) Text(stringResource(R.string.selected_account), style = MaterialTheme.typography.labelLarge)
+                            if (main) Text(stringResource(R.string.default_account), style = MaterialTheme.typography.labelLarge)
+                        }
+                        Text(stringResource(if (profile.expiresAt > System.currentTimeMillis()) R.string.token_ok else R.string.token_pending),
+                            style = MaterialTheme.typography.bodySmall)
+                        FlowRow {
+                            if (!active) TextButton({ select(profile.name) }) { Text(stringResource(R.string.select_account)) }
+                            if (!main) TextButton({ primary(profile.name) }) { Text(stringResource(R.string.as_default)) }
+                            TextButton({ remove(profile.name) }) {
+                                Text(stringResource(R.string.remove_account), color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+            item { Button(add, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_account)) } }
+        }
+    }
+}
+
+@Composable
+fun Confirm(title: String, body: String, confirm: Int, dismiss: () -> Unit, accept: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(title) }, text = { Text(body) },
+        confirmButton = { TextButton(accept) { Text(stringResource(confirm)) } },
+        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
