@@ -26,7 +26,9 @@ class BackupApp : Application() {
     val transfers by lazy { Transfers(this, vault) }
     val operations by lazy {
         Operations(accounts, vault, LocalFiles(this), transfers,
-            checkNotNull(getSystemService(android.net.ConnectivityManager::class.java)))
+            checkNotNull(getSystemService(android.net.ConnectivityManager::class.java))) {
+            java.io.File.createTempFile("quarterly-", ".zip", cacheDir)
+        }
     }
 }
 
@@ -48,7 +50,7 @@ private fun Shell(model: AppModel) {
     val s by model.state.collectAsStateWithLifecycle()
     val screen = s
     val detail = screen.draft != null || screen.picker != null || screen.showJobs || screen.preview != null ||
-        screen.tool != null || screen.result != null
+        screen.tool != null || screen.result != null || screen.backup != null
     val tabs = rememberSaveableStateHolder()
     BackHandler(detail || screen.busy || screen.tab != Tab.HOME) { model.back() }
     Scaffold(bottomBar = {
@@ -71,6 +73,7 @@ private fun Shell(model: AppModel) {
                         screen.preview != null -> R.string.preview
                         screen.result != null -> R.string.report
                         screen.tool != null -> screen.tool.type.title
+                        screen.backup != null -> screen.backup.type.title
                         screen.tab == Tab.HOME -> R.string.app_name
                         else -> screen.tab.title
                     }
@@ -97,8 +100,9 @@ private fun Shell(model: AppModel) {
                         model.go(Tab.UPLOAD)
                     }
                     screen.picker != null -> ChooseRemote(screen, model)
-                    screen.preview != null -> Review(screen.preview, model::approve)
+                    screen.preview != null -> Review(screen.preview, model::approve, model::selectRename)
                     screen.result != null -> ResultScreen(screen.result, model::back)
+                    screen.backup != null -> BackupScreen(screen.backup, model)
                     screen.tool != null -> ToolScreen(screen.tool, model)
                     screen.draft != null -> ImportForm(screen.draft,
                         { draft -> model.change { it.copy(draft = draft) } }, model::saveAccount)
@@ -112,7 +116,7 @@ private fun Shell(model: AppModel) {
                             screen.registry.active == null -> EmptyState(stringResource(R.string.connect),
                                 stringResource(R.string.connect_desc), action = stringResource(R.string.add_account),
                                 onClick = model::openImport)
-                            screen.tab == Tab.TOOLS -> ToolList(model::openTool)
+                            screen.tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup)
                             screen.tab == Tab.UPLOAD -> UploadScreen(screen, model)
                             screen.tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search)
                         }

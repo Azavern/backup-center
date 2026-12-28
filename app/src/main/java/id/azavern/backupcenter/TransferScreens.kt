@@ -92,7 +92,7 @@ fun UploadScreen(s: UiState, vm: AppModel) {
 }
 
 @Composable
-fun Review(plan: Plan, approve: () -> Unit) {
+fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit) {
     val context = LocalContext.current
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { approve() }
     val ask = plan is TransferPlan && Build.VERSION.SDK_INT >= 33 &&
@@ -101,6 +101,18 @@ fun Review(plan: Plan, approve: () -> Unit) {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             item { Text(stringResource(R.string.review_heading, plan.title), style = MaterialTheme.typography.titleMedium) }
             if (ask) item { Text(stringResource(R.string.post_explain), style = MaterialTheme.typography.bodySmall) }
+            if (plan is SyncPlan && plan.candidates.isNotEmpty()) {
+                item {
+                    Text(stringResource(R.string.sync_candidates_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.sync_candidates_hint), style = MaterialTheme.typography.bodySmall)
+                    Candidate(stringResource(R.string.sync_keep_names), plan.selected == null) { selectRename(null) }
+                }
+                items(plan.candidates, key = { it.id }) { choice ->
+                    Candidate(stringResource(R.string.pair_route, choice.from, choice.to), plan.selected == choice.id) {
+                        selectRename(choice.id)
+                    }
+                }
+            }
             if (!plan.actionable) item { Text(stringResource(R.string.review_empty)) }
             items(plan.lines.size, key = { it }) { i ->
                 val line = plan.lines[i]
@@ -111,7 +123,10 @@ fun Review(plan: Plan, approve: () -> Unit) {
         Button({
             if (Build.VERSION.SDK_INT >= 33 && ask) notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
             else approve()
-        }, Modifier.fillMaxWidth(), enabled = plan.actionable) { Text(stringResource(R.string.apply)) }
+        }, Modifier.fillMaxWidth(), enabled = plan.actionable) {
+            Text(stringResource(if (plan is ConfigPlan && plan.edit == Edit.REMOVE)
+                R.string.config_remove else R.string.apply))
+        }
     }
 }
 

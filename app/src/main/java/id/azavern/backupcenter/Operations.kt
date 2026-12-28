@@ -138,9 +138,11 @@ class Operations(
     val vault: AccountVault,
     val files: LocalFiles,
     val transfers: Transfers,
-    private val connectivity: ConnectivityManager
+    private val connectivity: ConnectivityManager,
+    val tempArchive: () -> java.io.File
 ) {
     private val resumable = Resumable(accounts, vault)
+    val config = Mappings(vault)
     fun drive(name: String) = GoogleDrive(accounts, name)
     fun connected() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
@@ -159,6 +161,7 @@ class Operations(
         if (transfers.state.value?.let { it.account == name && it.job.status == "running" } == true)
             throw Problem(R.string.job_busy)
         transfers.erase(name)
+        config.erase(name)
         vault.erase("uploads.v1.$name")
         accounts.remove(name)
     }

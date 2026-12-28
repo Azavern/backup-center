@@ -19,7 +19,7 @@ data class ImportDraft(
     val ready get() = name.isNotBlank() && client != null && token != null
 }
 
-enum class Pick { UPLOAD, ITEM, SOURCE, TARGET }
+enum class Pick { UPLOAD, ITEM, SOURCE, TARGET, BACKUP, ARCHIVE }
 
 data class UiState(
     val registry: Registry = Registry(),
@@ -36,6 +36,7 @@ data class UiState(
     val preview: Plan? = null,
     val tool: ToolForm? = null,
     val result: Outcome? = null,
+    val backup: BackupForm? = null,
     val history: List<JobEntry> = emptyList(),
     val showJobs: Boolean = false,
     val progress: Progress? = null,
@@ -136,8 +137,10 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 Pick.UPLOAD -> done.copy(destination = item)
                 Pick.SOURCE, Pick.ITEM -> done.copy(tool = it.tool?.copy(source = item, name = item.name))
                 Pick.TARGET -> done.copy(tool = it.tool?.copy(target = item))
+                Pick.BACKUP, Pick.ARCHIVE -> done.copy(backup = it.backup?.copy(target = item))
             }
         }
+        if (type == Pick.ARCHIVE) reviewConfig(Edit.QUARTERLY)
     }
 
     fun reviewUpload() {
@@ -145,6 +148,42 @@ class AppModel(private val ops: Operations) : ViewModel() {
         val source = current.source ?: return
         val target = current.destination ?: return
         work({ ops.upload(account, source, target) }) { plan -> change { it.copy(preview = plan) } }
+    }
+
+    fun openBackup(type: Backup) {
+        val account = current.registry.active ?: return
+        work({ ops.config.read(account) }) { settings ->
+            change { it.copy(backup = BackupForm(type, settings, target = settings.quarterly)) }
+        }
+    }
+
+    fun editBackup(form: BackupForm) = change { it.copy(backup = form) }
+
+    fun backupRoot(uri: String, tree: Boolean) {
+        work({ ops.files.pick(uri, tree) }) { root ->
+            change { it.copy(backup = it.backup?.copy(local = root)) }
+        }
+    }
+
+    fun reviewConfig(mode: Edit, item: Mapping? = null) {
+        val account = current.registry.active ?: return
+        val form = current.backup ?: return
+        val row = if (mode == Edit.MOVE && item != null)
+            item.copy(scope = if (item.scope == "main") "other" else "main") else item
+        work({
+            ops.config.preview(account, form.settings, mode, row, form.target).also(ops::validateConfig)
+        }) { plan -> change { it.copy(preview = plan) } }
+    }
+
+    fun reviewBackup() {
+        val account = current.registry.active ?: return
+        val form = current.backup ?: return
+        if (form.ready) work({ ops.reviewBackup(account, form) }) { plan -> change { it.copy(preview = plan) } }
+    }
+
+    fun selectRename(id: String?) {
+        val plan = current.preview as? SyncPlan ?: return
+        change { it.copy(preview = plan.select(id)) }
     }
 
     fun openTool(type: Tool) = change { it.copy(tool = ToolForm(type)) }
@@ -162,14 +201,23 @@ class AppModel(private val ops: Operations) : ViewModel() {
         if (plan.account != current.registry.active || !plan.actionable || current.busy) return
         try {
             if (current.progress?.job?.status == "running") throw Problem(R.string.job_busy)
-            if (plan is DrivePlan) {
+            if (plan is ConfigPlan) {
+                work({
+                    ops.validateConfig(plan)
+                    ops.config.commit(plan)
+                    ops.config.read(plan.account)
+                }) { settings ->
+                    change { it.copy(preview = null, result = Outcome(plan, 1),
+                        backup = BackupForm(Backup.CONFIG, settings, target = settings.quarterly)) }
+                }
+            } else if (plan is DrivePlan) {
                 work({ ops.perform(plan) }) { result ->
                     browseRequest++
                     change { it.copy(result = result, preview = null, browser = Browser()) }
                 }
             } else if (plan is TransferPlan) {
                 ops.start(plan)
-                change { it.copy(preview = null, tab = Tab.UPLOAD, progress = ops.transfers.state.value) }
+                change { it.copy(preview = null, backup = null, tab = Tab.UPLOAD, progress = ops.transfers.state.value) }
             }
         } catch (e: Exception) {
             change { it.copy(error = e.userMessage()) }
@@ -282,9 +330,19 @@ class AppModel(private val ops: Operations) : ViewModel() {
                     change { it.copy(picker = null, choosing = Browser()) }
                 }
             }
-            current.preview != null -> change { it.copy(preview = null) }
+            current.preview != null -> change {
+                val form = it.backup
+                if (form?.type == Backup.CONFIG && !form.editing)
+                    it.copy(preview = null, backup = form.copy(target = form.settings.quarterly))
+                else it.copy(preview = null)
+            }
             current.result != null -> change { it.copy(result = null, tool = null) }
             current.tool != null -> change { it.copy(tool = null) }
+            current.backup != null -> change {
+                val form = it.backup
+                it.copy(backup = if (form?.editing == true)
+                    BackupForm(Backup.CONFIG, form.settings, target = form.settings.quarterly) else null)
+            }
             current.draft != null -> change { it.copy(draft = null) }
             current.tab == Tab.DRIVE && current.browser.query.isNotEmpty() -> search("")
             current.tab == Tab.DRIVE && current.browser.nested -> browse(current.browser.path.dropLast(1))

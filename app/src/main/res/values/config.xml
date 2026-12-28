@@ -1,0 +1,28 @@
+<resources>
+    <string name="config_title">Pengaturan folder</string>
+    <string name="config_hint">Pasangkan folder dan pilih lokasi arsip untuk akun ini.</string>
+    <string name="config_new">Tambah pasangan</string>
+    <string name="config_key">Nama pasangan</string>
+    <string name="config_key_error">Awali nama pasangan dengan huruf. Gunakan maksimal 32 huruf, angka, garis bawah, atau tanda hubung.</string>
+    <string name="config_invalid">Pengaturan folder tidak dapat dibaca. Periksa pasangan folder akun ini.</string>
+    <string name="config_set_archive">Jadikan induk arsip triwulanan</string>
+    <string name="config_archive">Folder arsip triwulanan</string>
+    <string name="config_previous">Ganti pasangan sebelumnya</string>
+    <string name="config_main">Kelompok utama</string>
+    <string name="config_other">Kelompok lainnya</string>
+    <string name="scope_main">Utama</string>
+    <string name="scope_other">Lainnya</string>
+    <string name="scope_all">Semua</string>
+    <string name="config_remove">Lepas pasangan</string>
+    <string name="config_remove_hint">Lepas pasangan dari pengaturan. Berkas lokal dan Drive tetap ada.</string>
+    <string name="config_move_main">Pindah ke utama</string>
+    <string name="config_move_other">Pindah ke lainnya</string>
+    <string name="config_pairs">Pasangan folder</string>
+    <string name="config_empty">Belum ada pasangan dalam kelompok ini. Tambahkan lewat Pengaturan folder.</string>
+    <string name="sync_description">Sinkronkan satu tingkat. Berkas yang hilang dari perangkat tetap ada di Drive.</string>
+    <string name="quarter_description">Buat ZIP tanpa kompresi dan unggah ke folder musim. Pastikan ruang kosong cukup untuk seluruh isi folder.</string>
+    <string name="sync_candidates_title">Kemungkinan ganti nama</string>
+    <string name="sync_candidates_hint">Pilih maksimal satu perubahan nama. Tanpa pilihan, berkas baru diunggah dan nama lama tetap ada.</string>
+    <string name="sync_keep_names">Tanpa ganti nama</string>
+    <string name="pair_route">%1$s → %2$s</string>
+</resources>

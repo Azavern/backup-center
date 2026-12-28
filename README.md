@@ -43,3 +43,24 @@ Semua tindakan menggunakan akun yang terlihat di judul layar. Telusuri folder da
 - **Ganti nama** menerima satu berkas atau folder. Mode ganti teks memproses nama berkas secara rekursif. Pengganti kosong menghapus teks yang dicari.
 - **Salin folder** menyalin isi folder dan melewati pintasan. Menjalankan ulang operasi melewati salinan yang sesuai. Nama ganda, perbedaan jenis dan asal salinan yang berbeda menghentikan operasi.
 - **Rapikan anime** mengenali pola seperti `[NEW] Alpha - Episode 01.mp4` dan `Alpha - Episode 12 [END].mp4`. Pilih folder tujuan berisi kelompok judul yang sudah ada. Nilai terbaik harus tunggal dan lebih besar dari ambang, dengan nilai bawaan 90.
+
+## Sinkronisasi dan ZIP
+
+Di **Tools → Pengaturan folder**, pasangkan satu folder perangkat dengan tujuan Drive. Beri nama pasangan dan pilih kelompok Utama atau Lainnya. Memakai nama yang sama akan memperlihatkan pasangan yang akan diganti sebelum Anda mengonfirmasi. Melepas pasangan tidak menghapus berkas.
+
+**Sinkronisasi** mengirim berkas langsung di bawah folder lokal dan membuat subfolder tingkat pertama tanpa menyalin isinya. Berkas Drive yang sudah tidak ada di perangkat dipertahankan. Pada sinkronisasi berikutnya, Anda bisa memilih paling banyak satu kandidat ganti nama yang cocok berdasarkan jenis, ukuran, dan waktu modifikasi hingga satuan detik. Tanpa pilihan, nama lama tetap ada.
+
+**Arsip triwulanan** menggunakan induk arsip akun atau tujuan yang dipilih saat itu. Musim ditentukan dari bulan lokal saat memulai. ZIP menyertakan folder akar dan folder kosong. Sediakan ruang untuk salinan tanpa kompresi selama proses berlangsung. Setelah pembuatan ZIP selesai, aplikasi menambahkan waktu UTC ke nama berkas lalu mengunggahnya. Arsip sementara dibersihkan saat pekerjaan berakhir.
+
+## Build, uji, dan pasang
+
+Pasang SDK Android 37, pastikan `JAVA_HOME` dan `ANDROID_HOME` mengarah ke instalasi lokal. Dari root repo di Windows, jalankan perintah berikut.
+
+```powershell
+.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Pada Linux atau macOS gunakan `./gradlew`. Tes JVM menggunakan data buatan, sistem berkas sementara, dan Drive simulasi. Jangan memasukkan kredensial pribadi ke pengujian. Untuk pengujian manual, pastikan perpindahan tab, tombol kembali, rotasi, dan kegagalan akses berkas tetap dapat dipulihkan.
+
+Untuk rilis, buka proyek di Android Studio, pilih **Build → Generate Signed App Bundle or APK → APK**, pilih modul `app`, gunakan keystore pribadi di luar repo, lalu pilih varian **release**. Simpan keystore dan kata sandinya sendiri. Build `assembleRelease` tanpa konfigurasi penandatanganan hanya digunakan untuk mengukur ukuran. Data akun pada instalasi debug dan rilis terpisah.

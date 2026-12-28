@@ -12,10 +12,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
-fun ToolList(open: (Tool) -> Unit) {
+fun ToolList(open: (Tool) -> Unit, backup: (Backup) -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.md)) {
         items(Tool.entries, key = { it.name }) { tool ->
             InfoRow(stringResource(tool.title), stringResource(tool.subtitle), tool.icon) { open(tool) }
+        }
+        items(Backup.entries, key = { it.name }) { item ->
+            InfoRow(stringResource(item.title), stringResource(item.hint), item.icon) { backup(item) }
         }
     }
 }

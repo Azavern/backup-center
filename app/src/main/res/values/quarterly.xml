@@ -1,0 +1,7 @@
+<resources>
+    <string name="quarterly_pack_root">Sertakan folder dalam ZIP tanpa kompresi</string>
+    <string name="quarterly_pack_file">Masukkan ke ZIP</string>
+    <string name="quarterly_send">Unggah ZIP dengan waktu selesai dalam UTC</string>
+    <string name="quarterly_collision">Nama triwulan sudah dipakai oleh berkas atau pintasan. Pilih folder arsip lain.</string>
+    <string name="quarterly_zip_error">ZIP tidak dapat dibuat. Periksa ruang kosong, izin baca, dan perubahan berkas sumber.</string>
+</resources>
