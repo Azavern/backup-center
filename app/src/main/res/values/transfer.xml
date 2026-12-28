@@ -1,0 +1,13 @@
+<resources>
+    <string name="transfer_channel">Progres pencadangan</string>
+    <string name="transfer_upload">Mengunggah · %1$s</string>
+    <string name="transfer_sync">Menyinkronkan · %1$s</string>
+    <string name="transfer_quarterly">Arsip triwulanan · %1$s</string>
+    <string name="transfer_progress">%1$s · %2$d%%</string>
+    <string name="transfer_waiting">Menunggu koneksi internet</string>
+    <string name="transfer_preparing">Menyiapkan berkas</string>
+    <string name="transfer_launch">Android tidak bisa memulai pencadangan. Buka kembali aplikasi dan coba lagi.</string>
+    <string name="transfer_timeout">Waktu pencadangan di latar belakang habis. Buka aplikasi dan jalankan ulang dari pratinjau.</string>
+    <string name="transfer_interrupted">Pekerjaan terhenti sebelum selesai. Periksa tujuan dan ulangi pratinjau.</string>
+    <string name="transfer_save_error">Riwayat pekerjaan tidak dapat disimpan. Periksa penyimpanan perangkat.</string>
+</resources>

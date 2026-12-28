@@ -27,6 +27,7 @@ android {
         }
     }
     androidResources { localeFilters += "in" }
+    packaging.dex.useLegacyPackaging = true
 }
 
 dependencies {

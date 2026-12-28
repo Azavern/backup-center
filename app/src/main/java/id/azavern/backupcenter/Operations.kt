@@ -1,0 +1,192 @@
+package id.azavern.backupcenter
+
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.CancellationException
+
+data class PreviewLine(val title: String, val label: Int, val note: String = "", val skipped: Boolean = false)
+
+interface Plan {
+    val account: String
+    val lines: List<PreviewLine>
+    val title: String
+    val actionable get() = lines.any { !it.skipped }
+}
+
+interface TransferPlan : Plan {
+    val kind: String
+    fun execute(engine: Operations, reporter: Reporter)
+}
+
+fun UploadItem.walk(): Sequence<UploadItem> = sequence {
+    yield(this@walk)
+    for (item in nested) yieldAll(item.walk())
+}
+
+fun List<UploadItem>.bytes() = asSequence().flatMap { it.walk() }.filterNot { it.local.folder }.sumOf { it.local.size }
+
+fun List<UploadItem>.describe(prefix: String = ""): List<PreviewLine> = buildList {
+    for (item in this@describe) {
+        val path = prefix + item.local.name
+        val label = when {
+            item.local.folder && item.existing != null -> R.string.reuse_folder
+            item.local.folder -> R.string.create_folder
+            item.existing != null -> R.string.verify_file
+            else -> R.string.send_file
+        }
+        add(PreviewLine(path, label, if (item.local.folder) "" else formatBytes(item.local.size)))
+        addAll(item.nested.describe("$path/"))
+    }
+}
+
+class UploadPlan(
+    override val account: String,
+    private val root: Local,
+    private val folder: Remote,
+    private val entries: List<UploadItem>
+) : TransferPlan {
+    override val title = folder.name
+    override val lines = entries.describe()
+    override val kind = "upload"
+    override fun execute(engine: Operations, reporter: Reporter) {
+        val drive = engine.drive(account)
+        val meter = Meter(reporter, entries.bytes())
+        meter.online(engine) {
+            val now = engine.files.scan(root)
+            if (now != entries.single().local || drive.get(folder.id) != folder ||
+                planUpload(drive, folder.id, listOf(now)) != entries) changed()
+        }
+        engine.apply(drive, folder.id, entries, meter)
+    }
+}
+
+fun changed(): Nothing = throw Problem(R.string.preview_changed)
+
+fun GoogleDrive.createFolder(parent: String, name: String): Remote {
+    val branch = branch(parent)
+    if (!branch.first().folder) changed()
+    protect(listOf(Remote("", name, FOLDER)) + branch)
+    if (children(parent).named(name) != null) changed()
+    val body = JSONObject().put("name", name).put("mimeType", FOLDER)
+        .put("parents", JSONArray().put(checkedDriveId(parent)))
+    val result = write("files", body)
+    if (result.name != name || !result.folder || result.parents != listOf(parent)) changed()
+    return result
+}
+
+fun GoogleDrive.write(path: String, body: JSONObject, params: Map<String, String> = emptyMap(),
+                      patch: Boolean = false): Remote {
+    val fields = mapOf("supportsAllDrives" to "true", "fields" to DRIVE_FIELDS)
+    return transport.json(path, fields + params) { connection ->
+        connection.requestMethod = "POST"
+        if (patch) connection.setRequestProperty("X-HTTP-Method-Override", "PATCH")
+        connection.doOutput = true
+        connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+        val data = body.toString().toByteArray()
+        connection.setFixedLengthStreamingMode(data.size)
+        connection.outputStream.use { it.write(data) }
+    }.toRemote()
+}
+
+class Meter(private val reporter: Reporter, var total: Long) {
+    var complete = 0L
+    private var label = ""
+    private var size = 0L
+    private var sent = 0L
+
+    fun begin(name: String, length: Long) {
+        label = name
+        size = length
+        tick(0)
+    }
+
+    fun tick(bytes: Long = sent, waiting: Boolean = false) {
+        if (Thread.currentThread().isInterrupted) throw CancellationException()
+        sent = bytes
+        reporter.update(label, sent, size, complete + sent, total, waiting)
+    }
+
+    fun <T> online(engine: Operations, block: () -> T): T {
+        var attempts = 0
+        while (true) {
+            tick()
+            try {
+                return block()
+            } catch (e: Exception) {
+                val interrupted = e is Problem && (e.messageId == R.string.drive_network_error ||
+                    e.messageId == R.string.account_network_error)
+                if (!interrupted && !(e is DriveFailure && e.retryable)) throw e
+                if (++attempts > 4 && engine.connected()) throw e
+                do {
+                    tick(waiting = true)
+                    Thread.sleep(2000)
+                } while (!engine.connected())
+            }
+        }
+    }
+}
+
+class Operations(
+    val accounts: Accounts,
+    val vault: AccountVault,
+    val files: LocalFiles,
+    val transfers: Transfers,
+    private val connectivity: ConnectivityManager
+) {
+    private val resumable = Resumable(accounts, vault)
+    fun drive(name: String) = GoogleDrive(accounts, name)
+    fun connected() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+        ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+
+    fun upload(name: String, root: Local, target: Remote): UploadPlan {
+        val drive = drive(name)
+        val entries = planUpload(drive, target.id, listOf(files.scan(root)))
+        return UploadPlan(name, root, target, entries)
+    }
+
+    fun start(plan: TransferPlan) {
+        transfers.start(plan.account, plan.kind) { reporter -> plan.execute(this, reporter) }
+    }
+
+    fun remove(name: String) {
+        if (transfers.state.value?.let { it.account == name && it.job.status == "running" } == true)
+            throw Problem(R.string.job_busy)
+        transfers.erase(name)
+        vault.erase("uploads.v1.$name")
+        accounts.remove(name)
+    }
+
+    fun apply(drive: GoogleDrive, parent: String, items: List<UploadItem>, meter: Meter): List<Remote> =
+        items.map { item ->
+            val local = item.local
+            meter.begin(local.name, local.size)
+            files.verify(local)
+            meter.online(this) {
+                protect(drive.branch(parent))
+                val existing = drive.children(parent).named(local.name)
+                if (existing != item.existing) changed()
+            }
+            if (local.folder) {
+                val folder = item.existing ?: drive.createFolder(parent, local.name)
+                apply(drive, folder.id, item.nested, meter)
+                folder
+            } else {
+                val file = send(drive, local, parent, local.name, meter) { files.open(local) }
+                files.verify(local)
+                file
+            }
+        }
+
+    fun send(drive: GoogleDrive, local: Local, parent: String, name: String, meter: Meter,
+             open: () -> java.io.InputStream): Remote {
+        meter.begin(name, local.size)
+        val uploaded = meter.online(this) {
+            resumable.upload(drive, local, parent, name, open) { meter.tick(it) }
+        }
+        meter.tick(local.size)
+        meter.complete += local.size
+        return uploaded
+    }
+}

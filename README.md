@@ -26,4 +26,12 @@ Verifikasi versi pada 28 Desember 2026 menggunakan [Google Maven](https://maven.
 
 Versi dependensi dikunci di `gradle/libs.versions.toml`. Untuk regresi, kembalikan entri komponen terkait ke versi terakhir yang lulus build, uji, dan lint di riwayat Git. Untuk compiler, plugin Android atau Gradle, cocokkan dulu versi dalam tabel kompatibilitas dan checksum wrapper. Tidak ada pemroses anotasi atau SDK Drive tambahan.
 
-Build debug menggunakan ID aplikasi berakhiran `.debug` sehingga dapat terpisah dari rilis. R8 memangkas kelas dan resource tak terpakai. Varian debug tetap dapat diperiksa dengan debugger sehingga optimasi penuh dan pengaburan kode hanya berjalan pada rilis.
+Build debug menggunakan ID aplikasi berakhiran `.debug` sehingga dapat terpisah dari rilis. R8 memangkas kelas dan resource tak terpakai. DEX dikompresi di APK untuk mengurangi ukuran unduhan. Varian debug tetap dapat diperiksa dengan debugger sehingga optimasi penuh dan pengaburan kode hanya berjalan pada rilis.
+
+## Unggahan
+
+Pilih berkas atau folder lewat pemilih Android dan tentukan folder Drive tujuan. Buka pratinjau, periksa akun dan isi, lalu tekan **Terapkan**. Folder lokal ikut diunggah beserta isinya. Berkas bernama sama hanya diterima setelah ukuran dan checksum cocok. Aplikasi tidak menghapus sumber lokal.
+
+Layanan latar depan menampilkan progres dan menyediakan pembatalan. Saat koneksi terputus, aplikasi menunggu jaringan lalu memeriksa posisi yang diterima server. Jika sistem menghentikan proses, buka kembali aplikasi dan pilih sumber serta tujuan yang sama untuk melanjutkan melalui pratinjau baru. [Android membatasi durasi layanan sinkronisasi data](https://developer.android.com/develop/background-work/services/fgs/timeout). Izin notifikasi bersifat opsional. Riwayat memuat maksimal 20 pekerjaan per akun.
+
+Operasi Drive memeriksa rantai folder dan menolak perubahan pada `Nihilism/BACKUP-CENTER/dailox`. Jika folder berubah sejak pratinjau, periksa kembali isinya. Pekerjaan yang berhenti di tengah jalan tidak membatalkan perubahan yang sudah berhasil.

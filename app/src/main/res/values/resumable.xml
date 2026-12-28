@@ -1,0 +1,11 @@
+<resources>
+    <string name="resumable_name">Nama berkas tujuan tidak valid. Gunakan nama tanpa garis miring atau karakter kontrol.</string>
+    <string name="resumable_local">Berkas sumber berubah atau tidak bisa dibaca. Pilih ulang berkas dan periksa pratinjau.</string>
+    <string name="resumable_conflict">Berkas dengan nama itu di Drive memiliki isi berbeda atau tidak dapat diverifikasi. Berkas asli tetap ada.</string>
+    <string name="resumable_session_conflict">Ada unggahan tertunda dengan nama yang sama dan isi berbeda. Periksa berkas sumber atau gunakan nama lain.</string>
+    <string name="resumable_unverified">Hasil unggahan belum bisa dipastikan. Periksa folder tujuan lalu coba kembali dengan berkas yang sama.</string>
+    <string name="resumable_location">Alamat unggahan yang diterima tidak valid. Unggahan dihentikan untuk melindungi akun.</string>
+    <string name="resumable_offset">Drive mengirim posisi unggahan yang tidak valid. Periksa folder tujuan lalu coba lagi.</string>
+    <string name="resumable_stalled">Drive belum mengonfirmasi kemajuan unggahan. Coba lagi nanti.</string>
+    <string name="resumable_expired">Sesi unggahan kembali kedaluwarsa. Ulangi unggahan dengan berkas yang sama.</string>
+</resources>

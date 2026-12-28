@@ -22,12 +22,18 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 
 class BackupApp : Application() {
     val accounts by lazy { Accounts(this) }
+    val vault by lazy { AccountVault(this) }
+    val transfers by lazy { Transfers(this, vault) }
+    val operations by lazy {
+        Operations(accounts, vault, LocalFiles(this), transfers,
+            checkNotNull(getSystemService(android.net.ConnectivityManager::class.java)))
+    }
 }
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<AppModel> {
         val graph = application as BackupApp
-        viewModelFactory { initializer { AppModel(graph.accounts) } }
+        viewModelFactory { initializer { AppModel(graph.operations) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,7 +47,7 @@ class MainActivity : ComponentActivity() {
 private fun Shell(model: AppModel) {
     val s by model.state.collectAsStateWithLifecycle()
     val screen = s
-    val detail = screen.draft != null
+    val detail = screen.draft != null || screen.picker != null || screen.showJobs || screen.preview != null
     val tabs = rememberSaveableStateHolder()
     BackHandler(detail || screen.busy || screen.tab != Tab.HOME) { model.back() }
     Scaffold(bottomBar = {
@@ -57,13 +63,16 @@ private fun Shell(model: AppModel) {
                         Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
                     }
                     val title = when {
-                        detail -> R.string.add_account
+                        screen.draft != null -> R.string.add_account
+                        screen.showJobs -> R.string.job_history
+                        screen.picker != null -> R.string.choose_target
+                        screen.preview != null -> R.string.preview
                         screen.tab == Tab.HOME -> R.string.app_name
                         else -> screen.tab.title
                     }
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
-                        if (!detail) screen.registry.active?.let {
+                        if (screen.draft == null) screen.registry.active?.let {
                             Text(stringResource(R.string.active_name, it), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -79,6 +88,12 @@ private fun Shell(model: AppModel) {
                     !screen.initialized -> EmptyState(stringResource(R.string.action_error),
                         stringResource(screen.error ?: R.string.unavailable), R.drawable.ic_warning,
                         stringResource(R.string.retry), model::load)
+                    screen.showJobs -> Jobs(screen) {
+                        model.change { it.copy(showJobs = false) }
+                        model.go(Tab.UPLOAD)
+                    }
+                    screen.picker != null -> ChooseRemote(screen, model)
+                    screen.preview != null -> Review(screen.preview, model::approve)
                     screen.draft != null -> ImportForm(screen.draft,
                         { draft -> model.change { it.copy(draft = draft) } }, model::saveAccount)
                     else -> tabs.SaveableStateProvider(screen.tab.name + ":" + screen.registry.active) {
@@ -87,10 +102,11 @@ private fun Shell(model: AppModel) {
                                 model::openImport, model::select, model::primary,
                                 { name -> model.change { it.copy(removing = name) } })
                             screen.tab == Tab.HOME -> Home(screen.registry, screen.quota, screen.quotaLoading,
-                                screen.quotaError, model::refresh, model::go, model::openImport) {}
+                                screen.quotaError, model::refresh, model::go, model::openImport) { LatestJob(screen, model::jobs) }
                             screen.registry.active == null -> EmptyState(stringResource(R.string.connect),
                                 stringResource(R.string.connect_desc), action = stringResource(R.string.add_account),
                                 onClick = model::openImport)
+                            screen.tab == Tab.UPLOAD -> UploadScreen(screen, model)
                             screen.tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search)
                         }
                     }

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-val Tab.enabled get() = this == Tab.HOME || this == Tab.DRIVE || this == Tab.ACCOUNTS
+val Tab.enabled get() = this != Tab.TOOLS
 
 data class ImportDraft(
     val name: String = "",
@@ -21,6 +21,8 @@ data class ImportDraft(
     val ready get() = name.isNotBlank() && client != null && token != null
 }
 
+enum class Pick { UPLOAD }
+
 data class UiState(
     val registry: Registry = Registry(),
     val initialized: Boolean = false,
@@ -29,6 +31,15 @@ data class UiState(
     val quotaError: Int? = null,
     val quotaLoading: Boolean = false,
     val browser: Browser = Browser(),
+    val picker: Pick? = null,
+    val choosing: Browser = Browser(),
+    val source: Local? = null,
+    val destination: Remote? = null,
+    val preview: Plan? = null,
+    val history: List<JobEntry> = emptyList(),
+    val showJobs: Boolean = false,
+    val progress: Progress? = null,
+    val askCancel: Boolean = false,
     val busy: Boolean = false,
     val error: Int? = null,
     val draft: ImportDraft? = null,
@@ -49,7 +60,8 @@ fun Exception.userMessage() = when (this) {
     else -> R.string.unavailable
 }
 
-class AppModel(private val accounts: Accounts) : ViewModel() {
+class AppModel(val ops: Operations) : ViewModel() {
+    private val accounts = ops.accounts
     private val mutable = MutableStateFlow(UiState())
     val state = mutable.asStateFlow()
     val current get() = state.value
@@ -57,7 +69,99 @@ class AppModel(private val accounts: Accounts) : ViewModel() {
     private var browseRequest = 0
     private var quotaRequest = 0
 
-    init { load() }
+    init {
+        load()
+        viewModelScope.launch {
+            ops.transfers.state.collect { latest ->
+                val before = current.progress
+                change { it.copy(progress = latest?.takeIf { p -> p.account == it.registry.active }) }
+                if (before?.job?.status == "running" && latest?.job?.status != "running") {
+                    histories()
+                    change { it.copy(browser = Browser(), askCancel = false) }
+                    if (current.tab == Tab.HOME) refresh()
+                    if (current.tab == Tab.DRIVE) browse(emptyList())
+                }
+            }
+        }
+    }
+
+    fun histories() {
+        val account = current.registry.active ?: return
+        viewModelScope.launch {
+            try {
+                val rows = withContext(Dispatchers.IO) { ops.transfers.history(account) }
+                if (current.registry.active == account) change { it.copy(history = rows) }
+            } catch (e: Exception) {
+                if (current.registry.active == account) change { it.copy(error = e.userMessage()) }
+            }
+        }
+    }
+
+    fun jobs() {
+        change { it.copy(showJobs = true) }
+        histories()
+    }
+
+    fun local(uri: String, tree: Boolean) {
+        work({ ops.files.pick(uri, tree) }) { local -> change { it.copy(source = local) } }
+    }
+
+    fun picker(type: Pick) {
+        change { it.copy(picker = type, choosing = Browser()) }
+        choosePath(emptyList())
+    }
+
+    private var chooseRequest = 0
+    fun choosePath(path: List<Remote>) {
+        val account = current.registry.active ?: return
+        val request = ++chooseRequest
+        val target = Browser(path = path, loading = true)
+        change { it.copy(choosing = target) }
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { target.open(ops.drive(account)) }
+            } catch (e: Exception) {
+                target.copy(loading = false, error = e.userMessage())
+            }
+            if (request == chooseRequest) change { it.copy(choosing = result) }
+        }
+    }
+
+    fun choose(item: Remote) {
+        val type = current.picker ?: return
+        chooseRequest++
+        change {
+            val done = it.copy(picker = null, choosing = Browser())
+            when (type) {
+                Pick.UPLOAD -> done.copy(destination = item)
+            }
+        }
+    }
+
+    fun reviewUpload() {
+        val account = current.registry.active ?: return
+        val source = current.source ?: return
+        val target = current.destination ?: return
+        work({ ops.upload(account, source, target) }) { plan -> change { it.copy(preview = plan) } }
+    }
+
+    fun approve() {
+        val plan = current.preview ?: return
+        if (plan.account != current.registry.active || !plan.actionable || current.busy) return
+        try {
+            if (plan is TransferPlan) {
+                ops.start(plan)
+                change { it.copy(preview = null, tab = Tab.UPLOAD, progress = ops.transfers.state.value) }
+            }
+        } catch (e: Exception) {
+            change { it.copy(error = e.userMessage()) }
+        }
+    }
+
+    fun cancel() {
+        change { it.copy(askCancel = false) }
+        ops.transfers.cancel()
+    }
 
     fun openImport() = change { it.copy(draft = ImportDraft()) }
 
@@ -122,7 +226,7 @@ class AppModel(private val accounts: Accounts) : ViewModel() {
     fun primary(name: String) = updateAccount { accounts.setPrimary(name) }
     fun remove(name: String) {
         change { it.copy(removing = null) }
-        updateAccount { accounts.remove(name) }
+        updateAccount { ops.remove(name) }
     }
 
     fun saveAccount() {
@@ -138,6 +242,8 @@ class AppModel(private val accounts: Accounts) : ViewModel() {
                 change { UiState(initialized = true, registry = registry, tab = it.tab) }
                 if (current.tab == Tab.DRIVE) browse(emptyList())
             } else change { it.copy(initialized = true, registry = registry, draft = null, quotaLoading = false) }
+            change { it.copy(progress = ops.transfers.state.value?.takeIf { p -> p.account == registry.active }) }
+            histories()
             if (current.tab == Tab.HOME) refresh()
         }
     }
@@ -146,6 +252,17 @@ class AppModel(private val accounts: Accounts) : ViewModel() {
         if (current.busy) return
         when {
             current.removing != null -> change { it.copy(removing = null) }
+            current.askCancel -> change { it.copy(askCancel = false) }
+            current.showJobs -> change { it.copy(showJobs = false) }
+            current.picker != null -> when {
+                current.choosing.query.isNotEmpty() -> change { it.copy(choosing = it.choosing.copy(query = "")) }
+                current.choosing.nested -> choosePath(current.choosing.path.dropLast(1))
+                else -> {
+                    chooseRequest++
+                    change { it.copy(picker = null, choosing = Browser()) }
+                }
+            }
+            current.preview != null -> change { it.copy(preview = null) }
             current.draft != null -> change { it.copy(draft = null) }
             current.tab == Tab.DRIVE && current.browser.query.isNotEmpty() -> search("")
             current.tab == Tab.DRIVE && current.browser.nested -> browse(current.browser.path.dropLast(1))
