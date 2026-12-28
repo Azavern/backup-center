@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/sh
+base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+export DAILOX_DRIVE_HOME="$base/accounts"
+exec node "$base/drive/cli.mjs" "$@"
