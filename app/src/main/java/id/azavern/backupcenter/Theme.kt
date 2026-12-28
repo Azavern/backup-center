@@ -20,6 +20,8 @@ object Space {
     val lg = 24.dp
     val xl = 32.dp
     val pageWidth = 760.dp
+    val navWidth = 480.dp
+    val navElevation = 8.dp
     val minTarget = 48.dp
     val icon = 24.dp
     val avatar = 40.dp
