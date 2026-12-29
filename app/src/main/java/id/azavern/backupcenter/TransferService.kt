@@ -102,6 +102,7 @@ class TransferService : Service() {
             progress.waiting -> getString(R.string.transfer_waiting)
             progress.file.isBlank() -> getString(R.string.transfer_preparing)
             progress.total <= 0 -> progress.file
+            progress.totalSent >= progress.total -> getString(R.string.job_finishing)
             else -> getString(R.string.transfer_progress, progress.file, percent)
         }
         return Notification.Builder(this, CHANNEL)
@@ -109,7 +110,7 @@ class TransferService : Service() {
             .setContentTitle(getString(title, progress.account))
             .setContentText(text)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
-            .setProgress(100, percent, progress.total <= 0)
+            .setProgress(100, percent, progress.total <= 0 || progress.totalSent >= progress.total)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_PROGRESS)

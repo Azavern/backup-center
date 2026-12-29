@@ -37,7 +37,7 @@ data class UiState(
     val tool: ToolForm? = null,
     val result: Outcome? = null,
     val backup: BackupForm? = null,
-    val history: List<JobEntry> = emptyList(),
+    val history: History = History(),
     val showJobs: Boolean = false,
     val progress: Progress? = null,
     val askCancel: Boolean = false,
@@ -86,15 +86,32 @@ class AppModel(private val ops: Operations) : ViewModel() {
         }
     }
 
+    private var historyRequest = 0
+
     fun histories() {
         val account = current.registry.active ?: return
+        val request = ++historyRequest
         viewModelScope.launch {
             try {
                 val rows = withContext(Dispatchers.IO) { ops.transfers.history(account) }
-                if (current.registry.active == account) change { it.copy(history = rows) }
+                if (request == historyRequest && current.registry.active == account) change { it.copy(history = rows) }
             } catch (e: Exception) {
-                if (current.registry.active == account) change { it.copy(error = e.userMessage()) }
+                if (request == historyRequest && current.registry.active == account) change { it.copy(error = e.userMessage()) }
             }
+        }
+    }
+
+    fun setRetention(policy: Retention) = editHistory(policy, clear = false)
+
+    fun clearHistory() = editHistory(null, clear = true)
+
+    private fun editHistory(policy: Retention?, clear: Boolean) {
+        val account = current.registry.active ?: return
+        if (!current.showJobs || current.busy) return
+        historyRequest++
+        work({ ops.transfers.history(account, policy, clear) }) { history ->
+            historyRequest++
+            change { it.copy(history = history, progress = ops.transfers.state.value?.takeIf { p -> p.account == account }) }
         }
     }
 

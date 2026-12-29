@@ -40,6 +40,11 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { AppModel(graph.operations) } }
     }
 
+    override fun onResume() {
+        super.onResume()
+        model.histories()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -99,7 +104,7 @@ private fun Shell(model: AppModel) {
                             stringResource(screen.error ?: R.string.unavailable), R.drawable.ic_warning,
                             stringResource(R.string.retry), model::load)
                     }
-                    screen.showJobs -> Jobs(screen) {
+                    screen.showJobs -> Jobs(screen, model::setRetention, model::clearHistory) {
                         model.change { it.copy(showJobs = false) }
                         model.go(Tab.UPLOAD)
                     }

@@ -1,8 +1,8 @@
 <resources>
     <string name="tab_home">Beranda</string>
     <string name="tab_drive">Drive</string>
-    <string name="tab_upload">Upload</string>
-    <string name="tab_tools">Tools</string>
+    <string name="tab_upload">Unggah</string>
+    <string name="tab_tools">Alat</string>
     <string name="tab_accounts">Akun</string>
     <string name="nav_upload">Unggah</string>
     <string name="nav_tools">Alat</string>

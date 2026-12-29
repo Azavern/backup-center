@@ -32,7 +32,7 @@ Build debug menggunakan ID aplikasi berakhiran `.debug` sehingga dapat terpisah 
 
 Pilih berkas atau folder lewat pemilih Android dan tentukan folder Drive tujuan. Buka pratinjau, periksa akun dan isi, lalu tekan **Terapkan**. Folder lokal ikut diunggah beserta isinya. Berkas bernama sama hanya diterima setelah ukuran dan checksum cocok. Aplikasi tidak menghapus sumber lokal.
 
-Layanan latar depan menampilkan progres dan menyediakan pembatalan. Saat koneksi terputus, aplikasi menunggu jaringan lalu memeriksa posisi yang diterima server. Jika sistem menghentikan proses, buka kembali aplikasi dan pilih sumber serta tujuan yang sama untuk melanjutkan melalui pratinjau baru. [Android membatasi durasi layanan sinkronisasi data](https://developer.android.com/develop/background-work/services/fgs/timeout). Izin notifikasi bersifat opsional. Riwayat memuat maksimal 20 pekerjaan per akun.
+Layanan latar depan menampilkan progres dan menyediakan pembatalan. Saat koneksi terputus, aplikasi menunggu jaringan lalu memeriksa posisi yang diterima server. Jika sistem menghentikan proses, buka kembali aplikasi dan pilih sumber serta tujuan yang sama untuk melanjutkan melalui pratinjau baru. [Android membatasi durasi layanan sinkronisasi data](https://developer.android.com/develop/background-work/services/fgs/timeout). Izin notifikasi bersifat opsional. Riwayat memuat maksimal 20 pekerjaan per akun. Pada **Beranda → Riwayat**, pilih **Hapus sekarang** untuk membersihkan catatan lokal akun aktif setelah konfirmasi. **Hapus otomatis** dapat diatur ke 1, 7, 30 atau 90 hari. Bawaannya nonaktif. Umur dihitung dari waktu mulai pekerjaan. Saat menyimpan pilihan, membuka kembali aplikasi atau membaca dan memperbarui riwayat akun tersebut, catatan yang sudah mencapai batas usia dibersihkan. Tidak ada layanan tambahan yang menyala terus. Selama pekerjaan berjalan, kontrol penghapusan akun tersebut dikunci. Penghapusan tidak memengaruhi berkas, akses akun, pasangan sinkronisasi atau data untuk melanjutkan unggahan.
 
 Operasi Drive memeriksa rantai folder dan menolak perubahan pada `Nihilism/BACKUP-CENTER/dailox`. Jika folder berubah sejak pratinjau, periksa kembali isinya. Pekerjaan yang berhenti di tengah jalan tidak membatalkan perubahan yang sudah berhasil.
 
@@ -46,7 +46,7 @@ Semua tindakan menggunakan akun yang terlihat di judul layar. Telusuri folder da
 
 ## Sinkronisasi dan ZIP
 
-Di **Tools → Pengaturan folder**, pasangkan satu folder perangkat dengan tujuan Drive. Beri nama pasangan dan pilih kelompok Utama atau Lainnya. Memakai nama yang sama akan memperlihatkan pasangan yang akan diganti sebelum Anda mengonfirmasi. Melepas pasangan tidak menghapus berkas.
+Di **Alat → Pengaturan folder**, pasangkan satu folder perangkat dengan tujuan Drive. Beri nama pasangan dan pilih kelompok Utama atau Lainnya. Memakai nama yang sama akan memperlihatkan pasangan yang akan diganti sebelum Anda mengonfirmasi. Melepas pasangan tidak menghapus berkas.
 
 **Sinkronisasi** mengirim berkas langsung di bawah folder lokal dan membuat subfolder tingkat pertama tanpa menyalin isinya. Berkas Drive yang sudah tidak ada di perangkat dipertahankan. Pada sinkronisasi berikutnya, Anda bisa memilih paling banyak satu kandidat ganti nama yang cocok berdasarkan jenis, ukuran, dan waktu modifikasi hingga satuan detik. Tanpa pilihan, nama lama tetap ada.
 

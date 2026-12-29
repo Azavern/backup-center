@@ -5,7 +5,7 @@
     <string name="home_import">Siapkan dua berkas akun</string>
     <string name="home_import_detail">Pilih credentials.json dan token.json dari akun yang sama. Data akses disimpan terenkripsi di perangkat ini.</string>
     <string name="home_review">Periksa sebelum mengunggah</string>
-    <string name="home_review_detail">Di tab Upload, pilih berkas dan folder tujuan. Tinjau daftarnya, lalu ketuk Terapkan.</string>
+    <string name="home_review_detail">Di tab Unggah, pilih berkas dan folder tujuan. Tinjau daftarnya, lalu ketuk Terapkan.</string>
     <string name="home_storage">Penyimpanan Google</string>
     <string name="home_quota_error">Kuota belum bisa dimuat</string>
     <string name="home_total">terpakai dari %1$s</string>

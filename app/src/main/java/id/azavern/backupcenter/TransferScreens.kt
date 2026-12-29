@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -153,22 +156,77 @@ private fun JobEntry.summary(): String {
 
 @Composable
 fun LatestJob(s: UiState, open: () -> Unit) {
-    val job = s.progress?.job ?: s.history.firstOrNull()
+    val job = s.progress?.job ?: s.history.entries.firstOrNull()
     InfoRow(stringResource(R.string.job_history), if (job == null) stringResource(R.string.job_empty)
         else stringResource(job.label) + " · " + job.summary(), R.drawable.ic_history, open)
 }
 
 @Composable
-fun Jobs(s: UiState, open: () -> Unit) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        if (s.progress?.job?.status == "running") item {
-            InfoRow(stringResource(s.progress.job.label), stringResource(R.string.job_running), R.drawable.ic_upload, open)
+private fun retentionLabel(policy: Retention) = if (policy == Retention.OFF)
+    stringResource(R.string.history_off) else stringResource(R.string.history_after, policy.days)
+
+@Composable
+fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open: () -> Unit) {
+    val account = s.registry.active ?: return
+    var choosing by rememberSaveable(account) { mutableStateOf(false) }
+    var clearing by rememberSaveable(account) { mutableStateOf(false) }
+    val running = s.progress?.takeIf { it.job.status == "running" }
+    val list = s.history.entries.filterNot { it.status == "running" }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.xs), contentPadding = PaddingValues(bottom = Space.md)) {
+        item {
+            if (running == null) {
+                InfoRow(stringResource(R.string.history_auto), retentionLabel(s.history.retention),
+                    R.drawable.ic_history) { choosing = true }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.history_limit, History.LIMIT), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton({ clearing = true }, enabled = list.isNotEmpty(),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                        Text(stringResource(R.string.history_now))
+                    }
+                }
+            } else {
+                InfoRow(stringResource(running.job.label), stringResource(R.string.job_running), R.drawable.ic_upload, open)
+                Text(stringResource(R.string.history_locked), style = MaterialTheme.typography.bodySmall)
+            }
         }
-        val list = s.history.filterNot { it.status == "running" }
-        if (list.isEmpty() && s.progress == null) item {
+        if (list.isEmpty() && running == null) item {
             EmptyState(stringResource(R.string.job_empty), stringResource(R.string.job_empty_body), R.drawable.ic_history)
         }
-        items(list) { job -> InfoRow(stringResource(job.label), job.summary(), R.drawable.ic_history) }
+        items(list) { job ->
+            val icon = when (job.status) {
+                "failed" -> R.drawable.ic_warning
+                "success" -> R.drawable.ic_check
+                else -> R.drawable.ic_history
+            }
+            InfoRow(stringResource(job.label), job.summary(), icon)
+        }
+    }
+    if (running == null && clearing) {
+        Confirm(stringResource(R.string.history_clear_title, account), stringResource(R.string.history_clear_body),
+            R.string.remove, { clearing = false }) { clearing = false; clear() }
+    }
+    if (running == null && choosing) {
+        var selected by rememberSaveable { mutableStateOf(s.history.retention) }
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.history_auto)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.history_policy_hint))
+                    Retention.entries.forEach { option ->
+                        Candidate(retentionLabel(option), selected == option) { selected = option }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton({ choosing = false; setRetention(selected) }, enabled = selected != s.history.retention) {
+                    Text(stringResource(R.string.history_save))
+                }
+            },
+            dismissButton = { TextButton({ choosing = false }) { Text(stringResource(R.string.cancel)) } }
+        )
     }
 }
 
@@ -186,7 +244,11 @@ private fun ProgressCard(p: Progress, cancel: () -> Unit, dismiss: () -> Unit) {
             Text(if (p.waiting) stringResource(R.string.job_waiting) else p.job.summary())
             if (p.job.status == "running") {
                 if (p.file.isNotEmpty()) Gauge(p.file, p.sent, p.size)
-                Gauge(stringResource(R.string.job_total), p.totalSent, p.total)
+                if (p.total > 0 && p.totalSent >= p.total && !p.waiting) {
+                    Text(stringResource(R.string.job_finishing), style = MaterialTheme.typography.titleMedium)
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.job_finish_hint), style = MaterialTheme.typography.bodySmall)
+                } else Gauge(stringResource(R.string.job_total), p.totalSent, p.total)
                 if (!enabled) {
                     Text(stringResource(R.string.post_denied), style = MaterialTheme.typography.bodySmall)
                     TextButton({

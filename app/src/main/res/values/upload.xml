@@ -33,4 +33,17 @@
     <string name="post_explain">Izinkan notifikasi untuk melihat progres saat aplikasi ditutup. Jika izin ditolak, progres tetap terlihat di aplikasi.</string>
     <string name="post_denied">Notifikasi nonaktif. Anda bisa mengikuti progres di sini atau mengaktifkannya di setelan.</string>
     <string name="post_settings">Atur notifikasi</string>
+    <string name="job_finishing">Menyelesaikan pekerjaan…</string>
+    <string name="job_finish_hint">Jumlah byte sudah penuh. Tunggu sampai semua berkas dan folder selesai diproses.</string>
+    <string name="history_read_error">Riwayat belum bisa dibaca. Data lama tetap disimpan.</string>
+    <string name="history_limit">Maksimal %1$d pekerjaan terakhir per akun.</string>
+    <string name="history_now">Hapus sekarang</string>
+    <string name="history_auto">Hapus otomatis</string>
+    <string name="history_off">Nonaktif</string>
+    <string name="history_after">Setelah %1$d hari</string>
+    <string name="history_policy_hint">Usia dihitung sejak pekerjaan dimulai. Catatan lama langsung dibersihkan saat disimpan, lalu setiap kali aplikasi dibuka atau riwayat diperbarui. Berkas tetap ada.</string>
+    <string name="history_clear_title">Hapus riwayat %1$s?</string>
+    <string name="history_clear_body">Semua catatan pekerjaan akun ini di perangkat akan dihapus. Tindakan ini tidak dapat dibatalkan. Berkas di HP dan Drive, pengaturan, serta data untuk melanjutkan unggahan tetap ada.</string>
+    <string name="history_save">Simpan</string>
+    <string name="history_locked">Pengaturan riwayat tersedia setelah pekerjaan selesai.</string>
 </resources>

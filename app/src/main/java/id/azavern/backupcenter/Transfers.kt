@@ -18,8 +18,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONArray
-import org.json.JSONObject
 import java.util.UUID
 
 data class JobEntry(val kind: String, val time: Long, val status: String, val error: String? = null)
@@ -39,7 +37,7 @@ fun interface Reporter {
     fun update(file: String, sent: Long, size: Long, totalSent: Long, total: Long, waiting: Boolean)
 }
 
-class Transfers(context: Context, private val vault: AccountVault) {
+class Transfers(context: Context, vault: AccountVault) {
     private class Session(val initial: Progress) {
         val id: String = UUID.randomUUID().toString()
         val ready = CompletableDeferred<Unit>()
@@ -48,6 +46,7 @@ class Transfers(context: Context, private val vault: AccountVault) {
     }
 
     private val app = context.applicationContext
+    private val jobs = JobHistory(vault, app.getString(R.string.transfer_interrupted))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutable = MutableStateFlow<Progress?>(null)
     val state: StateFlow<Progress?> = mutable.asStateFlow()
@@ -124,44 +123,24 @@ class Transfers(context: Context, private val vault: AccountVault) {
     fun erase(account: String) {
         val current = mutable.value
         if (current?.account == account && current.job.status == "running") throw Problem(R.string.job_busy)
-        vault.erase(key(account))
+        jobs.erase(account)
         if (current?.account == account) mutable.compareAndSet(current, null)
     }
 
     @Synchronized
-    fun history(account: String): List<JobEntry> {
-        val live = mutable.value?.takeIf { it.account == account && it.job.status == "running" }?.job
-        val records = JSONArray(vault.read(key(account)) ?: "[]")
-        var repaired = false
-        val entries = List(records.length()) { index ->
-            val row = records.getJSONObject(index)
-            val item = JobEntry(
-                row.getString("kind"), row.getLong("time"), row.getString("status"),
-                row.opt("error") as? String
-            )
-            if (item.status == "running" && item != live) {
-                repaired = true
-                item.copy(status = "failed", error = app.getString(R.string.transfer_interrupted))
-            } else item
+    fun history(account: String, retention: Retention? = null, clear: Boolean = false): History {
+        val progress = mutable.value?.takeIf { it.account == account }
+        val live = progress?.job?.takeIf { it.status == "running" }
+        if (live != null && (clear || retention != null)) throw Problem(R.string.job_busy)
+        val result = jobs.update(account, live, retention = retention, clear = clear)
+        if (progress != null && live == null && (clear || result.retention.expired(progress.job, System.currentTimeMillis()))) {
+            mutable.compareAndSet(progress, null)
         }
-        if (repaired) save(account, entries)
-        return entries
+        return result
     }
 
     @Synchronized
     private fun record(progress: Progress) {
-        val previous = history(progress.account).filterNot { it.time == progress.job.time }
-        save(progress.account, listOf(progress.job) + previous.take(19))
+        jobs.update(progress.account, null, record = progress.job)
     }
-
-    private fun save(account: String, jobs: List<JobEntry>) {
-        val array = JSONArray()
-        jobs.forEach { job ->
-            array.put(JSONObject().put("kind", job.kind).put("time", job.time)
-                .put("status", job.status).put("error", job.error))
-        }
-        vault.write(key(account), array.toString())
-    }
-
-    private fun key(account: String) = "history.v1.$account"
 }
