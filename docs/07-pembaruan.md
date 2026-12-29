@@ -1,4 +1,4 @@
-# Uji pembaruan 1.1.0
+# Uji pembaruan 1.1.0 dan 1.1.1
 
 **29 Desember 2026 · Redmi Note 11 · Android 12 · USB**
 
@@ -55,3 +55,16 @@ Gunakan baris Total dari sistem. Cache sudah tercakup dalam data pengguna pada t
 - Varian debug tetap bisa diperiksa dengan debugger sehingga optimasi penuh R8 diterapkan pada release. Build juga mencatat pustaka grafis AndroidX dikemas apa adanya.
 
 Untuk prosedur otorisasi, lihat [panduan akses Google](06-akses-google.md). [Pengujian unggahan](02-unggah.md) dan [verifikasi isi berkas](03-verifikasi.md) sebelumnya dilakukan pada versi 1.0.0 melalui akun impor.
+
+## Pemeriksaan lokal 1.1.1
+
+Pada 30 Desember 2026, tautan **Kebijakan privasi** ditambahkan ke pilihan **Akun Google**, **Hubungkan ulang** dan **Impor berkas**. Halaman dibuka di peramban ketika pengguna menekan tautan.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Build bersih, tes JVM, dan lint debug | Berhasil. Seluruh 81 tes lulus. Lint melaporkan 0 kesalahan dan 13 peringatan dengan kategori yang sama seperti versi 1.1.0. |
+| APK debug | 4.012.667 byte (4,01 MB), naik 316 byte dari versi 1.1.0. Integritas ZIP dan tanda tangan APK lolos pemeriksaan. |
+| Isi paket | Ditemukan URL kebijakan privasi, label kedua metode, dan cakupan Drive. Pemeriksaan pola tidak menemukan berkas kredensial, kunci privat, kunci API Google, alamat Gmail, atau token OAuth yang tertanam. Pemeriksaan ini tidak menjamin ketiadaan seluruh bentuk rahasia. |
+| Situs publik | HTTPS memberi respons 200 untuk halaman aplikasi, kebijakan privasi, ikon dan CSS. Isi keempat berkas cocok dengan sumber. HTTP mengalihkan ke HTTPS dengan status 308. Halaman yang tidak tersedia memberi respons 404. |
+
+SHA-256 APK yang diperiksa adalah `05cb9b07d487192e517770ace350ee21b31ef9a6d657199721c63b1c418d78db`. Pengujian dua akun di HP di atas dilakukan pada versi 1.1.0. Pemeriksaan paket 1.1.1 tidak membuktikan alur masuk dengan sertifikat rilis.
