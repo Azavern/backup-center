@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import android.Manifest
@@ -163,7 +164,7 @@ fun LatestJob(s: UiState, open: () -> Unit) {
 
 @Composable
 private fun retentionLabel(policy: Retention) = if (policy == Retention.OFF)
-    stringResource(R.string.history_off) else stringResource(R.string.history_after, policy.days)
+    stringResource(R.string.history_off) else pluralStringResource(R.plurals.history_after, policy.days, policy.days)
 
 @Composable
 fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open: () -> Unit) {
@@ -179,7 +180,7 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
                     R.drawable.ic_history) { choosing = true }
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.history_limit, History.LIMIT), style = MaterialTheme.typography.bodySmall,
+                    Text(pluralStringResource(R.plurals.history_limit, History.LIMIT, History.LIMIT), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton({ clearing = true }, enabled = list.isNotEmpty(),
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {

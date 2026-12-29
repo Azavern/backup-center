@@ -36,11 +36,17 @@
     <string name="job_finishing">Menyelesaikan pekerjaan…</string>
     <string name="job_finish_hint">Jumlah byte sudah penuh. Tunggu sampai semua berkas dan folder selesai diproses.</string>
     <string name="history_read_error">Riwayat belum bisa dibaca. Data lama tetap disimpan.</string>
-    <string name="history_limit">Maksimal %1$d pekerjaan terakhir per akun.</string>
+    <plurals name="history_limit">
+        <item quantity="one">Maksimal %1$d pekerjaan terakhir per akun.</item>
+        <item quantity="other">Maksimal %1$d pekerjaan terakhir per akun.</item>
+    </plurals>
     <string name="history_now">Hapus sekarang</string>
     <string name="history_auto">Hapus otomatis</string>
     <string name="history_off">Nonaktif</string>
-    <string name="history_after">Setelah %1$d hari</string>
+    <plurals name="history_after">
+        <item quantity="one">Setelah %1$d hari</item>
+        <item quantity="other">Setelah %1$d hari</item>
+    </plurals>
     <string name="history_policy_hint">Usia dihitung sejak pekerjaan dimulai. Catatan lama langsung dibersihkan saat disimpan, lalu setiap kali aplikasi dibuka atau riwayat diperbarui. Berkas tetap ada.</string>
     <string name="history_clear_title">Hapus riwayat %1$s?</string>
     <string name="history_clear_body">Semua catatan pekerjaan akun ini di perangkat akan dihapus. Tindakan ini tidak dapat dibatalkan. Berkas di HP dan Drive, pengaturan, serta data untuk melanjutkan unggahan tetap ada.</string>
