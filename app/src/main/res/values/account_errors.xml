@@ -7,7 +7,7 @@
     <string name="account_token_error">Berkas token tidak berisi izin untuk memperbarui akses. Pilih kembali token.json.</string>
     <string name="account_refresh_error">Akses akun gagal diperbarui. Periksa kecocokan kedua berkas dan izin akun Google.</string>
     <string name="account_identity_error">Drive gagal memverifikasi akun. Periksa izin Google Drive lalu coba lagi.</string>
-    <string name="account_identity_changed">Alamat email dari Drive berbeda dengan akun yang dipilih. Periksa kembali berkas akun.</string>
+    <string name="account_identity_changed">Alamat email dari Drive berbeda dengan akun yang dipilih. Gunakan akun yang sesuai.</string>
     <string name="account_quota_error">Drive belum memberikan informasi penyimpanan. Coba lagi nanti.</string>
     <string name="account_network_error">Google belum bisa dihubungi. Periksa koneksi lalu coba lagi.</string>
     <string name="account_vault_error">Data pribadi aplikasi tidak bisa dibaca atau disimpan. Periksa ruang penyimpanan, buka kunci perangkat, lalu coba lagi.</string>

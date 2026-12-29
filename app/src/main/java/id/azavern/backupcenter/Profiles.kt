@@ -10,11 +10,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import androidx.activity.result.contract.ActivityResultContracts
 
 @Composable
-fun ImportForm(draft: ImportDraft, edit: (ImportDraft) -> Unit, save: () -> Unit) {
+fun ImportForm(
+    draft: ImportDraft, email: String?, authorized: (String) -> Unit, error: (Int) -> Unit,
+    edit: (ImportDraft) -> Unit, save: () -> Unit
+) {
+    val google = (LocalContext.current.applicationContext as BackupApp).google
+    val scope = rememberCoroutineScope()
+    var loading by remember { mutableStateOf(false) }
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            try {
+                authorized(google.result(data))
+            } catch (e: Problem) {
+                error(e.messageId)
+            }
+        } else if (result.resultCode != Activity.RESULT_CANCELED) error(R.string.google_unavailable)
+    }
     val client = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) edit(draft.copy(client = it.toString()))
     }
@@ -23,6 +46,52 @@ fun ImportForm(draft: ImportDraft, edit: (ImportDraft) -> Unit, save: () -> Unit
     }
     val types = arrayOf("*/*")
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        if (draft.reconnect == null) item {
+            val methods = listOf(R.string.google_method, R.string.import_method)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                methods.forEachIndexed { index, title ->
+                    SegmentedButton(selected = draft.manual == (index == 1), enabled = !loading,
+                        onClick = { edit(draft.copy(manual = index == 1)) },
+                        shape = SegmentedButtonDefaults.itemShape(index, methods.size)) {
+                        Text(stringResource(title))
+                    }
+                }
+            }
+        }
+        if (!draft.manual) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Text(email ?: stringResource(R.string.google_intro), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.google_explain), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.google_visible), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (draft.reconnect == null) item { PrimaryChoice(draft, edit) }
+            item {
+                Button({
+                    loading = true
+                    scope.launch {
+                        try {
+                            val result = runInterruptible(Dispatchers.IO) { google.request(email) }
+                            if (result.hasResolution()) {
+                                val intent = result.pendingIntent ?: throw Problem(R.string.google_unavailable)
+                                consent.launch(IntentSenderRequest.Builder(intent.intentSender).build())
+                            } else authorized(google.token(result))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            error(if (e is Problem) e.messageId else R.string.google_unavailable)
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }, Modifier.fillMaxWidth(), enabled = !loading) {
+                    Text(stringResource(if (loading) R.string.google_wait else R.string.google_start))
+                }
+            }
+            return@LazyColumn
+        }
         item {
             Text(stringResource(R.string.private_import), style = MaterialTheme.typography.bodyMedium)
         }
@@ -39,15 +108,18 @@ fun ImportForm(draft: ImportDraft, edit: (ImportDraft) -> Unit, save: () -> Unit
         item {
             FileChoice(R.string.select_token, draft.token != null) { token.launch(types) }
         }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.as_default), Modifier.weight(1f))
-                Switch(draft.primary, { edit(draft.copy(primary = it)) })
-            }
-        }
+        item { PrimaryChoice(draft, edit) }
         item {
             Button(save, Modifier.fillMaxWidth(), enabled = draft.ready) { Text(stringResource(R.string.add_account)) }
         }
+    }
+}
+
+@Composable
+private fun PrimaryChoice(draft: ImportDraft, edit: (ImportDraft) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.as_default), Modifier.weight(1f))
+        Switch(draft.primary, { edit(draft.copy(primary = it)) })
     }
 }
 
@@ -60,7 +132,7 @@ private fun FileChoice(label: Int, ready: Boolean, action: () -> Unit) {
 }
 
 @Composable
-fun Profiles(registry: Registry, add: () -> Unit, select: (String) -> Unit, primary: (String) -> Unit, remove: (String) -> Unit) {
+fun Profiles(registry: Registry, add: () -> Unit, select: (String) -> Unit, primary: (String) -> Unit, reconnect: (String) -> Unit, remove: (String) -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md)) {
         if (registry.profiles.isEmpty()) {
             item {
@@ -81,11 +153,15 @@ fun Profiles(registry: Registry, add: () -> Unit, select: (String) -> Unit, prim
                             if (active) Text(stringResource(R.string.selected_account), style = MaterialTheme.typography.labelLarge)
                             if (main) Text(stringResource(R.string.default_account), style = MaterialTheme.typography.labelLarge)
                         }
-                        Text(stringResource(if (profile.expiresAt > System.currentTimeMillis()) R.string.token_ok else R.string.token_pending),
+                        Text(stringResource(if (profile.google) R.string.google_method else R.string.import_method),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (!profile.google) Text(
+                            stringResource(if (profile.expiresAt > System.currentTimeMillis()) R.string.token_ok else R.string.token_pending),
                             style = MaterialTheme.typography.bodySmall)
                         FlowRow {
                             if (!active) TextButton({ select(profile.name) }) { Text(stringResource(R.string.select_account)) }
                             if (!main) TextButton({ primary(profile.name) }) { Text(stringResource(R.string.as_default)) }
+                            if (profile.google) TextButton({ reconnect(profile.name) }) { Text(stringResource(R.string.google_again)) }
                             TextButton({ remove(profile.name) }) {
                                 Text(stringResource(R.string.remove_account), color = MaterialTheme.colorScheme.error)
                             }

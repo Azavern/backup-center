@@ -4,7 +4,12 @@ Aplikasi Android pribadi untuk mengelola beberapa akun Google Drive. Minimum And
 
 ## Akun
 
-Impor `credentials.json` dan `token.json` untuk akun yang sama dari tab Akun. Gunakan client OAuth berformat `installed` atau `web` dan token yang sudah memiliki `refresh_token` dengan akses Drive. Aplikasi memverifikasi alamat email lewat Drive. Data otorisasi yang diperlukan disimpan secara privat dengan AES-GCM dan kunci Android Keystore. Simpan sendiri kedua berkas asli di tempat aman.
+Di **Akun → Tambah akun**, pilih salah satu cara berikut. Keduanya bisa dipakai bersamaan, termasuk untuk alamat email yang sama.
+
+- **Akun Google** membuka pemilih akun Google di perangkat. Periksa izin Drive, lalu lanjutkan bila setuju. Pengguna tidak perlu menyiapkan kunci API atau berkas JSON. Aplikasi menyimpan profil secara terenkripsi dan hanya menyimpan token akses Google di memori. Untuk memberikan izin lagi, pilih **Hubungkan ulang**. Selama masa pengujian, akun harus terdaftar sebagai penguji di proyek OAuth untuk APK yang dipakai.
+- **Impor berkas** memakai OAuth milik pengguna sendiri. Pilih `credentials.json` dan `token.json` yang cocok. Gunakan klien berformat `installed` atau `web` dan token yang memiliki `refresh_token` dengan akses Drive. Simpan kedua berkas asli di tempat aman.
+
+Aplikasi memverifikasi alamat email lewat Drive. Data akun yang disimpan di perangkat dilindungi dengan AES-GCM dan kunci Android Keystore. Lihat [izin, kuota, dan konfigurasi OAuth untuk APK sendiri](docs/06-akses-google.md).
 
 Akun pertama menjadi akun aktif dan utama. Mengganti akun aktif tidak mengubah akun utama. Hapus akun hanya menghapus data aplikasi yang terkait dengan akun itu. Aplikasi tidak mencabut otorisasi di Google.
 
@@ -22,9 +27,10 @@ Verifikasi versi pada 28 Desember 2026 menggunakan [Google Maven](https://maven.
 | Material 3 | 1.4.0 | Tema dan kontrol |
 | Lifecycle | 2.10.0 | ViewModel dan observasi state sadar lifecycle |
 | Coroutines Android | 1.11.0 | Pekerjaan di luar utas utama |
+| Google Play services Auth | 22.0.0 | Otorisasi Drive lewat akun di perangkat |
 | JUnit dan org.json | 4.13.2 dan 20250517 | Uji lokal JVM saja |
 
-Versi dependensi dikunci di `gradle/libs.versions.toml`. Untuk regresi, kembalikan entri komponen terkait ke versi terakhir yang lulus build, uji, dan lint di riwayat Git. Untuk compiler, plugin Android atau Gradle, cocokkan dulu versi dalam tabel kompatibilitas dan checksum wrapper. Tidak ada pemroses anotasi atau SDK Drive tambahan.
+Versi dependensi dikunci di `gradle/libs.versions.toml`. Untuk regresi, kembalikan entri komponen terkait ke versi terakhir yang lulus build, uji, dan lint di riwayat Git. Untuk compiler, plugin Android atau Gradle, cocokkan dulu versi dalam tabel kompatibilitas dan checksum wrapper. Tidak ada pemroses anotasi atau SDK Drive tambahan. Versi Play services Auth diperiksa pada 29 Desember 2026 melalui [Google Maven](https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-auth/maven-metadata.xml) dan [daftar resmi Google Play services](https://developers.google.com/android/guides/setup). Jika layanan Google di perangkat tidak tersedia, gunakan **Impor berkas**.
 
 Build debug menggunakan ID aplikasi berakhiran `.debug` sehingga dapat terpisah dari rilis. R8 memangkas kelas dan resource tak terpakai. DEX dikompresi di APK untuk mengurangi ukuran unduhan. Varian debug tetap dapat diperiksa dengan debugger sehingga optimasi penuh dan pengaburan kode hanya berjalan pada rilis.
 

@@ -23,7 +23,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 
 class BackupApp : Application() {
-    val accounts by lazy { Accounts(this) }
+    internal val google by lazy { GoogleAuthorization(this) }
+    val accounts by lazy { Accounts(this, google) }
     val vault by lazy { AccountVault(this) }
     val transfers by lazy { Transfers(this, vault) }
     val operations by lazy {
@@ -73,6 +74,7 @@ private fun Shell(model: AppModel) {
                         Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
                     }
                     val title = when {
+                        screen.draft?.reconnect != null -> R.string.google_again
                         screen.draft != null -> R.string.add_account
                         screen.showJobs -> R.string.job_history
                         screen.picker == Pick.ITEM -> R.string.tool_choose
@@ -114,11 +116,13 @@ private fun Shell(model: AppModel) {
                     screen.backup != null -> BackupScreen(screen.backup, model)
                     screen.tool != null -> ToolScreen(screen.tool, model)
                     screen.draft != null -> ImportForm(screen.draft,
+                        screen.registry.profiles.find { it.name == screen.draft.reconnect }?.email,
+                        model::googleAuthorized, model::googleError,
                         { draft -> model.change { it.copy(draft = draft) } }, model::saveAccount)
                     else -> tabs.SaveableStateProvider(screen.tab.name + ":" + screen.registry.active) {
                         when {
                             screen.tab == Tab.ACCOUNTS -> Profiles(screen.registry,
-                                model::openImport, model::select, model::primary,
+                                model::openImport, model::select, model::primary, model::reconnect,
                                 { name -> model.change { it.copy(removing = name) } })
                             screen.tab == Tab.HOME -> Home(screen.registry, screen.quota, screen.quotaLoading,
                                 screen.quotaError, model::refresh, model::go, model::openImport) { LatestJob(screen, model::jobs) }

@@ -1,0 +1,15 @@
+<resources>
+    <string name="google_method">Akun Google</string>
+    <string name="import_method">Impor berkas</string>
+    <string name="google_intro">Hubungkan Google Drive</string>
+    <string name="google_explain">Google akan meminta izin untuk melihat, membuat, mengubah, dan menghapus semua berkas di Drive. Akses ini memungkinkan Anda menelusuri folder lama, menyalin, memindahkan, dan mengganti nama berkas.</string>
+    <string name="google_visible">Cadangan terlihat di folder Drive yang Anda pilih. Periksa akun dan pratinjau sebelum menerapkan perubahan.</string>
+    <string name="google_start">Lanjutkan dengan Google</string>
+    <string name="google_wait">Menghubungkan…</string>
+    <string name="google_again">Hubungkan ulang</string>
+    <string name="google_reconnect">Google perlu mengonfirmasi izin lagi. Buka Akun dan pilih Hubungkan ulang.</string>
+    <string name="google_permission">Izin untuk mengelola berkas Drive belum diberikan. Ulangi jika Anda ingin mengaktifkan akses.</string>
+    <string name="google_setup">Versi aplikasi ini belum terdaftar untuk akses Google. Hubungi pengembang atau gunakan Impor berkas.</string>
+    <string name="google_cancelled">Pemilihan akun dibatalkan.</string>
+    <string name="google_unavailable">Belum bisa menghubungkan akun Google. Periksa koneksi dan Google Play services, lalu coba lagi atau pilih Impor berkas.</string>
+</resources>

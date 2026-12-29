@@ -10,8 +10,8 @@ android {
         applicationId = namespace
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -38,6 +38,7 @@ dependencies {
     implementation(libs.runtime)
     implementation(libs.viewmodel)
     implementation(libs.coroutines)
+    implementation(libs.googleAuth)
     testImplementation(libs.junit)
     testImplementation(libs.json)
 }

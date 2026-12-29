@@ -12,6 +12,8 @@ import kotlinx.coroutines.withContext
 
 data class ImportDraft(
     val name: String = "",
+    val manual: Boolean = false,
+    val reconnect: String? = null,
     val client: String? = null,
     val token: String? = null,
     val primary: Boolean = false
@@ -249,6 +251,15 @@ class AppModel(private val ops: Operations) : ViewModel() {
     }
 
     fun openImport() = change { it.copy(draft = ImportDraft()) }
+
+    fun reconnect(name: String) = change { it.copy(draft = ImportDraft(reconnect = name)) }
+
+    fun googleAuthorized(token: String) {
+        val draft = current.draft ?: return
+        if (!draft.manual) updateAccount { accounts.connectGoogle(token, draft.primary, draft.reconnect) }
+    }
+
+    fun googleError(message: Int) = change { it.copy(error = message) }
 
     fun go(tab: Tab) {
         if (current.busy) return

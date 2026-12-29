@@ -1,7 +1,7 @@
 <resources>
     <string name="add_account">Tambah akun</string>
     <string name="connect">Hubungkan Google Drive</string>
-    <string name="connect_desc">Pilih berkas kredensial dan token untuk mulai mencadangkan berkas dari perangkat ini.</string>
+    <string name="connect_desc">Pilih akun Google di perangkat atau impor berkas akses milik Anda.</string>
     <string name="private_import">Pilih dua berkas dari akun Google yang sama. Aplikasi akan memeriksa email dan menyimpan data akses secara terenkripsi di perangkat ini.</string>
     <string name="account_name">Nama akun</string>
     <string name="account_help">Awali dengan huruf. Gunakan maksimal 32 huruf, angka, garis bawah, atau tanda hubung.</string>

@@ -6,10 +6,12 @@ compose = "1.10.5"
 material3 = "1.4.0"
 lifecycle = "2.10.0"
 coroutines = "1.11.0"
+googleAuth = "22.0.0"
 junit = "4.13.2"
 json = "20250517"
 
 [libraries]
+googleAuth = { module = "com.google.android.gms:play-services-auth", version.ref = "googleAuth" }
 activity = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 ui = { module = "androidx.compose.ui:ui", version.ref = "compose" }
 foundation = { module = "androidx.compose.foundation:foundation", version.ref = "compose" }

@@ -141,6 +141,90 @@ class AccountsTest {
         }
     }
 
+    @Test fun googleAndImportedProfilesCanShareAnAddressWithoutOverwritingEachOther() {
+        accounts.add("A", "installed", "A", false)
+        accounts.connectGoogle("A-device", false)
+        val registry = accounts.registry()
+        assertEquals(listOf("A", "A_2"), registry.profiles.map { it.name })
+        assertEquals(listOf(false, true), registry.profiles.map { it.google })
+        assertEquals("A", registry.active)
+        assertEquals("A", registry.primary)
+        val row = JSONObject(vault.read("accounts.v1")!!).getJSONObject("profiles").getJSONObject("A_2")
+        assertEquals(setOf("google", "email"), row.keys().asSequence().toSet())
+        accounts.select("A_2")
+        assertEquals("A_2", accounts.registry().active)
+        assertEquals("A", accounts.registry().primary)
+        assertEquals("A-device", accounts.access("A_2"))
+        accounts.select("A")
+        accounts.remove("A_2")
+        assertEquals("A-1", accounts.access("A"))
+        assertEquals(1, api.counter.get())
+    }
+
+    @Test fun googleRestartRequiresNewAuthorizationAndRechecksPeriodically() {
+        accounts.connectGoogle("A-device", false)
+        assertEquals("A", accounts.registry().primary)
+        assertEquals("A", accounts.registry().active)
+        val rejected = mutableListOf<String?>()
+        val provider = DeviceTokens { email, previous ->
+            assertEquals("A@example.test", email)
+            rejected.add(previous)
+            "A-next" + rejected.size
+        }
+        val reopened = Accounts(vault, documents::getValue, api, provider) { clock }
+        assertEquals("A-next1", reopened.access("A"))
+        assertEquals("A-next1", reopened.access("A"))
+        assertEquals("A-next2", reopened.access("A", force = true))
+        clock += 45 * 60_000L
+        assertEquals(Quota(72, null), reopened.quota("A"))
+        assertEquals("A-next3", reopened.access("A"))
+        assertEquals(listOf(null, "A-next1", null), rejected)
+        assertEquals(0, api.counter.get())
+    }
+
+    @Test fun googleReconnectMustMatchTheOriginalIdentityAndKeepsTheProfile() {
+        accounts.connectGoogle("A-first", false)
+        accounts.add("Beta", "web", "B", true)
+        val before = accounts.registry()
+        problem(R.string.account_identity_changed) { accounts.connectGoogle("B-wrong", true, "A") }
+        assertEquals(before, accounts.registry())
+        assertEquals("A-first", accounts.access("A"))
+        accounts.connectGoogle("A-second", false, "A")
+        assertEquals(before, accounts.registry())
+        assertEquals("A-second", accounts.access("A"))
+        accounts.connectGoogle("A-third", false)
+        assertEquals(before, accounts.registry())
+        assertEquals("A-third", accounts.access("A"))
+    }
+
+    @Test fun googleRejectionCannotResurrectACachedTokenOrChangeIdentity() {
+        var granted = "B-wrong"
+        val app = Accounts(vault, documents::getValue, api, DeviceTokens { _, _ -> granted }) { clock }
+        app.connectGoogle("A-old", false)
+        problem(R.string.account_identity_changed) { app.access("A", force = true) }
+        granted = "A-new"
+        assertEquals("A-new", app.access("A"))
+        assertEquals("A@example.test", app.registry().profiles.single().email)
+    }
+
+    @Test fun googleDenialLeavesRegistryIntactAndLimitsRetries() {
+        api.unauthorized = true
+        problem(R.string.google_reconnect) { accounts.connectGoogle("A-blocked", false) }
+        assertEquals(Registry(), accounts.registry())
+        api.unauthorized = false
+        accounts.connectGoogle("A-first", true)
+        val before = accounts.registry()
+        val previous = mutableListOf<String?>()
+        val app = Accounts(vault, documents::getValue, api, DeviceTokens { _, rejected ->
+            previous.add(rejected)
+            "A-denied"
+        }) { clock }
+        api.unauthorized = true
+        problem(R.string.google_reconnect) { app.access("A") }
+        assertEquals(listOf(null, "A-denied"), previous)
+        assertEquals(before, app.registry())
+    }
+
     private fun problem(id: Int, operation: () -> Unit) {
         val error = assertThrows(Problem::class.java) { operation() }
         assertEquals(id, error.messageId)

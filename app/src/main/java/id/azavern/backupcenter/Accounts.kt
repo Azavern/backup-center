@@ -4,7 +4,11 @@ import android.content.Context
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
-data class Profile(val name: String, val email: String, val expiresAt: Long)
+data class Profile(val name: String, val email: String, val expiresAt: Long, val google: Boolean = false)
+
+internal fun interface DeviceTokens {
+    fun authorize(email: String, rejectedToken: String?): String
+}
 
 data class Registry(
     val profiles: List<Profile> = emptyList(),
@@ -18,20 +22,26 @@ class Accounts internal constructor(
     private val vault: AccountVault,
     private val readDocument: (String) -> String,
     private val api: AccountApi,
+    private val deviceTokens: DeviceTokens = DeviceTokens { _, _ -> throw Problem(R.string.google_reconnect) },
     private val now: () -> Long = System::currentTimeMillis
 ) {
-    constructor(context: Context) : this(
+    internal constructor(context: Context, authorization: GoogleAuthorization) : this(
         AccountVault(context),
         AccountDocuments(context.applicationContext.contentResolver)::read,
-        GoogleAccountApi()
+        GoogleAccountApi(),
+        authorization
     )
+
+    private class Session(val token: String, val checkAfter: Long)
+    private val sessions = ConcurrentHashMap<String, Session>()
 
     fun registry(): Registry = accountAttempt(R.string.account_vault_error) {
         val root = load()
         val accounts = root.getJSONObject("profiles")
         val profiles = accounts.keys().asSequence().sorted().map { name ->
             val item = accounts.getJSONObject(name)
-            Profile(name, item.getString("email"), item.getLong("expiry_date"))
+            val google = item.optBoolean("google", false)
+            Profile(name, item.getString("email"), if (google) 0L else item.getLong("expiry_date"), google)
         }.toList()
         if (profiles.isEmpty()) return Registry()
         val active = root.getString("active")
@@ -65,6 +75,37 @@ class Accounts internal constructor(
         }
     }
 
+    fun connectGoogle(token: String, primary: Boolean, reconnect: String? = null) {
+        val about = api.about(token) ?: throw Problem(R.string.google_reconnect)
+        val item = JSONObject().put("google", true)
+        val email = verify(item, about)
+        item.put("email", email)
+        val profiles = registry().profiles
+        val existing = profiles.firstOrNull { it.google && it.email.equals(email, ignoreCase = true) }
+        if (reconnect != null && existing?.name != reconnect) throw Problem(R.string.account_identity_changed)
+        // An imported profile for the same address keeps its own name, credentials and settings.
+        val name = existing?.name ?: googleName(email, profiles.map { it.name }.toSet())
+        withAccount(name) {
+            edit { root, rows ->
+                val previous = rows.optJSONObject(name)
+                if (previous != null && (!previous.optBoolean("google") ||
+                        !previous.getString("email").equals(email, ignoreCase = true))) throw Problem(R.string.account_duplicate)
+                if (previous == null && reconnect != null) throw Problem(R.string.account_missing)
+                if (rows.length() == 0) root.put("active", name)
+                if (primary || rows.length() == 0) root.put("primary", name)
+                rows.put(name, item)
+            }
+            sessions[name] = Session(token, now() + RECHECK_MS)
+        }
+    }
+
+    private fun googleName(email: String, taken: Set<String>): String {
+        val prefix = email.substringBefore('@').filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }
+            .take(24).takeIf { it.firstOrNull()?.isLetter() == true } ?: "Google"
+        if (prefix !in taken) return prefix
+        return generateSequence(2) { it + 1 }.map { "${prefix}_$it" }.first { it !in taken }
+    }
+
     fun select(name: String) = withAccount(name) {
         verifiedAbout(name)
         edit { root, _ -> root.put("active", name) }
@@ -87,6 +128,8 @@ class Accounts internal constructor(
             root.put("primary", next)
             if (current == name) root.put("active", next)
         }
+        sessions.remove(name)
+        Unit
     }
 
     fun quota(name: String): Quota = withAccount(name) {
@@ -102,14 +145,38 @@ class Accounts internal constructor(
 
     fun access(name: String, force: Boolean = false): String = withAccount(name) {
         val item = account(name)
+        if (item.optBoolean("google")) {
+            val session = sessions[name]
+            if (!force && session != null && session.checkAfter > now()) return@withAccount session.token
+            return@withAccount googleSession(name, item, if (force) session?.token else null).first
+        }
         if (force || expired(item)) renewAndSave(name, item)
         item.requiredText("access_token")
+    }
+
+    private fun googleSession(name: String, item: JSONObject, rejected: String?): Pair<String, JSONObject> {
+        // A failed refresh must not make a rejected token usable again.
+        sessions.remove(name)
+        val token = deviceTokens.authorize(item.getString("email"), rejected)
+        val about = api.about(token) ?: if (rejected == null) return googleSession(name, item, token)
+            else throw Problem(R.string.google_reconnect)
+        verify(item, about)
+        sessions[name] = Session(token, now() + RECHECK_MS)
+        return token to about
     }
 
     private fun expired(item: JSONObject) = item.getLong("expiry_date") <= now() + 60_000
 
     private fun verifiedAbout(name: String): JSONObject {
         val item = account(name)
+        if (item.optBoolean("google")) {
+            val previous = sessions[name]
+            if (previous != null && previous.checkAfter > now()) {
+                api.about(previous.token)?.let { verify(item, it); return it }
+                return googleSession(name, item, previous.token).second
+            }
+            return googleSession(name, item, null).second
+        }
         if (!expired(item)) {
             val about = api.about(item.requiredText("access_token"))
             if (about != null) {
@@ -188,6 +255,7 @@ class Accounts internal constructor(
     }
 
     private companion object {
+        const val RECHECK_MS = 45 * 60 * 1000L
         const val REGISTRY = "accounts.v1"
         val NAME = Regex("[A-Za-z][A-Za-z0-9_-]{0,31}")
         val EMAIL = Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")
