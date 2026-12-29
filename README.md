@@ -1,6 +1,8 @@
 # Backup Center
 
-Aplikasi Android pribadi untuk mengelola beberapa akun Google Drive. Minimum Android 12 (API 31). Proyek Gradle berada di root repo. Kode Node di `reference/gdrive-dailox/` hanya menjadi acuan perilaku dan tidak masuk APK.
+Aplikasi Android untuk mengelola beberapa akun Google Drive. Minimum Android 12 (API 31). Proyek Gradle berada di root repo. Kode Node di `reference/gdrive-dailox/` hanya menjadi acuan perilaku dan tidak masuk APK.
+
+[Halaman aplikasi](https://backup.sailox.my.id/) · [Kebijakan privasi](https://backup.sailox.my.id/privasi.html) · [Persiapan verifikasi OAuth](docs/08-verifikasi-oauth.md)
 
 ## Akun
 

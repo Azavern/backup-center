@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cara Backup Center menggunakan izin Google Drive, melindungi data di Android, dan memberi Anda kendali atas riwayat dan akses akun.">
+  <meta name="referrer" content="no-referrer">
+  <title>Kebijakan privasi · Backup Center</title>
+  <link rel="stylesheet" href="backup-center.css">
+  <link rel="icon" href="backup-center.svg">
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="backup-center.svg" alt="" width="42" height="42">Backup Center</a>
+    <a href="index.html">Halaman aplikasi</a>
+  </header>
+  <main class="policy">
+    <p class="eyebrow">Backup Center · Android</p>
+    <h1>Kebijakan privasi</h1>
+    <p>Terakhir diperbarui <time datetime="2026-12-29">29 Desember 2026</time></p>
+    <p class="lead">Backup Center dikembangkan oleh Azavern. Aplikasi menghubungkan perangkat Android Anda langsung ke layanan Google untuk mengelola berkas dan mencadangkan data ke akun Drive yang Anda pilih.</p>
+
+    <h2>Data yang diakses dan tujuannya</h2>
+    <ul>
+      <li><strong>Akun Google.</strong> Alamat email digunakan untuk menampilkan dan memeriksa identitas profil sebelum mengakses Drive. Informasi penggunaan dan kapasitas penyimpanan ditampilkan di Beranda.</li>
+      <li><strong>Google Drive.</strong> Aplikasi meminta izin untuk melihat, membuat, mengubah, dan menghapus semua berkas Drive yang dapat diakses akun Anda. Izin ini memungkinkan aplikasi menelusuri folder lama, menyalin folder beserta isinya, memindahkan dan mengganti nama berkas, serta memeriksa hasil unggahan. Aplikasi membaca informasi seperti nama, jenis, ukuran, identitas berkas dan folder, tanggal modifikasi, dan nilai pemeriksaan isi.</li>
+      <li><strong>Berkas di perangkat.</strong> Aplikasi membaca berkas, folder, dan isi subfolder yang Anda pilih melalui pemilih Android. Android dapat mempertahankan izin baca untuk penggunaan berikutnya. Aplikasi mengirim isi dan metadata berkas yang Anda setujui ke tujuan di Drive. Untuk pengarsipan, aplikasi membuat ZIP sementara di perangkat dan membersihkannya saat pekerjaan berakhir.</li>
+      <li><strong>Informasi pekerjaan.</strong> Nama profil, lokasi folder, pengaturan sinkronisasi, informasi untuk melanjutkan unggahan, waktu, status, dan keterangan kegagalan digunakan agar Anda dapat mengulang tugas dan memeriksa hasilnya. Notifikasi dapat menampilkan informasi pekerjaan di perangkat.</li>
+    </ul>
+
+    <h2>Siapa yang menerima data?</h2>
+    <p>Permintaan otorisasi dan operasi Drive dikirim melalui HTTPS ke Google. Layanan Google juga memproses informasi sesuai <a href="https://policies.google.com/privacy?hl=id">kebijakan privasi Google</a>. Jika Anda menggunakan folder bersama, orang yang memiliki akses ke folder tersebut mungkin dapat membuka cadangan Anda.</p>
+    <p>Aplikasi tidak mengirim salinan isi Drive, kredensial, atau token Anda ke server pengembang. Aplikasi tidak menjual data, menyertakan iklan atau pelacak analitik, atau menggunakan data Google untuk melatih model kecerdasan buatan. Penggunaan dan pemindahan data dari API Google mengikuti <a href="https://developers.google.com/terms/api-services-user-data-policy">Kebijakan Data Pengguna Layanan API Google</a>, termasuk persyaratan Penggunaan Terbatas (<i>Limited Use</i>).</p>
+
+    <h2>Penyimpanan dan perlindungan</h2>
+    <p>Untuk <strong>Akun Google</strong>, Google Play services menangani otorisasi di perangkat. Backup Center menyimpan token akses di memori proses dan meminta token lagi saat diperlukan. Untuk <strong>Impor berkas</strong>, aplikasi menyimpan informasi klien OAuth dan token yang dibutuhkan untuk memperbarui akses. Kedua metode menyimpan informasi profil secara lokal.</p>
+    <p>Aplikasi mengenkripsi catatan akun, pengaturan folder, data sesi unggah, dan riwayat dalam penyimpanan privat menggunakan AES-GCM dengan kunci di Android Keystore. Perlindungan ini tidak mencakup berkas asli yang Anda impor atau berkas yang Anda unggah. Simpan berkas kredensial dan token asli Anda di tempat aman.</p>
+
+    <h2>Berapa lama data disimpan?</h2>
+    <p>Data profil dan pengaturan tetap ada hingga Anda menghapusnya atau menghapus data aplikasi. Informasi unggahan yang terputus dapat disimpan untuk melanjutkan pekerjaan. Tiap profil menyimpan maksimal 20 pekerjaan terakhir. Di <strong>Beranda → Riwayat</strong>, gunakan <strong>Hapus sekarang</strong> atau aktifkan pembersihan setelah 1, 7, 30, atau 90 hari. Pembersihan berdasarkan umur awalnya nonaktif. Bila aktif, aplikasi memeriksa usia catatan saat pengaturan disimpan, profil dibuka kembali, atau riwayat diperbarui.</p>
+
+    <h2>Menghapus data dan mencabut izin</h2>
+    <ol>
+      <li>Di <strong>Akun</strong>, pilih <strong>Hapus dari perangkat</strong> untuk menghapus profil beserta pengaturan, sesi unggahan, dan riwayat lokalnya. Untuk membersihkan seluruh data lokal aplikasi, hapus data aplikasi dari pengaturan Android atau copot pemasangannya.</li>
+      <li>Untuk mencabut otorisasi, buka <a href="https://myaccount.google.com/connections">koneksi akun Google</a> dan hapus akses Backup Center. Jika memakai berkas impor, pilih nama aplikasi OAuth yang menerbitkan token tersebut.</li>
+      <li>Cadangan yang sudah tersimpan tetap ada di Google Drive. Hapus langsung melalui Drive bila tidak lagi diperlukan. Berkas sumber dan berkas kredensial asli di perangkat tetap berada di bawah kendali Anda.</li>
+    </ol>
+
+    <h2>Saat Anda membuka situs ini</h2>
+    <p>Halaman informasi dan kebijakan privasi disajikan melalui Cloudflare. Saat Anda mengunjungi situs ini, Cloudflare dan server situs memproses informasi teknis seperti alamat IP, halaman yang diminta, dan jenis peramban untuk menyajikan serta melindungi situs. Situs tidak menyediakan formulir masuk atau menerima unggahan cadangan. Lihat <a href="https://www.cloudflare.com/privacypolicy/">kebijakan privasi Cloudflare</a>.</p>
+
+    <h2>Kontak</h2>
+    <p>Untuk pertanyaan tentang privasi, hubungi Azavern melalui alamat dukungan yang tercantum di layar izin Google untuk Backup Center. Jangan sertakan token, kata sandi, berkas kredensial, atau isi cadangan dalam laporan.</p>
+  </main>
+  <footer><span>Backup Center · Azavern</span><a href="index.html">Kembali ke halaman aplikasi</a></footer>
+</body>
+</html>

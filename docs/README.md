@@ -4,6 +4,8 @@
 
 Untuk versi **1.1.0**, lihat [panduan akun Google dan impor berkas](06-akses-google.md) dan [hasil uji pembaruan, riwayat, dan ukuran aplikasi](07-pembaruan.md).
 
+Untuk rilis, lihat [persiapan verifikasi OAuth dan panduan demo](08-verifikasi-oauth.md). [Situs aplikasi](https://backup.sailox.my.id/) dan [kebijakan privasi](https://backup.sailox.my.id/privasi.html) dapat dibuka tanpa akun.
+
 ## Uji unggahan versi 1.0.0 debug
 
 Keempat cara unggah yang diminta berhasil di HP. Setelah mengunduh ulang folder uji melalui Chrome, saya mencocokkan seluruh 11 berkas biasa dan dua berkas di dalam ZIP dengan sumbernya. Semuanya identik. **Drive Saya tetap memuat enam folder awal**. Seluruh hasil pengujian berada dalam satu subfolder `BCQA-1229` di bawah folder yang sudah ada.
