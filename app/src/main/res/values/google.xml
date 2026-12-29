@@ -1,5 +1,8 @@
 <resources>
     <string name="google_method">Akun Google</string>
+    <string name="privacy_link">Kebijakan privasi</string>
+    <string name="privacy_url" translatable="false">https://backup.sailox.my.id/privasi.html</string>
+    <string name="privacy_unavailable">Halaman privasi tidak dapat dibuka. Periksa ketersediaan peramban di perangkat Anda.</string>
     <string name="import_method">Impor berkas</string>
     <string name="google_intro">Hubungkan Google Drive</string>
     <string name="google_explain">Google akan meminta izin untuk melihat, membuat, mengubah, dan menghapus semua berkas di Drive. Akses ini memungkinkan Anda menelusuri folder lama, menyalin, memindahkan, dan mengganti nama berkas.</string>

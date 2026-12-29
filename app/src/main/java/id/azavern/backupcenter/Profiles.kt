@@ -14,6 +14,7 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -65,6 +66,7 @@ fun ImportForm(
                     Text(stringResource(R.string.google_explain), style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.google_visible), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    PrivacyLink(error)
                 }
             }
             if (draft.reconnect == null) item { PrimaryChoice(draft, edit) }
@@ -93,7 +95,10 @@ fun ImportForm(
             return@LazyColumn
         }
         item {
-            Text(stringResource(R.string.private_import), style = MaterialTheme.typography.bodyMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text(stringResource(R.string.private_import), style = MaterialTheme.typography.bodyMedium)
+                PrivacyLink(error)
+            }
         }
         item {
             OutlinedTextField(
@@ -113,6 +118,21 @@ fun ImportForm(
             Button(save, Modifier.fillMaxWidth(), enabled = draft.ready) { Text(stringResource(R.string.add_account)) }
         }
     }
+}
+
+@Composable
+private fun PrivacyLink(error: (Int) -> Unit) {
+    val handler = LocalUriHandler.current
+    val url = stringResource(R.string.privacy_url)
+    TextButton(onClick = {
+        try {
+            handler.openUri(url)
+        } catch (_: IllegalArgumentException) {
+            error(R.string.privacy_unavailable)
+        } catch (_: SecurityException) {
+            error(R.string.privacy_unavailable)
+        }
+    }) { Text(stringResource(R.string.privacy_link)) }
 }
 
 @Composable
