@@ -1,6 +1,10 @@
 # Backup Center · Hasil uji Android dan Google Drive
 
-**29 Desember 2026 · Redmi Note 11 · Android 12 · 1.0.0 debug**
+**29 Desember 2026 · Redmi Note 11 · Android 12**
+
+Untuk versi **1.1.0**, lihat [panduan akun Google dan impor berkas](06-akses-google.md) dan [hasil uji pembaruan, riwayat, dan ukuran aplikasi](07-pembaruan.md).
+
+## Uji unggahan versi 1.0.0 debug
 
 Keempat cara unggah yang diminta berhasil di HP. Setelah mengunduh ulang folder uji melalui Chrome, saya mencocokkan seluruh 11 berkas biasa dan dua berkas di dalam ZIP dengan sumbernya. Semuanya identik. **Drive Saya tetap memuat enam folder awal**. Seluruh hasil pengujian berada dalam satu subfolder `BCQA-1229` di bawah folder yang sudah ada.
 
@@ -28,6 +32,6 @@ Keempat cara unggah yang diminta berhasil di HP. Setelah mengunduh ulang folder 
 2. **Tunggu status Selesai.** Jumlah byte bisa sudah penuh ketika aplikasi masih membuat folder. Untuk arsip, ukuran pratinjau menunjukkan isi berkas dan ukuran transfer mencakup struktur ZIP.
 3. **Status Gagal dapat muncul ketika aplikasi melindungi data.** Dua versi dengan nama dan panjang sama tetapi isi berbeda ditolak saat diterapkan. Sumber yang berubah sesudah pratinjau juga ditolak. Keduanya merupakan hasil yang diharapkan dalam pengujian ini.
 
-## Cakupan
+## Cakupan pengujian versi 1.0.0
 
 Semua pekerjaan di HP dijalankan bergantian pada satu akun. Berkas terbesar 8 MiB + 10 byte. Pengujian ini tidak mencakup unggahan 100 MB, pemutusan jaringan secara paksa, pergantian akun nyata, atau semua kombinasi perangkat dan orientasi. Tidak ada perubahan pada kode aplikasi. Pasangan sinkronisasi sementara sudah dilepas. Data uji tetap tersedia di HP dan Drive untuk pemeriksaan ulang.
