@@ -2,14 +2,31 @@
 
 ## Di HP
 
-1. Buka **Akun → Tambah akun → Akun Google**. Pilih **Lanjutkan dengan Google**.
+1. Buka **Akun → Tambah akun**. Ketuk ikon informasi untuk melihat rincian izin. Pilih **Lanjutkan dengan Google**.
 2. Pilih alamat yang akan menyimpan cadangan. Periksa nama aplikasi dan hak akses yang diminta Google. Batalkan jika tidak sesuai.
 3. Setelah Google memberikan izin, aplikasi membaca alamat email dari Drive. Akun pertama otomatis menjadi aktif dan utama. Jika sebelumnya sudah ada profil lain, tekan **Gunakan** pada profil yang ingin dipakai.
 4. Buka **Drive** dan cocokkan foldernya. Periksa lagi nama akun, tujuan, dan daftar berkas saat membuka pratinjau unggahan. Tekan **Terapkan** hanya jika semuanya benar.
 
-Pilihan **Impor berkas** tetap tersedia setiap kali menambah akun. Gunakan opsi ini untuk pasangan kredensial dan token proyek OAuth sendiri. Kedua jalur dapat digunakan dengan alamat email yang sama. Nama profil baru mendapat akhiran angka jika nama tersebut sudah terpakai. Tiap profil menyimpan riwayat, pengaturan, dan pasangan folder sendiri, meskipun keduanya membuka Drive yang sama.
+Untuk memakai proyek OAuth sendiri, ketuk ikon terminal pada layar tambah akun, lalu **Opsi developer → Impor berkas**. Pilih pasangan kredensial dan token. Kedua jalur dapat digunakan dengan alamat email yang sama. Tiap profil memiliki pengenal internal yang tetap, riwayat, pengaturan, dan pasangan folder sendiri, meskipun keduanya membuka Drive yang sama.
 
-**Gunakan** mengganti akun aktif. Aplikasi mengingat pilihan ini saat dibuka kembali. **Jadikan akun utama** menetapkan profil yang diprioritaskan bila akun aktif dihapus. Pastikan akun yang tampil di layar sesuai sebelum menjalankan pekerjaan.
+**Gunakan** mengganti akun aktif. Aplikasi mengingat pilihan ini saat dibuka kembali. **Favorit** pada kartu akun sama dengan **Jadikan akun utama** pada formulir login. Pilihan ini menentukan profil yang diprioritaskan bila akun aktif dihapus. Pastikan akun yang tampil di layar sesuai sebelum menjalankan pekerjaan.
+
+## Mengatur nama dan foto di versi 1.2
+
+Pada otorisasi pertama melalui Google, aplikasi meminta [nama tampilan dan tautan foto jika tersedia](https://developers.google.com/workspace/drive/api/reference/rest/v3/User) dari Drive. Profil Google versi lama menerima data tersebut ketika otorisasi berikutnya berhasil. Jika foto tidak bisa diambil, kartu tetap bisa menampilkan inisial. Berpindah tab atau memuat ulang Beranda tidak mengunduh ulang foto.
+
+1. Buka **Akun → Edit profil**. Ubah nama tampilan atau pilih **Ganti foto**. Foto dipotong di tengah menjadi gambar persegi dengan sisi maksimal 160 piksel.
+2. Tekan **Simpan perubahan**. Hanya tampilan lokal yang berubah. Email, akun aktif, riwayat, sesi unggahan dan pengaturan folder tetap terhubung ke profil yang sama.
+3. Untuk membatalkan personalisasi, pilih **Kembalikan nama dan foto bawaan**, lalu simpan. Profil impor kembali ke nama awal dan inisial. Profil Google kembali ke data bawaan yang terakhir tersimpan.
+4. **Perbarui dari Google** mengambil data bawaan baru. Perubahan pribadi yang sudah disimpan tetap dipakai. Selesaikan atau batalkan perubahan yang belum disimpan sebelum memperbarui data Google.
+
+Jika Google menyatakan izin perlu diperbarui, **Hubungkan ulang** muncul di posisi **Edit profil**. Hubungkan akun yang sama untuk membuka kembali editor. Kegagalan koneksi sementara tidak menandai profil sebagai terputus.
+
+### Batas 24 jam
+
+Waktu permintaan tersimpan dalam data profil yang dienkripsi. Aplikasi mengacu pada waktu respons HTTPS Google dan [waktu monotonik Android](https://developer.android.com/reference/android/os/SystemClock), termasuk saat perangkat tidur. Mengubah tanggal atau zona waktu di HP tidak mempercepat jadwal. Setelah proses baru dimulai, aplikasi perlu memperoleh waktu Google lagi. Jika belum tersedia, muat ulang Beranda saat tersambung ke internet.
+
+Pengambilan awal dan setiap percobaan pembaruan profil menggunakan jatah 24 jam. Permintaan profil yang sudah dimulai tetap dihitung jika koneksi kemudian gagal. Menekan tombol secara bersamaan atau menghubungkan ulang profil yang sama tidak mempercepat jadwal. Pembatasan berlaku per profil lokal. Penghapusan profil, penghapusan data aplikasi atau modifikasi APK dapat menghilangkan perlindungan lokal ini.
 
 ## Di mana cadangan disimpan?
 
@@ -29,7 +46,7 @@ Google menggolongkannya sebagai [cakupan terbatas](https://developers.google.com
 
 - Pada proyek **External → Testing**, pemilik perlu menambahkan alamat penguji di **Audience**. Google membatasi daftar hingga 100 penguji dan [izin Drive pada tahap ini kedaluwarsa setelah tujuh hari](https://support.google.com/cloud/answer/15549945?hl=en).
 - Buka **Akun → Hubungkan ulang** pada profil Google yang sama. Penggantian alamat saat menyambung ulang ditolak untuk melindungi tujuan lama. Tambahkan profil baru jika memang ingin berganti alamat.
-- Google Play services menangani otorisasi akun perangkat. Backup Center hanya menyimpan nama profil, metode, dan alamat email untuk jalur ini. Token akses ada di memori proses. Setelah aplikasi dimulai ulang, layanan Google diminta menyediakan token lagi. Alamat dari Drive diperiksa sebelum token digunakan untuk profil itu.
+- Google Play services menangani otorisasi akun perangkat. Backup Center menyimpan identitas, metode, nama, gambar mini profil jika ada dan waktu pembaruan dalam penyimpanan privat terenkripsi. Token akses ada di memori proses. Setelah aplikasi dimulai ulang, layanan Google diminta menyediakan token lagi. Alamat dari Drive diperiksa sebelum token digunakan untuk profil itu.
 - Profil impor mempertahankan data yang dibutuhkan untuk pembaruan token dalam penyimpanan terenkripsi aplikasi. Jika Google menolak pembaruan, periksa izin dan kecocokan berkas dengan proyek asal.
 - Menghapus profil membersihkan data lokal yang terkait. Untuk mencabut izin di sisi Google, periksa [koneksi akun Google](https://myaccount.google.com/connections).
 

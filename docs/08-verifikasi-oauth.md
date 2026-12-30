@@ -57,7 +57,7 @@ Untuk memeriksa pembaruan, cocokkan isi respons HTTPS dengan empat berkas `index
 
 Gunakan akun demonstrasi dengan data buatan. Hindari menampilkan daftar akun pribadi, token, kata sandi, dan berkas kredensial. Pertahankan nama aplikasi dan cakupan izin agar bisa diperiksa peninjau.
 
-1. Tampilkan **Akun → Tambah akun → Akun Google** beserta penjelasan izinnya. Buka persetujuan Google dalam bahasa Inggris dan tunjukkan seluruh alur pemberian izin.
+1. Tampilkan **Akun → Tambah akun**, buka ikon informasi untuk menjelaskan izinnya, lalu pilih **Lanjutkan dengan Google**. Buka persetujuan Google dalam bahasa Inggris dan tunjukkan seluruh alur pemberian izin.
 2. Tunjukkan folder yang sudah ada di Drive sebelum aplikasi digunakan. Pilih folder tersebut dari aplikasi dan buka subfolder yang sudah berisi berkas.
 3. Pilih satu folder lokal berisi data contoh, buka pratinjau, konfirmasikan tujuan, jalankan unggahan, lalu periksa hasilnya di Drive. Jalankan pekerjaan satu per satu.
 4. Peragakan penyalinan folder bertingkat, penggantian nama, dan pemindahan pada data contoh di dalam folder uji. Tunjukkan kondisi awal, pratinjau, dan hasilnya.

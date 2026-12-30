@@ -2,7 +2,7 @@
 
 Aplikasi Android untuk mengelola beberapa akun Google Drive. Minimum Android 12 (API 31). Proyek Gradle berada di root repo. Kode Node di `reference/gdrive-dailox/` hanya menjadi acuan perilaku dan tidak masuk APK.
 
-[Halaman aplikasi](https://backup.sailox.my.id/) · [Kebijakan privasi](https://backup.sailox.my.id/privasi.html) · [Persiapan verifikasi OAuth](docs/08-verifikasi-oauth.md)
+[Halaman aplikasi](https://backup.sailox.my.id/) · [Kebijakan privasi](https://backup.sailox.my.id/privasi.html) · [Panduan versi 1.2](docs/09-unggahan-dan-cache.md) · [Persiapan verifikasi OAuth](docs/08-verifikasi-oauth.md)
 
 ## Akun
 
@@ -13,7 +13,9 @@ Di **Akun → Tambah akun**, pilih salah satu cara berikut. Keduanya bisa dipaka
 
 Aplikasi memverifikasi alamat email lewat Drive. Data akun yang disimpan di perangkat dilindungi dengan AES-GCM dan kunci Android Keystore. Lihat [izin, kuota, dan konfigurasi OAuth untuk APK sendiri](docs/06-akses-google.md).
 
-Akun pertama menjadi akun aktif dan utama. Mengganti akun aktif tidak mengubah akun utama. Hapus akun hanya menghapus data aplikasi yang terkait dengan akun itu. Aplikasi tidak mencabut otorisasi di Google.
+Akun pertama menjadi akun aktif dan favorit. **Gunakan** memilih akun untuk bekerja. **Favorit** menentukan akun utama yang diprioritaskan jika akun aktif dihapus. Hapus akun hanya menghapus data aplikasi yang terkait dengan akun itu. Aplikasi tidak mencabut otorisasi di Google.
+
+Pada layar tambah akun, tekan ikon informasi untuk membaca rincian akses Drive atau ikon terminal untuk membuka **Opsi developer → Impor berkas**. Pada kartu akun, pilih **Edit profil** untuk mengubah nama dan foto lokal, atau kembali ke tampilan bawaan. Profil Google dapat memperbarui data bawaannya setiap 24 jam. Bila Google meminta izin kembali, **Hubungkan ulang** menggantikan tombol edit. Lihat [panduan profil](docs/06-akses-google.md).
 
 ## Konfigurasi build
 
@@ -38,13 +40,17 @@ Build debug menggunakan ID aplikasi berakhiran `.debug` sehingga dapat terpisah 
 
 ## Unggahan
 
-Pilih berkas atau folder lewat pemilih Android dan tentukan folder Drive tujuan. Buka pratinjau, periksa akun dan isi, lalu tekan **Terapkan**. Folder lokal ikut diunggah beserta isinya. Berkas bernama sama hanya diterima setelah ukuran dan checksum cocok. Aplikasi tidak menghapus sumber lokal.
+Pilih satu atau beberapa berkas, atau pilih satu folder lalu tekan **Pilah isi** untuk mencentang bagian yang akan diunggah. Tentukan folder Drive tujuan. Buka pratinjau, periksa akun dan isi, lalu tekan **Terapkan**. Untuk mengirim bagian yang dikecualikan ke folder lain, tekan **Pilih sisanya** setelah pekerjaan selesai. Berkas bernama sama hanya diterima setelah ukuran dan checksum cocok. Aplikasi tidak menghapus sumber lokal.
+
+Tekan **Jeda** pada kartu unggahan atau notifikasi, lalu **Lanjutkan** untuk meneruskan pengiriman. Saat sesi dilanjutkan, aplikasi memeriksa kembali berkas dan menanyakan posisi yang sudah diterima Drive. Pekerjaan berjalan satu per satu.
 
 Layanan latar depan menampilkan progres dan menyediakan pembatalan. Saat koneksi terputus, aplikasi menunggu jaringan lalu memeriksa posisi yang diterima server. Jika sistem menghentikan proses, buka kembali aplikasi dan pilih sumber serta tujuan yang sama untuk melanjutkan melalui pratinjau baru. [Android membatasi durasi layanan sinkronisasi data](https://developer.android.com/develop/background-work/services/fgs/timeout). Izin notifikasi bersifat opsional. Riwayat memuat maksimal 20 pekerjaan per akun. Pada **Beranda → Riwayat**, pilih **Hapus sekarang** untuk membersihkan catatan lokal akun aktif setelah konfirmasi. **Hapus otomatis** dapat diatur ke 1, 7, 30 atau 90 hari. Bawaannya nonaktif. Umur dihitung dari waktu mulai pekerjaan. Saat menyimpan pilihan, membuka kembali aplikasi atau membaca dan memperbarui riwayat akun tersebut, catatan yang sudah mencapai batas usia dibersihkan. Tidak ada layanan tambahan yang menyala terus. Selama pekerjaan berjalan, kontrol penghapusan akun tersebut dikunci. Penghapusan tidak memengaruhi berkas, akses akun, pasangan sinkronisasi atau data untuk melanjutkan unggahan.
 
 Operasi Drive memeriksa rantai folder dan menolak perubahan pada `Nihilism/BACKUP-CENTER/dailox`. Jika folder berubah sejak pratinjau, periksa kembali isinya. Pekerjaan yang berhenti di tengah jalan tidak membatalkan perubahan yang sudah berhasil.
 
 ## Perkakas Drive
+
+Kuota Beranda dan isi folder yang sudah dibuka disimpan sementara di memori. Drive dan pemilih tujuan menggunakan daftar yang sama pada akun yang sama. Ketuk ulang **Drive** untuk kembali ke Drive saya. Gunakan ikon muat ulang di Beranda atau folder aktif untuk memperbarui data. Jeda antarketukan muat ulang adalah lima detik. **Alat → Pengaturan → Cache** membersihkan daftar dan kuota semua akun. Tombol **Tema** saat ini hanya menampilkan pesan ketersediaan.
 
 Semua tindakan menggunakan akun yang terlihat di judul layar. Telusuri folder dari Drive saya. Pencarian nama menyaring isi folder saat ini. Periksa item yang akan berubah dan item yang dilewati sebelum memilih **Terapkan**.
 
@@ -65,9 +71,11 @@ Di **Alat → Pengaturan folder**, pasangkan satu folder perangkat dengan tujuan
 Pasang SDK Android 37, pastikan `JAVA_HOME` dan `ANDROID_HOME` mengarah ke instalasi lokal. Dari root repo di Windows, jalankan perintah berikut.
 
 ```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+.\gradlew.bat :app:clean assembleDebug testDebugUnitTest lintDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+Gunakan build bersih untuk APK yang akan dibagikan. Pengemasan inkremental dapat meninggalkan ruang kosong di dalam arsip APK. Sebelum memasang pembaruan, tunggu sampai pekerjaan di versi lama selesai karena Android dapat menghentikan proses aplikasi saat instalasi.
 
 Pada Linux atau macOS gunakan `./gradlew`. Tes JVM menggunakan data buatan, sistem berkas sementara, dan Drive simulasi. Jangan memasukkan kredensial pribadi ke pengujian. Untuk pengujian manual, pastikan perpindahan tab, tombol kembali, rotasi, dan kegagalan akses berkas tetap dapat dipulihkan.
 
