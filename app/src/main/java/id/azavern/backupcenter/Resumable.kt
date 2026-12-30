@@ -27,7 +27,8 @@ class Resumable internal constructor(
         open: () -> InputStream,
         checkpoint: (wait: Boolean) -> Boolean,
         progress: (Long) -> Unit,
-        expected: UploadItem? = null
+        expected: UploadItem? = null,
+        sessionKey: String? = null
     ): Remote = synchronized(locks.computeIfAbsent(drive.account) { Any() }) {
         checkpoint(true)
         progress(0L)
@@ -42,9 +43,22 @@ class Resumable internal constructor(
         val folder = path.first()
         if (!folder.folder) throw Problem(R.string.drive_bad_path)
         val destination = folder.id
-        val store = "uploads.v1." + drive.account
+        val legacy = "uploads.v1." + drive.account
+        val store = sessionKey ?: legacy
         val entry = destination + ":" + name
         val sessions = driveData { vault.read(store)?.let { JSONObject(it) } ?: JSONObject() }
+        // Adopt a matching session left by an older version before creating a new ID.
+        if (store != legacy && !sessions.has(entry)) {
+            val old = driveData { vault.read(legacy)?.let { JSONObject(it) } }
+            val prior = old?.optJSONObject(entry)
+            if (old != null && prior != null && prior.optString("sha256") == hashes.sha256 &&
+                prior.optLong("size", -1L) == local.size) {
+                sessions.put(entry, prior)
+                vault.write(store, sessions.toString())
+                old.remove(entry)
+                if (old.length() == 0) vault.erase(legacy) else vault.write(legacy, old.toString())
+            }
+        }
         // Use the exact-name query for preview validation, not a full sibling listing per file.
         val existing = drive.match(destination, name)
         if (expected != null && existing != expected.existing) {
@@ -139,38 +153,38 @@ class Resumable internal constructor(
         return driveData { checkedDriveId(result.getJSONArray("ids").get(0) as String) }
     }
 
-    private fun GoogleDrive.match(parent: String, name: String): Remote? {
-        val escaped = name.replace("\\", "\\\\").replace("'", "\\'")
-        val params = mutableMapOf(
-            "q" to "trashed = false and '$parent' in parents and name = '$escaped'",
-            "fields" to "nextPageToken,incompleteSearch,files($DRIVE_FIELDS)",
-            "pageSize" to "100", "spaces" to "drive", "supportsAllDrives" to "true",
-            "includeItemsFromAllDrives" to "true"
-        )
-        val tokens = mutableSetOf<String>()
-        var found: Remote? = null
-        while (true) {
-            val page = transport.json("files", params)
-            val next = driveData {
-                if (page.has("incompleteSearch") && page.get("incompleteSearch") != false) {
-                    throw Problem(R.string.drive_incomplete_list)
-                }
-                val files = page.getJSONArray("files")
-                for (index in 0 until files.length()) {
-                    val item = files.getJSONObject(index).toRemote()
-                    if (item.name != name || parent !in item.parents) throw Problem(R.string.drive_incomplete_list)
-                    if (found != null) throw Problem(R.string.drive_ambiguous)
-                    found = item
-                }
-                if (page.has("nextPageToken")) page.get("nextPageToken") as String else null
-            } ?: return found
-            if (next.isBlank() || !tokens.add(next)) throw Problem(R.string.drive_incomplete_list)
-            params["pageToken"] = next
-        }
-    }
-
     private companion object {
         val locks = ConcurrentHashMap<String, Any>()
+    }
+}
+
+internal fun GoogleDrive.match(parent: String, name: String): Remote? {
+    val escaped = name.replace("\\", "\\\\").replace("'", "\\'")
+    val params = mutableMapOf(
+        "q" to "trashed = false and '$parent' in parents and name = '$escaped'",
+        "fields" to "nextPageToken,incompleteSearch,files($DRIVE_FIELDS)",
+        "pageSize" to "100", "spaces" to "drive", "supportsAllDrives" to "true",
+        "includeItemsFromAllDrives" to "true"
+    )
+    val tokens = mutableSetOf<String>()
+    var found: Remote? = null
+    while (true) {
+        val page = transport.json("files", params)
+        val next = driveData {
+            if (page.has("incompleteSearch") && page.get("incompleteSearch") != false) {
+                throw Problem(R.string.drive_incomplete_list)
+            }
+            val files = page.getJSONArray("files")
+            for (index in 0 until files.length()) {
+                val item = files.getJSONObject(index).toRemote()
+                if (item.name != name || parent !in item.parents) throw Problem(R.string.drive_incomplete_list)
+                if (found != null) throw Problem(R.string.drive_ambiguous)
+                found = item
+            }
+            if (page.has("nextPageToken")) page.get("nextPageToken") as String else null
+        } ?: return found
+        if (next.isBlank() || !tokens.add(next)) throw Problem(R.string.drive_incomplete_list)
+        params["pageToken"] = next
     }
 }
 

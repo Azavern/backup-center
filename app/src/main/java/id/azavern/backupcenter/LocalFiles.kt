@@ -98,6 +98,28 @@ class LocalFiles internal constructor(private val source: LocalSource) {
         }
     }
 
+    // Reopen only the original selection. Siblings excluded by the user are never added.
+    internal fun verifySnapshot(roots: List<Local>) = reading {
+        val visit = DeepRecursiveFunction<Pair<Local, Local>, Unit> { (saved, actual) ->
+            checkInterruption()
+            if (saved.uri != actual.uri || saved.name != actual.name || saved.folder != actual.folder) {
+                throw Problem(R.string.upload_selection_changed)
+            }
+            if (saved.folder) {
+                val children = source.children(actual)
+                val byUri = children.associateBy { it.uri }
+                if (byUri.size != children.size) throw Problem(R.string.local_ambiguous)
+                for (item in saved.children) {
+                    val child = byUri[item.uri] ?: throw Problem(R.string.upload_selection_changed)
+                    callRecursive(item to child)
+                }
+            } else if (saved.modified != actual.modified || saved.size != measure(actual).size) {
+                throw Problem(R.string.local_changed)
+            }
+        }
+        for (root in roots) visit(root to source.metadata(root.uri))
+    }
+
     fun open(local: Local): InputStream = reading {
         if (local.folder) throw Problem(R.string.local_type_error)
         source.open(local.uri)

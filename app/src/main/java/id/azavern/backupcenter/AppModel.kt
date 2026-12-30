@@ -38,6 +38,9 @@ data class UiState(
     val picker: Pick? = null,
     val choosing: Browser = Browser(),
     val selection: UploadSelection? = null,
+    val parallel: Boolean = true,
+    val pending: List<PendingUpload> = emptyList(),
+    val discardRequest: PendingUpload? = null,
     val refreshing: Boolean = false,
     val settings: Boolean = false,
     val cache: CacheSummary = CacheSummary(),
@@ -63,7 +66,7 @@ fun Exception.userMessage() = when (this) {
     is Problem -> messageId
     is DriveFailure -> when (status) {
         401 -> R.string.account_refresh_error
-        403 -> R.string.drive_no_access
+        403 -> if (retryable) R.string.drive_limited else R.string.drive_no_access
         404 -> R.string.drive_missing
         429 -> R.string.drive_limited
         else -> R.string.drive_failed
@@ -113,6 +116,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
                     invalidate(before)
                     if (before == current.registry.active) {
                         histories()
+                        refreshPending()
                         change { it.copy(askCancel = false) }
                         restorePage()
                     }
@@ -199,7 +203,43 @@ class AppModel(private val ops: Operations) : ViewModel() {
         val account = current.registry.active ?: return
         val source = current.selection ?: return
         val target = current.destination ?: return
-        work({ ops.upload(account, source, target) }) { plan -> change { it.copy(preview = plan) } }
+        val parallel = current.parallel
+        work({ ops.upload(account, source, target, parallel) }) { plan -> change { it.copy(preview = plan) } }
+    }
+
+    private var pendingRequest = 0
+    private fun refreshPending() {
+        val account = current.registry.active ?: return
+        val request = ++pendingRequest
+        viewModelScope.launch {
+            try {
+                val pending = withContext(Dispatchers.IO) { ops.journal.list(account) }
+                if (request == pendingRequest && current.registry.active == account) {
+                    change { it.copy(pending = pending) }
+                }
+            } catch (e: Exception) {
+                if (request == pendingRequest && current.registry.active == account) {
+                    change { it.copy(error = e.userMessage()) }
+                }
+            }
+        }
+    }
+
+    fun recover(pending: PendingUpload) {
+        val name = current.registry.active ?: return
+        if (pending !in current.pending || current.progress?.job?.status == "running") return
+        work({ ops.recover(name, pending) }) { plan -> change { it.copy(preview = plan) } }
+    }
+
+    fun discardPending() {
+        val pending = current.discardRequest ?: return
+        change { it.copy(discardRequest = null) }
+        val name = current.registry.active ?: return
+        if (pending !in current.pending || current.progress?.job?.status == "running") return
+        pendingRequest++
+        work({ ops.discard(name, pending.id) }) {
+            change { it.copy(pending = it.pending.filterNot { row -> row.id == pending.id }) }
+        }
     }
 
     fun openBackup(type: Backup) {
@@ -519,6 +559,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
             }
             change { it.copy(progress = ops.transfers.state.value?.takeIf { p -> p.account == registry.active }) }
             histories()
+            refreshPending()
             if (current.tab == Tab.HOME) loadQuota()
         }
     }
@@ -527,6 +568,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
         if (current.busy) return
         when {
             current.removing != null -> change { it.copy(removing = null) }
+            current.discardRequest != null -> change { it.copy(discardRequest = null) }
             current.askCancel -> change { it.copy(askCancel = false) }
             current.settings -> change { it.copy(settings = false) }
             current.editingProfile != null -> change { it.copy(editingProfile = null, profilePhoto = null) }

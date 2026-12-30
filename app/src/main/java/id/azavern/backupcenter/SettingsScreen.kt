@@ -36,7 +36,7 @@ fun SettingsEntry(open: () -> Unit) {
 }
 
 @Composable
-fun CacheScreen(summary: CacheSummary, clear: () -> Unit) {
+fun CacheScreen(summary: CacheSummary, clear: () -> Unit, uploads: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     Column(
@@ -70,6 +70,8 @@ fun CacheScreen(summary: CacheSummary, clear: () -> Unit) {
         Text(stringResource(R.string.cache_note), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.cache_clear_note), color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium)
+        InfoRow(stringResource(R.string.pending_heading), stringResource(R.string.pending_settings),
+            R.drawable.ic_upload, uploads)
     }
 }
 

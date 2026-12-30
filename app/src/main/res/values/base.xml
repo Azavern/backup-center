@@ -14,7 +14,7 @@
     <string name="select_account">Gunakan</string>
     <string name="remove_account">Hapus dari perangkat</string>
     <string name="remove_confirm">Hapus akun %1$s?</string>
-    <string name="remove_detail">Data akses, pasangan folder, dan riwayat akun ini di aplikasi akan dihapus. Berkas asli dan isi Google Drive tetap ada.</string>
+    <string name="remove_detail">Peringatan! Data akses, pasangan folder, riwayat, dan semua catatan pemulihan akun ini akan dihapus permanen. Unggahan yang belum terverifikasi tidak dapat dilanjutkan dari catatan lama. Berkas di HP dan Drive tetap ada.</string>
     <string name="token_ok">Akses masih berlaku</string>
     <string name="token_pending">Akses akan diperbarui saat digunakan</string>
     <string name="active_name">Akun aktif · %1$s</string>

@@ -1,0 +1,17 @@
+<resources>
+    <string name="parallel_title">Paralel untuk berkas kecil</string>
+    <string name="parallel_hint">Jika ada beberapa berkas di bawah 1 MB, kirim hingga 4 sekaligus. Berkas kecil yang terputus diulang dari awal. Berkas besar tetap bisa dilanjutkan per bagian.</string>
+    <string name="parallel_review">Mode paralel untuk berkas di bawah 1 MB. Jeda menunggu kiriman kecil yang sedang berlangsung. Setelah selesai, aplikasi memeriksa kembali isi tujuan.</string>
+    <string name="normal_review">Mode normal mengirim satu per satu dan dapat melanjutkan dari bagian terakhir yang diterima Drive.</string>
+    <string name="pending_heading">Catatan pemulihan unggahan</string>
+    <string name="pending_settings">Buka Unggah untuk melanjutkan atau menghapus catatan. Membersihkan cache tidak menghapus catatan ini.</string>
+    <string name="pending_cancel">Berkas yang sudah dikirim tetap ada di Drive. Catatan pemulihan disimpan sampai semua hasil terverifikasi atau Anda sendiri yang menghapusnya.</string>
+    <string name="pending_count">%1$d dari %2$d berkas dan folder tercatat. Verifikasi akhir belum selesai.</string>
+    <string name="pending_resume">Tinjau dan lanjutkan</string>
+    <string name="pending_forget">Hapus catatan</string>
+    <string name="pending_warning_title">Unggahan belum terverifikasi!</string>
+    <string name="pending_warning">Tujuan %1$s · %2$d dari %3$d item tercatat. Menghapus catatan ini akan menghilangkan pilihan awal, progres, dan sesi pemulihan secara permanen. Anda harus memilih ulang sumber dan tujuan. Berkas di HP dan Drive tetap ada. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="pending_confirm">Hapus permanen</string>
+    <string name="pending_mode_changed">Pilihan ini sudah memiliki catatan dengan mode lain. Buka Unggah dan pilih Tinjau dan lanjutkan pada catatan tersebut.</string>
+    <string name="pending_changed">Hasil di Drive belum cocok dengan catatan unggahan. Periksa isi folder tujuan. Catatan pemulihan tetap disimpan.</string>
+</resources>

@@ -123,7 +123,7 @@ private fun Shell(model: AppModel) {
                             stringResource(screen.error ?: R.string.unavailable), R.drawable.ic_warning,
                             stringResource(R.string.retry), model::load)
                     }
-                    screen.settings -> CacheScreen(screen.cache, model::clearCache)
+                    screen.settings -> CacheScreen(screen.cache, model::clearCache) { model.go(Tab.UPLOAD) }
                     screen.editingProfile != null -> editor.SaveableStateProvider("editor") {
                         val profile = screen.registry.profiles.firstOrNull { it.name == screen.editingProfile }
                         if (profile != null) ProfileEditor(profile, model::saveProfile, model::refreshProfile,

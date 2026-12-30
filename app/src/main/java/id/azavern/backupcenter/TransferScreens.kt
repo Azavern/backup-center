@@ -80,6 +80,12 @@ fun UploadScreen(s: UiState, vm: AppModel) {
             item { ProgressCard(p, vm::setPaused, { vm.change { it.copy(askCancel = true) } }, vm::dismissProgress) }
         }
         if (!running) {
+            if (s.pending.isNotEmpty()) {
+                item { Text(stringResource(R.string.pending_heading), style = MaterialTheme.typography.titleMedium) }
+                items(s.pending, key = { it.id }) { row ->
+                    PendingRow(row, { vm.recover(row) }, { vm.change { it.copy(discardRequest = row) } })
+                }
+            }
             item {
                 Text(stringResource(R.string.upload_local), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(Space.xs))
@@ -91,6 +97,7 @@ fun UploadScreen(s: UiState, vm: AppModel) {
                 UploadPicker(vm::launchPicker, vm::local)
             }
             item { TargetRow(s.destination) { vm.picker(Pick.UPLOAD) } }
+            item { ParallelChoice(s.parallel) { enabled -> vm.change { it.copy(parallel = enabled) } } }
             item {
                 Button(vm::reviewUpload, Modifier.fillMaxWidth(), enabled = s.selection?.ready == true && s.destination != null) {
                     Text(stringResource(R.string.preview))
@@ -102,7 +109,9 @@ fun UploadScreen(s: UiState, vm: AppModel) {
     if (editing && s.selection != null) {
         UploadSelectionEditor(s.selection, vm::selectUpload) { editing = false }
     }
-    if (s.askCancel) Confirm(stringResource(R.string.job_cancel_title), stringResource(R.string.job_cancel_body),
+    s.discardRequest?.let { DiscardWarning(it, vm::back, vm::discardPending) }
+    if (s.askCancel) Confirm(stringResource(R.string.job_cancel_title),
+        stringResource(if (s.progress?.job?.kind == "upload") R.string.pending_cancel else R.string.job_cancel_body),
         R.string.job_cancel, vm::back, vm::cancel)
 }
 
@@ -115,6 +124,10 @@ fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit) {
     Column {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             item { Text(stringResource(R.string.review_heading, plan.title), style = MaterialTheme.typography.titleMedium) }
+            if (plan is UploadPlan) item {
+                Text(stringResource(if (plan.parallel) R.string.parallel_review else R.string.normal_review),
+                    style = MaterialTheme.typography.bodyMedium)
+            }
             if (ask) item { Text(stringResource(R.string.post_explain), style = MaterialTheme.typography.bodySmall) }
             if (plan is SyncPlan && plan.candidates.isNotEmpty()) {
                 item {

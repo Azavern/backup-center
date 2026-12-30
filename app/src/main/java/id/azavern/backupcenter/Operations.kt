@@ -43,22 +43,19 @@ fun List<UploadItem>.describe(prefix: String = ""): List<PreviewLine> = buildLis
 
 class UploadPlan(
     override val account: String,
-    private val root: UploadSelection,
+    private val root: UploadSelection?,
     private val folder: Remote,
-    private val entries: List<UploadItem>
+    private val entries: List<UploadItem>,
+    val parallel: Boolean,
+    private val pendingId: String? = null
 ) : TransferPlan {
     override val title = folder.name
     override val lines = entries.describe()
     override val kind = "upload"
     override fun execute(engine: Operations, reporter: Reporter) {
-        val drive = engine.drive(account)
-        val meter = Meter(reporter, entries.bytes())
-        meter.online(engine) {
-            val now = engine.files.scan(root)
-            if (now != entries.map { it.local } || drive.get(folder.id) != folder ||
-                planUpload(drive, folder.id, now) != entries) changed()
-        }
-        engine.apply(drive, folder.id, entries, meter)
+        val run = UploadRun(engine.drive(account), engine.files, engine.journal, engine.resumable,
+            Meter(reporter, entries.bytes()), engine::connected)
+        run.execute(root, folder, entries, parallel, pendingId)
     }
 }
 
@@ -116,13 +113,33 @@ class Meter(private val reporter: Reporter, var total: Long) {
 
     // In a resumable session only the protocol loop may park the worker. It must
     // observe the resume event so it can probe the server before sending more.
-    fun report(bytes: Long, waiting: Boolean = false) {
+    fun report(bytes: Long = sent, waiting: Boolean = false) {
         if (Thread.currentThread().isInterrupted) throw CancellationException()
         sent = bytes
         reporter.update(label, sent, size, complete + sent, total, waiting)
     }
 
-    fun <T> online(engine: Operations, block: () -> T): T {
+    @Synchronized
+    internal fun startSmall(file: Local) {
+        label = file.name
+        size = file.size
+        report(0L)
+    }
+
+    @Synchronized
+    internal fun acknowledge(file: Local) {
+        label = file.name
+        size = file.size
+        report(file.size)
+        complete += file.size
+        label = ""
+        size = 0L
+        sent = 0L
+    }
+
+    fun <T> online(engine: Operations, block: () -> T) = online(engine::connected, block)
+
+    internal fun <T> online(connected: () -> Boolean, block: () -> T): T {
         var attempts = 0
         while (true) {
             tick()
@@ -132,11 +149,11 @@ class Meter(private val reporter: Reporter, var total: Long) {
                 val interrupted = e is Problem && (e.messageId == R.string.drive_network_error ||
                     e.messageId == R.string.account_network_error)
                 if (!interrupted && !(e is DriveFailure && e.retryable)) throw e
-                if (++attempts > 4 && engine.connected()) throw e
+                if (++attempts > 4 && connected()) throw e
                 do {
                     tick(waiting = true)
-                    Thread.sleep(2000)
-                } while (!engine.connected())
+                    Thread.sleep(maxOf(2000L, (e as? DriveFailure)?.retryAfterMillis ?: 0L))
+                } while (!connected())
             }
         }
     }
@@ -150,16 +167,34 @@ class Operations(
     private val connectivity: ConnectivityManager,
     val tempArchive: () -> java.io.File
 ) {
-    private val resumable = Resumable(accounts, vault)
+    internal val resumable = Resumable(accounts, vault)
+    internal val journal = UploadJournal(vault)
     val config = Mappings(vault)
     fun drive(name: String) = GoogleDrive(accounts, name)
     fun connected() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 
-    fun upload(name: String, root: UploadSelection, target: Remote): UploadPlan {
+    fun upload(name: String, root: UploadSelection, target: Remote, parallel: Boolean): UploadPlan {
         val drive = drive(name)
         val entries = planUpload(drive, target.id, files.scan(root))
-        return UploadPlan(name, root, target, entries)
+        val multipleSmall = parallel && entries.asSequence().flatMap { it.walk() }
+            .filter { !it.local.folder && it.local.size in 0L until SMALL_UPLOAD_LIMIT }.take(2).count() == 2
+        return UploadPlan(name, root, target, entries, multipleSmall)
+    }
+
+    fun recover(name: String, pending: PendingUpload): UploadPlan {
+        val (id, roots) = journal.recover(name, pending.id)
+        files.verifySnapshot(roots)
+        val drive = drive(name)
+        val target = drive.get(id)
+        if (target.name != pending.targetName) changed()
+        return UploadPlan(name, null, target, planUpload(drive, id, roots), pending.parallel, pending.id)
+    }
+
+    fun discard(name: String, id: String) {
+        if (transfers.state.value?.let { it.account == name && it.job.status == "running" } == true)
+            throw Problem(R.string.job_busy)
+        journal.discard(name, id)
     }
 
     fun start(plan: TransferPlan, displayName: String) {
@@ -171,6 +206,7 @@ class Operations(
             throw Problem(R.string.job_busy)
         transfers.erase(name)
         config.erase(name)
+        journal.eraseAccount(name)
         vault.erase("uploads.v1.$name")
         accounts.remove(name)
     }
