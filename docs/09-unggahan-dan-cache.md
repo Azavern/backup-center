@@ -1,6 +1,6 @@
 # Memilih, menjeda, dan melanjutkan unggahan
 
-[Indeks pengujian](README.md) · [Akun dan profil](06-akses-google.md) · [Batas pengujian 1.2.0](10-regresi-1.2.md)
+[Indeks pengujian](README.md) · [Akun dan profil](06-akses-google.md) · [Pengujian 1.2](10-regresi-1.2.md) · [Pengujian 1.3](11-unggahan-paralel.md)
 
 ## Membagi 18 video ke dua tujuan
 
@@ -22,6 +22,16 @@
 
 Ketukan pada satu baris folder berlaku untuk semua isinya. Tanda sebagian berarti ada isi yang dikecualikan. Gunakan **Kosongkan** untuk melepas semua centang, lalu centang item tertentu. Pratinjau dinonaktifkan jika tidak ada pilihan. Aplikasi membaca daftar dari penyedia dokumen Android. Mengubah centang tidak mengirim permintaan ke Google Drive.
 
+## Memilih cara mengirim
+
+Di tab **Unggah**, opsi **Paralel untuk berkas kecil** aktif secara bawaan. Pratinjau menyebut mode yang akan digunakan. Pengaturan ini hanya berlaku untuk pekerjaan di tab Unggah.
+
+| Pilihan | Cara mengirim |
+| --- | --- |
+| Paralel aktif dan ada sedikitnya dua berkas di bawah 1.000.000 byte | Berkas kecil dalam kelompok yang sama dikirim sendiri-sendiri dengan multipart. Setiap kiriman memuat nama, tujuan dan isi satu berkas. Jika koneksi terputus, berkas kecil yang belum selesai bisa dikirim ulang dari awal. |
+| Berkas 1.000.000 byte atau lebih, hanya satu berkas kecil, atau paralel dimatikan | Unggahan normal dengan sesi yang bisa dilanjutkan per bagian. |
+| Campuran berkas dan subfolder | Kelompok kecil diselesaikan sebelum beralih ke berkas besar atau subfolder. Folder kosong yang dipilih ikut diperiksa. Berkas tetap dapat dibuka satu per satu di Drive. |
+
 ## Jeda, lanjutkan, atau batalkan
 
 | Tindakan | Dampak |
@@ -30,9 +40,18 @@ Ketukan pada satu baris folder berlaku untuk semua isinya. Tanda sebagian berart
 | **Lanjutkan** | Pekerjaan tetap menggunakan sesi yang sama selama sesi itu masih berlaku. Untuk unggahan yang terputus, aplikasi memeriksa sumber, tujuan, dan posisi byte terakhir yang diakui Drive. |
 | **Batalkan pekerjaan** | Pekerjaan berakhir setelah konfirmasi di aplikasi. Berkas yang sudah terkirim tetap ada. Notifikasi juga menyediakan tindakan batal. |
 
-Berkas dikirim bergantian dengan [protokol unggahan resumable Google Drive](https://developers.google.com/workspace/drive/api/guides/manage-uploads). Aplikasi membaca potongan hingga 8 MiB dan memeriksa permintaan jeda selama pembacaan dan penulisan. Posisi yang dipakai saat melanjutkan berasal dari jawaban server. Server dapat menerima hanya sebagian dari potongan terakhir. Pengecekan ulang berkas besar saat melanjutkan bisa memerlukan waktu sebelum progres bergerak. Jika sesi sudah kedaluwarsa, berkas tersebut mungkin perlu dikirim dari awal.
+Dalam mode paralel, jeda menghentikan penjadwalan baru dan menunggu kiriman kecil yang sudah berjalan. Dalam mode normal, berkas dikirim bergantian dengan [protokol unggahan resumable Google Drive](https://developers.google.com/workspace/drive/api/guides/manage-uploads). Aplikasi membaca potongan hingga 8 MiB dan memeriksa permintaan jeda selama pembacaan dan penulisan. Posisi yang dipakai saat melanjutkan berasal dari jawaban server. Server dapat menerima hanya sebagian dari potongan terakhir. Pengecekan ulang berkas besar saat melanjutkan bisa memerlukan waktu sebelum progres bergerak. Jika sesi sudah kedaluwarsa, berkas tersebut mungkin perlu dikirim dari awal.
 
-Selama dijeda, pekerjaan tetap aktif. Android dapat membatasi durasi layanan latar depan atau menghentikan proses. Jika ini terjadi, pilih lagi sumber, centang berkas yang sama, pilih tujuan yang sama, dan buat pratinjau baru. Sesi yang masih valid dapat digunakan kembali. Berkas yang sudah ada harus cocok ukuran dan checksum. Jika sumber atau tujuan berubah, periksa ulang sebelum mengirim.
+Selama dijeda, pekerjaan tetap aktif. Android dapat membatasi durasi layanan latar depan atau menghentikan proses.
+
+## Melanjutkan setelah aplikasi berhenti
+
+1. Pilih profil yang sama dan buka **Unggah**. Di **Catatan pemulihan unggahan**, cocokkan tujuan, waktu dan jumlah berkas serta folder. Tautan ke halaman ini juga tersedia di **Alat → Pengaturan**.
+2. Pilih **Tinjau dan lanjutkan**. Aplikasi membaca pilihan awal dengan izin Android yang masih tersedia. Berkas yang sebelumnya dikecualikan tetap dikecualikan. Jika izin baca hilang, pilih ulang sumber untuk memberi izin. Bila lokasi atau isi sumber berubah, periksa sebelum membuat pekerjaan baru.
+3. Periksa pratinjau, lalu tekan **Terapkan**. Mode mengikuti pekerjaan semula. Item yang sudah tercatat dan masih cocok dilewati. Jika seluruh item tercatat tetapi pemeriksaan akhir sempat gagal, langkah ini mengulangi pemeriksaan.
+4. Tunggu sampai muncul **Selesai**. Angka 100% hanya menunjukkan jumlah byte. Aplikasi membaca kembali daftar tujuan di Drive dan membandingkan setiap item terpilih, termasuk subfolder dan folder kosong. Isi tujuan yang tidak terkait dibiarkan utuh.
+
+Catatan pemulihan terenkripsi disimpan terpisah dari cache dan riwayat. Catatan dihapus otomatis setelah pemeriksaan akhir berhasil. Saat pekerjaan berjalan atau dijeda, penghapusan dikunci. Untuk membuang pekerjaan yang telah berhenti, tekan **Hapus catatan**, baca peringatan, dan pilih **Hapus permanen**. Pilihan sumber, progres dan sesi khusus pekerjaan itu akan hilang. Berkas di HP dan Drive tetap ada. Untuk pekerjaan yang dibuat sebelum versi 1.3, pilih ulang sumber dan tujuan awal karena versi lama belum menyimpan daftar pilihan.
 
 ## Cache dan navigasi
 
