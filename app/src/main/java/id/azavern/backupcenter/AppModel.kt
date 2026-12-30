@@ -20,7 +20,9 @@ data class ImportDraft(
     val token: String? = null,
     val primary: Boolean = false
 ) {
-    val ready get() = name.isNotBlank() && client != null && token != null
+    val duplicateDocument get() = client != null && client == token
+    val ready get() = manual && reconnect == null && name.isNotBlank() &&
+        client != null && token != null && !duplicateDocument
 }
 
 enum class Pick { UPLOAD, ITEM, SOURCE, TARGET, BACKUP, ARCHIVE }

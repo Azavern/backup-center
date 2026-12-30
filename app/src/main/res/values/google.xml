@@ -15,17 +15,15 @@
     <string name="google_backup">Cadangan Anda</string>
     <string name="google_understood">Mengerti</string>
     <string name="google_developer">Opsi developer</string>
-    <string name="google_dev_hint">Gunakan opsi ini jika Anda punya kredensial Google Drive API sendiri dari Google Cloud. Siapkan kedua berkas berikut.</string>
-    <string name="google_dev_files">credentials.json\ntoken.json</string>
-    <string name="google_dev_alternative">Belum punya? Kembali dan pilih Lanjutkan dengan Google.</string>
-    <string name="google_goto">Kembali ke pilihan Google</string>
+    <string name="google_same_document">Berkas yang dipilih sama. Pilih credentials.json dan token.json secara terpisah.</string>
+    <string name="google_picker_error">Pemilih berkas tidak dapat dibuka. Periksa aplikasi pengelola berkas di perangkat ini.</string>
     <string name="google_visible">Cadangan terlihat di folder Drive yang Anda pilih. Periksa akun dan pratinjau sebelum menerapkan perubahan.</string>
     <string name="google_start">Lanjutkan dengan Google</string>
     <string name="google_wait">Menghubungkan…</string>
     <string name="google_again">Hubungkan ulang</string>
     <string name="google_reconnect">Google perlu mengonfirmasi izin lagi. Buka Akun dan pilih Hubungkan ulang.</string>
     <string name="google_permission">Izin untuk mengelola berkas Drive belum diberikan. Ulangi jika Anda ingin mengaktifkan akses.</string>
-    <string name="google_setup">Versi aplikasi ini belum terdaftar untuk akses Google. Hubungi pengembang atau gunakan Impor berkas.</string>
+    <string name="google_setup">Versi aplikasi ini belum terdaftar untuk akses Google. Hubungi pengembang atau gunakan Opsi developer jika Anda punya kredensial sendiri.</string>
     <string name="google_cancelled">Pemilihan akun dibatalkan.</string>
-    <string name="google_unavailable">Belum bisa menghubungkan akun Google. Periksa koneksi dan Google Play services, lalu coba lagi atau pilih Impor berkas.</string>
+    <string name="google_unavailable">Belum bisa menghubungkan akun Google. Periksa koneksi dan Google Play services, lalu coba lagi atau buka Opsi developer.</string>
 </resources>

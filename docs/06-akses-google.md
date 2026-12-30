@@ -1,4 +1,4 @@
-# Menghubungkan Drive di Backup Center 1.1
+# Menghubungkan Drive di Backup Center
 
 ## Di HP
 
@@ -7,7 +7,15 @@
 3. Setelah Google memberikan izin, aplikasi membaca alamat email dari Drive. Akun pertama otomatis menjadi aktif dan utama. Jika sebelumnya sudah ada profil lain, tekan **Gunakan** pada profil yang ingin dipakai.
 4. Buka **Drive** dan cocokkan foldernya. Periksa lagi nama akun, tujuan, dan daftar berkas saat membuka pratinjau unggahan. Tekan **Terapkan** hanya jika semuanya benar.
 
-Untuk memakai proyek OAuth sendiri, ketuk ikon terminal pada layar tambah akun, lalu **Opsi developer → Impor berkas**. Pilih pasangan kredensial dan token. Kedua jalur dapat digunakan dengan alamat email yang sama. Tiap profil memiliki pengenal internal yang tetap, riwayat, pengaturan, dan pasangan folder sendiri, meskipun keduanya membuka Drive yang sama.
+## Memakai proyek OAuth sendiri
+
+1. Pada layar **Tambah akun**, ketuk ikon terminal untuk membuka **Opsi developer**.
+2. Ketuk **Pilih credentials.json** untuk memilih konfigurasi klien OAuth. Ketuk **Pilih token.json** untuk memilih token yang diterbitkan untuk klien itu. Urutannya bebas. Masing-masing baris menampilkan statusnya sendiri. Ketuk ulang baris yang ingin diganti.
+3. Isi nama akun dan atur **Jadikan akun utama** bila diperlukan. **Tambah akun** baru aktif setelah nama diisi dan dua dokumen berbeda dipilih. Aplikasi kemudian memeriksa isi berkas dan identitas akun. Jangan mengirim berkas akses ini ke orang lain.
+
+Kedua jalur dapat digunakan dengan alamat email yang sama. Tiap profil memiliki pengenal internal yang tetap, riwayat, pengaturan, dan pasangan folder sendiri, meskipun keduanya membuka Drive yang sama.
+
+## Memilih akun aktif
 
 **Gunakan** mengganti akun aktif. Aplikasi mengingat pilihan ini saat dibuka kembali. **Favorit** pada kartu akun sama dengan **Jadikan akun utama** pada formulir login. Pilihan ini menentukan profil yang diprioritaskan bila akun aktif dihapus. Pastikan akun yang tampil di layar sesuai sebelum menjalankan pekerjaan.
 

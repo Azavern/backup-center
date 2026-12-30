@@ -15,7 +15,7 @@ Aplikasi memverifikasi alamat email lewat Drive. Data akun yang disimpan di pera
 
 Akun pertama menjadi akun aktif dan favorit. **Gunakan** memilih akun untuk bekerja. **Favorit** menentukan akun utama yang diprioritaskan jika akun aktif dihapus. Hapus akun hanya menghapus data aplikasi yang terkait dengan akun itu. Aplikasi tidak mencabut otorisasi di Google.
 
-Pada layar tambah akun, tekan ikon informasi untuk membaca rincian akses Drive atau ikon terminal untuk membuka **Opsi developer → Impor berkas**. Pada kartu akun, pilih **Edit profil** untuk mengubah nama dan foto lokal, atau kembali ke tampilan bawaan. Profil Google dapat memperbarui data bawaannya setiap 24 jam. Bila Google meminta izin kembali, **Hubungkan ulang** menggantikan tombol edit. Lihat [panduan profil](docs/06-akses-google.md).
+Pada layar tambah akun, tekan ikon informasi untuk membaca rincian akses Drive. Ikon terminal membuka **Opsi developer** dengan dua pemilih terpisah, **Pilih credentials.json** dan **Pilih token.json**. Pada kartu akun, pilih **Edit profil** untuk mengubah nama dan foto lokal, atau kembali ke tampilan bawaan. Profil Google dapat memperbarui data bawaannya setiap 24 jam. Bila Google meminta izin kembali, **Hubungkan ulang** menggantikan tombol edit. Lihat [panduan profil](docs/06-akses-google.md).
 
 ## Konfigurasi build
 

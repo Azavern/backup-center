@@ -1,12 +1,12 @@
 package id.azavern.backupcenter
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -21,9 +21,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -42,14 +43,9 @@ fun ImportForm(
     draft: ImportDraft, email: String?, authorized: (String) -> Unit, error: (Int) -> Unit,
     edit: (ImportDraft) -> Unit, save: () -> Unit
 ) {
-    if (draft.manual) {
-        ImportDocuments(draft, edit, error, save)
-        return
-    }
     val google = (LocalContext.current.applicationContext as BackupApp).google
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(false) }
-    var developer by rememberSaveable { mutableStateOf(false) }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val data = result.data
         if (result.resultCode == Activity.RESULT_OK && data != null) {
@@ -84,7 +80,7 @@ fun ImportForm(
         val content = Modifier.verticalScroll(rememberScrollState()).heightIn(min = height)
             .padding(vertical = Space.sm)
         val actions: @Composable () -> Unit = {
-            LoginActions(draft, edit, error, loading, connect) { developer = true }
+            LoginActions(draft, edit, error, loading, connect) { edit(draft.copy(manual = true)) }
         }
         if (compact) {
             Row(content, verticalAlignment = Alignment.CenterVertically,
@@ -101,10 +97,7 @@ fun ImportForm(
             }
         }
     }
-    if (developer) DeveloperDialog({ developer = false }) {
-        developer = false
-        edit(draft.copy(manual = true))
-    }
+    if (draft.manual) DeveloperDialog(draft, edit, error, save)
 }
 
 @Composable
@@ -189,29 +182,7 @@ private fun AccessDetail(title: Int, text: Int) {
 }
 
 @Composable
-private fun DeveloperDialog(dismiss: () -> Unit, open: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = dismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        title = { Text(stringResource(R.string.google_developer), style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                Text(stringResource(R.string.google_dev_hint))
-                Text(stringResource(R.string.google_dev_files),
-                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest,
-                        MaterialTheme.shapes.medium).padding(Space.md),
-                    fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface)
-                Text(stringResource(R.string.google_dev_alternative))
-            }
-        },
-        confirmButton = { Button(open) { Text(stringResource(R.string.import_method)) } },
-        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } }
-    )
-}
-
-@Composable
-private fun ImportDocuments(
+private fun DeveloperDialog(
     draft: ImportDraft, edit: (ImportDraft) -> Unit, error: (Int) -> Unit, save: () -> Unit
 ) {
     val client = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
@@ -220,25 +191,59 @@ private fun ImportDocuments(
     val token = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) edit(draft.copy(token = it.toString()))
     }
-    val types = arrayOf("*/*")
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md),
-        contentPadding = PaddingValues(bottom = Space.lg)) {
-        item { Text(stringResource(R.string.private_import), style = MaterialTheme.typography.bodyMedium) }
-        item {
+    val dismiss = { edit(draft.copy(manual = false)) }
+    val documents: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Text(stringResource(R.string.private_import), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FileChoice(R.string.select_client, draft.client != null, error) { client.launch(arrayOf("*/*")) }
+            FileChoice(R.string.select_token, draft.token != null, error) { token.launch(arrayOf("*/*")) }
+            if (draft.duplicateDocument) {
+                Text(stringResource(R.string.google_same_document), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+    val details: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             OutlinedTextField(
                 draft.name, { edit(draft.copy(name = it)) }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.account_name)) },
                 supportingText = { Text(stringResource(R.string.account_help)) }, singleLine = true
             )
+            PrimaryChoice(draft, edit)
+            PrivacyLink(error)
         }
-        item { FileChoice(R.string.select_client, draft.client != null) { client.launch(types) } }
-        item { FileChoice(R.string.select_token, draft.token != null) { token.launch(types) } }
-        item { PrimaryChoice(draft, edit) }
-        item {
-            Button(save, Modifier.fillMaxWidth(), enabled = draft.ready) { Text(stringResource(R.string.add_account)) }
+    }
+    Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            Modifier.widthIn(max = Space.pageWidth).padding(horizontal = Space.md, vertical = Space.xs).imePadding(),
+            shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer
+        ) {
+            Column(Modifier.padding(horizontal = Space.md, vertical = Space.sm),
+                verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text(stringResource(R.string.google_developer), style = MaterialTheme.typography.titleLarge)
+                BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                    val scroll = Modifier.verticalScroll(rememberScrollState())
+                    if (maxWidth >= LoginSize.wide) {
+                        Row(scroll, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                            Box(Modifier.weight(1f)) { documents() }
+                            Box(Modifier.weight(1f)) { details() }
+                        }
+                    } else {
+                        Column(scroll.widthIn(max = Space.readingWidth),
+                            verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            documents()
+                            details()
+                        }
+                    }
+                }
+                FlowRow(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    TextButton(dismiss) { Text(stringResource(R.string.cancel)) }
+                    Button(save, enabled = draft.ready) { Text(stringResource(R.string.add_account)) }
+                }
+            }
         }
-        item { TextButton({ edit(draft.copy(manual = false)) }) { Text(stringResource(R.string.google_goto)) } }
-        item { PrivacyLink(error) }
     }
 }
 
@@ -271,9 +276,17 @@ private fun PrimaryChoice(draft: ImportDraft, edit: (ImportDraft) -> Unit) {
 }
 
 @Composable
-private fun FileChoice(label: Int, ready: Boolean, action: () -> Unit) {
+private fun FileChoice(label: Int, ready: Boolean, error: (Int) -> Unit, action: () -> Unit) {
     InfoRow(
         stringResource(label), stringResource(if (ready) R.string.picked else R.string.unpicked),
-        if (ready) R.drawable.ic_check else R.drawable.ic_file, action
-    )
+        if (ready) R.drawable.ic_check else R.drawable.ic_file
+    ) {
+        try {
+            action()
+        } catch (_: ActivityNotFoundException) {
+            error(R.string.google_picker_error)
+        } catch (_: SecurityException) {
+            error(R.string.google_picker_error)
+        }
+    }
 }

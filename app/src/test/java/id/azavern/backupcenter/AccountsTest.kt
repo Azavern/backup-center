@@ -30,6 +30,21 @@ class AccountsTest {
     )
     private val accounts = Accounts(vault, documents::getValue, api) { clock }
 
+    @Test fun importRequiresTwoDistinctDocumentsAndAName() {
+        val draft = ImportDraft(name = "Alpha", manual = true)
+        assertFalse(draft.ready)
+        assertFalse(draft.copy(client = "installed").ready)
+        assertFalse(draft.copy(token = "A").ready)
+        val repeated = draft.copy(client = "installed", token = "installed")
+        assertTrue(repeated.duplicateDocument)
+        assertFalse(repeated.ready)
+        val complete = repeated.copy(token = "A")
+        assertTrue(complete.ready)
+        assertFalse(complete.copy(name = " ").ready)
+        assertFalse(complete.copy(manual = false).ready)
+        assertFalse(complete.copy(reconnect = "Beta").ready)
+    }
+
     @Test fun firstAccountIsDefaultButSwitchDoesNotChangeDefault() {
         assertEquals(Registry(), accounts.registry())
         accounts.add("Alpha", "installed", "A", false)

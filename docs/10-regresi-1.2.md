@@ -1,4 +1,4 @@
-# Pengujian Backup Center 1.2.0
+# Pengujian Backup Center 1.2
 
 [Indeks](README.md) · [Panduan unggahan dan cache](09-unggahan-dan-cache.md) · [Panduan akun](06-akses-google.md)
 
@@ -25,9 +25,18 @@ Saat pengemasan inkremental, ukuran APK sempat mencapai 8.346.304 byte. Posisi a
 
 Tidak ada dependensi baru. Gradle memperingatkan bahwa optimasi penuh dan pengaburan kode tidak tersedia pada varian yang dapat di-debug.
 
-## Batas pengujian
+## Pengujian di HP dan perbaikan 1.2.1
 
-Tes JVM memakai data buatan dan respons Google simulasi. Pada saat pengujian, HP yang terhubung melalui USB masih menjalankan unggahan 8,72 GB di versi 1.1.0. Pemasangan ulang dapat menghentikan layanan tersebut. Versi 1.2.0 belum dipasang atau diuji secara interaktif di HP. Tidak ada emulator, pemberian izin akun baru atau unggahan tambahan ke Drive untuk pengujian ini.
+Setelah pemilik menghentikan unggahan 8,72 GB di versi 1.1.0 dan layanan tidak lagi aktif, pembaruan versi 1.2.0 dan 1.2.1 dipasang lewat USB di Redmi Note 11. Waktu instalasi pertama tetap sama. Profil yang sudah ada masih terlihat. Tes ini tidak memberi izin baru atau mengirim berkas ke Drive.
+
+| Pemeriksaan | Hasil di perangkat |
+| --- | --- |
+| Akun | Editor memperlihatkan nama tampilan, tindakan ganti foto dan pemulihan bawaan. Editor ditutup tanpa menyimpan perubahan. Layar login Google dan penjelasan izin dapat dibuka. |
+| Cache | Penghitung ringkasan kuota turun dari 1 ke 0 setelah pembersihan. Beranda memperlihatkan jeda setelah muat ulang. |
+| Drive | Ketuk ulang tab Drive dari subfolder mengembalikan enam folder awal. Setelah membuka lokasi yang sama dari pemilih tujuan, pengaturan menunjukkan dua daftar folder dengan delapan entri. Jumlah permintaan jaringan diuji terpisah menggunakan simulasi. |
+| Opsi developer 1.2.1 | Kedua tombol JSON dan dua status tersedia pada potret dan lanskap. Masing-masing membuka pemilih dokumen Android. Membatalkan keduanya mempertahankan status kosong dan tombol simpan nonaktif. |
+
+Versi 1.2.1 (kode 5) lulus 110 tes JVM dalam 15 kelas. Tes baru memeriksa dua pilihan yang berbeda, dokumen yang sama, nama kosong dan pergantian mode. Lint menghasilkan 0 kesalahan dan 11 peringatan yang sama. APK debug 4.304.071 byte lolos pemeriksaan integritas dan verifikasi tanda tangan v2. SHA-256 paket tersebut adalah `03298872623f341e6b552f45dd19a873d35ae7e84e9fb0f1b3d6290fdffd1f5e`.
 
 ## Skenario otomatis
 
@@ -44,7 +53,5 @@ Tes JVM memakai data buatan dan respons Google simulasi. Pada saat pengujian, HP
 
 ## Pemeriksaan perangkat yang masih diperlukan
 
-- Pasang pembaruan setelah pekerjaan di versi lama berhenti. Pastikan akun aktif, akun favorit, pasangan folder dan riwayat lama masih benar.
-- Periksa kartu akun, editor foto dan nama, tombol informasi, opsi developer, serta pemilih berkas di potret dan lanskap. Gunakan data contoh tanpa mengubah akun pribadi.
-- Buka subfolder, pindah tab, pilih tujuan yang sama, dan periksa daftar di **Alat → Pengaturan**. Coba muat ulang, kembali ke root, bersihkan cache, lalu buka lagi aplikasi.
+- Periksa kesesuaian setiap pasangan folder dan entri riwayat lama. Uji penyimpanan profil dengan akun contoh dan berkas khusus uji.
 - Uji jeda dari kartu dan notifikasi, termasuk saat jaringan terputus. Gunakan satu pekerjaan kecil dengan tujuan subfolder uji. Jangan mengganti APK ketika ada pekerjaan aktif.

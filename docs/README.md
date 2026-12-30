@@ -2,7 +2,7 @@
 
 **29–30 Desember 2026 · Redmi Note 11 · Android 12 dan pengujian lokal**
 
-Versi **1.2.0** memperbarui [profil dan alur masuk](06-akses-google.md), menambahkan [jeda unggahan, pemilahan isi folder dan cache](09-unggahan-dan-cache.md), serta menyediakan halaman pengaturan. [Hasil pengujian 1.2.0](10-regresi-1.2.md) memisahkan simulasi JVM dari pengujian pada perangkat.
+Versi **1.2.1** menampilkan dua pemilih JSON langsung di [Opsi developer](06-akses-google.md#memakai-proyek-oauth-sendiri). Versi **1.2.0** memperbarui profil dan alur masuk, menambahkan [jeda unggahan, pemilahan isi folder dan cache](09-unggahan-dan-cache.md), serta menyediakan halaman pengaturan. [Hasil pengujian 1.2](10-regresi-1.2.md) memisahkan simulasi JVM dari pengujian pada perangkat.
 
 Versi **1.1.1** menambahkan tautan **Kebijakan privasi** pada kedua cara menghubungkan akun. Lihat [pemeriksaan APK dan situs](07-pembaruan.md#pemeriksaan-lokal-111) serta [status proyek rilis dan penggantian pemilik Search Console](08-verifikasi-oauth.md).
 
