@@ -2,6 +2,8 @@ package id.azavern.backupcenter
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +17,7 @@ import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 class QuarterlyTest {
     private val drive = ToolDriveFixture()
@@ -78,6 +81,99 @@ class QuarterlyTest {
         assertTrue(plan.lines.last().title.endsWith(".zip"))
         assertEquals(0, source.reads)
         assertTrue(drive.writes.isEmpty())
+    }
+
+    @Test fun periodsUseLocalCalendarAndIsoWeeksAcrossNewYear() {
+        val january = LocalDate.of(2021, 1, 1)
+        assertEquals("2021-01-01", ArchivePeriod.DAILY.folder(january))
+        assertEquals("2020-W53", ArchivePeriod.WEEKLY.folder(january))
+        assertEquals("2021-W01", ArchivePeriod.WEEKLY.folder(january.plusDays(3)))
+        assertEquals("2021-01", ArchivePeriod.MONTHLY.folder(january))
+        assertEquals("Winter 2021", ArchivePeriod.QUARTERLY.folder(january))
+        assertEquals("2021-S1", ArchivePeriod.HALF_YEAR.folder(january.withMonth(6).withDayOfMonth(30)))
+        assertEquals("2021-S2", ArchivePeriod.HALF_YEAR.folder(january.withMonth(7)))
+        assertEquals(ArchivePeriod.QUARTERLY, BackupForm(Backup.QUARTERLY, FolderSettings()).period)
+    }
+
+    @Test fun estimateMatchesStoredArchiveIncludingOlderDatesAndEmptyFolders() {
+        val preview = planQuarterly(drive, "Akun", files, album, "target")
+        val output = ByteArrayOutputStream()
+        assertEquals(0, source.reads)
+        storeQuarterly(files, files.scan(album), output, meter)
+        assertEquals(data.size.toLong(), preview.size.contents)
+        assertEquals(output.size().toLong(), preview.size.zip)
+        assertTrue(preview.actionable)
+        assertFalse(preview.requiresOverride)
+    }
+
+    @Test fun estimateUsesEncodedNamesAndHandlesZip64SizesAndOffsetsWithoutLargeFixtures() {
+        val stamp = Instant.parse("2026-06-08T13:02:27Z").toEpochMilli()
+        val path = "arsip/猫-📷.txt"
+        val estimate = StoredZipEstimate()
+        estimate.add(file.copy(modified = stamp, size = 0), path)
+        val output = ByteArrayOutputStream()
+        ZipOutputStream(output).use { zip ->
+            zip.putNextEntry(ZipEntry(path).apply {
+                method = ZipEntry.STORED
+                time = stamp
+                size = 0L
+                compressedSize = 0L
+                crc = 0L
+            })
+            zip.closeEntry()
+        }
+        assertEquals(output.size().toLong(), estimate.total().zip)
+        val wide = StoredZipEstimate()
+        val bytes = 0xffff_ffffL
+        wide.add(file.copy(size = bytes, modified = stamp), "a")
+        // Two one-byte names, two 20-byte ZIP64 size fields and 98 end bytes.
+        assertEquals(bytes + 76 + 2 + 40 + 98, wide.total().zip)
+        wide.add(file.copy(size = 0, modified = stamp), "b")
+        // The second central header carries the 64-bit offset.
+        assertEquals(bytes + 76 + 2 + 40 + 98 + 76 + 2 + 12, wide.total().zip)
+        problem(R.string.archive_too_large) { wide.add(file.copy(size = Long.MAX_VALUE), "c") }
+        problem(R.string.archive_path_too_long) { StoredZipEstimate().add(file, "é".repeat(32_768)) }
+    }
+
+    @Test fun zipOverheadCountsTowardLimitsAndOverrideOnlyAppliesToCurrentPreview() {
+        source.revision = file.copy(size = 5_000_000_000L)
+        fun review() = planQuarterly(drive, "Akun", files, album, "target", ArchivePeriod.WEEKLY)
+        val preview = review()
+        assertTrue(preview.size.zip > 5_000_000_000L)
+        assertTrue(preview.requiresOverride)
+        assertFalse(preview.actionable)
+        assertTrue(preview.withLargeArchive(true).actionable)
+        assertFalse(preview.withLargeArchive(true).withLargeArchive(false).actionable)
+        assertFalse(review().actionable)
+        source.revision = file.copy(size = 15_000_000_000L)
+        val tooLarge = review()
+        assertEquals(R.string.archive_too_large, tooLarge.issue)
+        assertFalse(tooLarge.withLargeArchive(true).actionable)
+        assertEquals(0, source.reads)
+        assertTrue(drive.writes.isEmpty())
+    }
+
+    @Test fun limitsIncludeBothExactBoundariesAndRejectAnExtraByteAfterCreation() {
+        val space = ArchiveSpace(20_000_000_000L, null)
+        space.check(5_000_000_000L, false)
+        problem(R.string.archive_force_required) { space.check(5_000_000_001L, false) }
+        space.check(5_000_000_001L, true)
+        space.check(15_000_000_000L, true)
+        problem(R.string.archive_too_large) { space.check(15_000_000_001L, true) }
+    }
+
+    @Test fun neitherLowPhoneSpaceNorLowDriveSpaceCanBeOverridden() {
+        val space = ArchiveSpace(10_000, Quota(80_000, 100_000))
+        assertEquals(20_000L, space.drive)
+        assertNull(space.issue(10_000))
+        problem(R.string.archive_device_full) { space.check(10_001L, true) }
+        problem(R.string.archive_drive_full) { space.copy(device = 30_000).check(20_001L, true) }
+        assertEquals(0L, ArchiveSpace(30_000, Quota(80_000, 75_000)).drive)
+        assertNull(ArchiveSpace(30_000, Quota(80_000, null)).drive)
+        val plan = planQuarterly(drive, "Akun", files, album, "target", space = space)
+        assertFalse(plan.actionable)
+        assertFalse(plan.withLargeArchive(true).actionable)
+        assertEquals(R.string.archive_device_full, plan.issue)
     }
 
     @Test fun storeWritesRootAndEmptyFoldersWithOriginalBytesAndCrc() {

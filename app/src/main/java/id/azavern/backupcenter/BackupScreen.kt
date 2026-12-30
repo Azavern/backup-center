@@ -11,6 +11,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 
 @Composable
@@ -45,6 +46,17 @@ fun BackupScreen(form: BackupForm, vm: AppModel) {
     val list = config && !form.editing
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.lg)) {
         item { Text(stringResource(form.type.hint), style = MaterialTheme.typography.bodyMedium) }
+        if (form.type == Backup.QUARTERLY) {
+            item {
+                Text(stringResource(R.string.archive_period), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    ArchivePeriod.entries.forEach { period ->
+                        FilterChip(selected = form.period == period, onClick = { vm.editBackup(form.copy(period = period)) },
+                            label = { Text(stringResource(period.label)) })
+                    }
+                }
+            }
+        }
         if (list) {
             item { TargetRow(form.settings.quarterly, R.string.config_archive) { vm.picker(Pick.ARCHIVE) } }
             item {
@@ -91,6 +103,40 @@ fun BackupScreen(form: BackupForm, vm: AppModel) {
         }
         if (!list) item {
             Button(vm::reviewBackup, Modifier.fillMaxWidth(), enabled = form.ready) { Text(stringResource(R.string.preview)) }
+        }
+    }
+}
+
+@Composable
+internal fun ArchiveNotice(plan: ArchivePlan, allowLarge: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Text(stringResource(R.string.archive_estimate, archiveSizeLabel(plan.size.zip)),
+                style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.archive_total, plan.size.zip, archiveSizeLabel(plan.size.contents)),
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            HorizontalDivider(color = colors.outlineVariant)
+            Text(stringResource(R.string.archive_device_free, archiveSizeLabel(plan.space.device)),
+                style = MaterialTheme.typography.bodyMedium)
+            Text(plan.space.drive?.let { stringResource(R.string.archive_drive_free, archiveSizeLabel(it)) }
+                ?: stringResource(R.string.archive_drive_unknown), style = MaterialTheme.typography.bodyMedium)
+            when {
+                plan.issue != null -> Text(stringResource(plan.issue), style = MaterialTheme.typography.titleSmall,
+                    color = colors.error)
+                plan.requiresOverride -> {
+                    Text(stringResource(R.string.archive_large_warning), style = MaterialTheme.typography.titleSmall,
+                        color = colors.error)
+                    Row(Modifier.fillMaxWidth().toggleable(plan.allowLarge, role = Role.Checkbox,
+                        onValueChange = allowLarge).heightIn(min = Space.minTarget),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        Checkbox(plan.allowLarge, onCheckedChange = null)
+                        Text(stringResource(R.string.archive_allow_large), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                else -> Text(stringResource(R.string.archive_limits), style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant)
+            }
         }
     }
 }

@@ -5,8 +5,8 @@
     <string name="config_key">Nama pasangan</string>
     <string name="config_key_error">Awali nama pasangan dengan huruf. Gunakan maksimal 32 huruf, angka, garis bawah, atau tanda hubung.</string>
     <string name="config_invalid">Pengaturan folder tidak dapat dibaca. Periksa pasangan folder akun ini.</string>
-    <string name="config_set_archive">Jadikan induk arsip triwulanan</string>
-    <string name="config_archive">Folder arsip triwulanan</string>
+    <string name="config_set_archive">Jadikan induk arsip berkala</string>
+    <string name="config_archive">Folder induk arsip</string>
     <string name="config_previous">Ganti pasangan sebelumnya</string>
     <string name="config_main">Kelompok utama</string>
     <string name="config_other">Kelompok lainnya</string>
@@ -20,7 +20,7 @@
     <string name="config_pairs">Pasangan folder</string>
     <string name="config_empty">Belum ada pasangan dalam kelompok ini. Tambahkan lewat Pengaturan folder.</string>
     <string name="sync_description">Sinkronkan satu tingkat. Berkas yang hilang dari perangkat tetap ada di Drive.</string>
-    <string name="quarter_description">Buat ZIP tanpa kompresi dan unggah ke folder musim. Pastikan ruang kosong cukup untuk seluruh isi folder.</string>
+    <string name="quarter_description">Buat ZIP tanpa kompresi secara manual di folder periode pilihan.</string>
     <string name="sync_candidates_title">Kemungkinan ganti nama</string>
     <string name="sync_candidates_hint">Pilih maksimal satu perubahan nama. Tanpa pilihan, berkas baru diunggah dan nama lama tetap ada.</string>
     <string name="sync_keep_names">Tanpa ganti nama</string>

@@ -20,10 +20,26 @@ internal fun quarterlySeason(date: LocalDate) = seasons[(date.monthValue - 1) / 
 
 internal fun quarterlyName(folder: String, finished: Instant) = "$folder-${completionDate.format(finished)}.zip"
 
-fun planQuarterly(drive: Drive, account: String, files: LocalFiles, root: Local, target: String): TransferPlan {
+internal fun planQuarterly(
+    drive: Drive, account: String, files: LocalFiles, root: Local, target: String,
+    period: ArchivePeriod = ArchivePeriod.QUARTERLY, space: ArchiveSpace = ArchiveSpace(Long.MAX_VALUE, null)
+): ArchivePlan {
     if (!root.folder) throw Problem(R.string.local_type_error)
-    val destination = archiveDestination(drive, target, quarterlySeason(LocalDate.now()))
-    return QuarterlyPlan(account, files.scan(root), destination)
+    val destination = archiveDestination(drive, target, period.folder(LocalDate.now()))
+    val tree = files.scan(root)
+    val estimate = StoredZipEstimate()
+    val lines = buildList {
+        add(PreviewLine(destination.season,
+            if (destination.existing == null) R.string.create_folder else R.string.reuse_folder))
+        for ((item, path) in tree.members()) {
+            estimate.add(item, path)
+            add(if (item.folder) PreviewLine(path, R.string.quarterly_pack_root)
+                else PreviewLine(path, R.string.quarterly_pack_file, archiveSizeLabel(item.size)))
+        }
+        add(PreviewLine("${tree.name}-YYYY-MM-DDTHH-mm-ss-SSSZ.zip", R.string.quarterly_send,
+            archiveSizeLabel(estimate.total().zip)))
+    }
+    return ArchivePlan(account, tree, destination, period, space, estimate.total(), lines)
 }
 
 internal data class ArchiveDestination(val branch: List<Remote>, val season: String, val existing: Remote?) {
@@ -62,29 +78,32 @@ private fun Local.members() = sequence {
     }
 }
 
-private class QuarterlyPlan(
+internal class ArchivePlan(
     override val account: String,
-    val tree: Local,
-    val destination: ArchiveDestination
+    private val tree: Local,
+    private val destination: ArchiveDestination,
+    private val period: ArchivePeriod,
+    val space: ArchiveSpace,
+    val size: ArchiveSize,
+    override val lines: List<PreviewLine>,
+    val allowLarge: Boolean = false
 ) : TransferPlan {
     override val kind = "quarterly"
     override val title = "${destination.parent.name}/${destination.season}"
-    private val bytes = tree.members().sumOf { it.item.size }
-    override val lines = buildList {
-        add(PreviewLine(destination.season,
-            if (destination.existing == null) R.string.create_folder else R.string.reuse_folder))
-        for ((item, path) in tree.members()) {
-            add(if (item.folder) PreviewLine(path, R.string.quarterly_pack_root)
-                else PreviewLine(path, R.string.quarterly_pack_file, formatBytes(item.size)))
-        }
-        add(PreviewLine("${tree.name}-YYYY-MM-DDTHH-mm-ss-SSSZ.zip", R.string.quarterly_send, formatBytes(bytes)))
-    }
+    val issue = space.issue(size.zip)
+    val requiresOverride = issue == null && size.zip > REGULAR_ARCHIVE_BYTES
+    override val actionable get() = issue == null && (!requiresOverride || allowLarge)
+
+    fun withLargeArchive(allow: Boolean) = ArchivePlan(account, tree, destination, period, space, size,
+        lines, requiresOverride && allow)
 
     override fun execute(engine: Operations, reporter: Reporter) {
+        space.check(size.zip, allowLarge)
         val drive = engine.drive(account)
-        val meter = Meter(reporter, bytes)
+        val meter = Meter(reporter, size.contents)
         meter.online(engine) { destination.verify(drive) }
-        if (quarterlySeason(LocalDate.now()) != destination.season || engine.files.scan(tree) != tree) changed()
+        if (period.folder(LocalDate.now()) != destination.season || engine.files.scan(tree) != tree) changed()
+        space.copy(device = engine.archiveSpace()).check(size.zip, allowLarge)
         val archive = try {
             engine.tempArchive()
         } catch (_: IOException) {
@@ -94,13 +113,20 @@ private class QuarterlyPlan(
             storeQuarterly(engine.files, tree, archive.outputStream().buffered(), meter)
             val finished = Instant.now()
             val name = quarterlyName(tree.name, finished)
+            val length = archive.length()
+            // The ZIP encoder can vary between Android versions. Enforce both limits again
+            // against the finished archive before any Drive mutation.
+            space.check(length, allowLarge)
             if (engine.files.scan(tree) != tree) changed()
-            val upload = Meter(reporter, archive.length())
-            upload.begin(name, archive.length())
-            upload.online(engine) { destination.verify(drive) }
+            val upload = Meter(reporter, length)
+            upload.begin(name, length)
+            upload.online(engine) {
+                ArchiveSpace(space.device, engine.accounts.quota(account)).check(length, allowLarge)
+                destination.verify(drive)
+            }
             val folder = destination.existing ?: drive.createFolder(destination.parent.id, destination.season)
-            val file = Local(name, name, archive.length(), finished.toEpochMilli(), false)
-            engine.send(drive, file, folder.id, name, upload) { archive.inputStream() }
+            val file = Local(name, name, length, finished.toEpochMilli(), false)
+            engine.send(drive, file, folder.id, name, upload, expected = UploadItem(file, null)) { archive.inputStream() }
         } catch (_: IOException) {
             throw Problem(R.string.quarterly_zip_error)
         } finally {

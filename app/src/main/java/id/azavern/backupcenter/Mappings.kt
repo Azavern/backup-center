@@ -112,7 +112,8 @@ data class BackupForm(
     val key: String = "",
     val scope: String = "main",
     val local: Local? = null,
-    val target: Remote? = null
+    val target: Remote? = null,
+    val period: ArchivePeriod = ArchivePeriod.QUARTERLY
 ) {
     val ready get() = when (type) {
         Backup.SYNC -> settings.entries.any { scope == "all" || it.scope == scope }
@@ -149,7 +150,8 @@ fun Operations.reviewBackup(account: String, form: BackupForm): Plan {
         Backup.QUARTERLY -> {
             val folder = form.target ?: changed()
             validateFolder(account, folder)
-            planQuarterly(drive(account), account, files, form.local ?: changed(), folder.id)
+            planQuarterly(drive(account), account, files, form.local ?: changed(), folder.id, form.period,
+                ArchiveSpace(archiveSpace(), accounts.quota(account)))
         }
     }
 }

@@ -269,6 +269,11 @@ class AppModel(private val ops: Operations) : ViewModel() {
         if (form.ready) work({ ops.reviewBackup(account, form) }) { plan -> change { it.copy(preview = plan) } }
     }
 
+    fun allowLargeArchive(allow: Boolean) = change { state ->
+        val plan = state.preview as? ArchivePlan
+        if (plan == null) state else state.copy(preview = plan.withLargeArchive(allow))
+    }
+
     fun selectRename(id: String?) {
         val plan = current.preview as? SyncPlan ?: return
         change { it.copy(preview = plan.select(id)) }

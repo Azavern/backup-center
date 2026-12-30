@@ -116,7 +116,8 @@ fun UploadScreen(s: UiState, vm: AppModel) {
 }
 
 @Composable
-fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit) {
+fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit,
+           allowLargeArchive: (Boolean) -> Unit) {
     val context = LocalContext.current
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { approve() }
     val ask = plan is TransferPlan && Build.VERSION.SDK_INT >= 33 &&
@@ -124,6 +125,7 @@ fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit) {
     Column {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             item { Text(stringResource(R.string.review_heading, plan.title), style = MaterialTheme.typography.titleMedium) }
+            if (plan is ArchivePlan) item { ArchiveNotice(plan, allowLargeArchive) }
             if (plan is UploadPlan) item {
                 Text(stringResource(if (plan.parallel) R.string.parallel_review else R.string.normal_review),
                     style = MaterialTheme.typography.bodyMedium)
@@ -141,7 +143,7 @@ fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit) {
                     }
                 }
             }
-            if (!plan.actionable) item { Text(stringResource(R.string.review_empty)) }
+            if (!plan.actionable && plan !is ArchivePlan) item { Text(stringResource(R.string.review_empty)) }
             items(plan.lines.size, key = { it }) { i ->
                 val line = plan.lines[i]
                 val message = stringResource(line.label) + if (line.note.isEmpty()) "" else " · " + line.note

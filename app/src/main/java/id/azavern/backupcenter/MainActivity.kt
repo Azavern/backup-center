@@ -29,7 +29,7 @@ class BackupApp : Application() {
     val transfers by lazy { Transfers(this, vault) }
     val operations by lazy {
         Operations(accounts, vault, LocalFiles(this), transfers,
-            checkNotNull(getSystemService(android.net.ConnectivityManager::class.java))) {
+            checkNotNull(getSystemService(android.net.ConnectivityManager::class.java)), { cacheDir.usableSpace }) {
             java.io.File.createTempFile("quarterly-", ".zip", cacheDir)
         }
     }
@@ -134,7 +134,7 @@ private fun Shell(model: AppModel) {
                         model.go(Tab.UPLOAD)
                     }
                     screen.picker != null -> ChooseRemote(screen, model)
-                    screen.preview != null -> Review(screen.preview, model::approve, model::selectRename)
+                    screen.preview != null -> Review(screen.preview, model::approve, model::selectRename, model::allowLargeArchive)
                     screen.result != null -> ResultScreen(screen.result, model::back)
                     screen.backup != null -> BackupScreen(screen.backup, model)
                     screen.tool != null -> ToolScreen(screen.tool, model)

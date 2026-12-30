@@ -35,7 +35,7 @@
     <string name="job_busy">Tunggu pekerjaan berjalan selesai atau batalkan terlebih dahulu.</string>
     <string name="job_history">Riwayat</string>
     <string name="job_empty">Belum ada pekerjaan</string>
-    <string name="job_empty_body">Unggahan, sinkronisasi, dan arsip triwulanan akan tercatat di sini.</string>
+    <string name="job_empty_body">Unggahan, sinkronisasi, dan arsip berkala akan tercatat di sini.</string>
     <string name="job_done">Selesai</string>
     <string name="job_waiting">Menunggu koneksi untuk melanjutkan</string>
     <string name="job_failed">Gagal</string>
@@ -43,7 +43,7 @@
     <string name="job_running">Sedang berjalan</string>
     <string name="job_upload">Unggahan</string>
     <string name="job_sync">Sinkronisasi</string>
-    <string name="job_archive">Arsip triwulanan</string>
+    <string name="job_archive">Arsip berkala</string>
     <string name="job_total">Total</string>
     <string name="job_bytes">%1$s dari %2$s</string>
     <string name="job_cancel">Batalkan pekerjaan</string>

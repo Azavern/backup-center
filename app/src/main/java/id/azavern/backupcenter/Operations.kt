@@ -166,6 +166,7 @@ class Operations(
     val transfers: Transfers,
     private val connectivity: ConnectivityManager,
     val tempArchive: () -> java.io.File
+    val archiveSpace: () -> Long,
 ) {
     internal val resumable = Resumable(accounts, vault)
     internal val journal = UploadJournal(vault)
