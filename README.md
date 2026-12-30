@@ -4,6 +4,8 @@ Aplikasi Android untuk mengelola beberapa akun Google Drive. Minimum Android 12 
 
 [Halaman aplikasi](https://backup.sailox.my.id/) · [Kebijakan privasi](https://backup.sailox.my.id/privasi.html) · [Panduan unggah dan pemulihan](docs/09-unggahan-dan-cache.md) · [Persiapan verifikasi OAuth](docs/08-verifikasi-oauth.md)
 
+Debug saat ini bernama **0.3.0-debug** dengan kode versi 7. Versi rilis pertama disiapkan sebagai **1.0.0**. Nomor 1.0.0 sampai 1.3.0 di laporan lama merujuk ke APK debug terdahulu. Lihat [perubahan versi, kuota, dan perkakas](docs/12-perkakas-dan-kuota.md).
+
 ## Akun
 
 Di **Akun → Tambah akun**, pilih salah satu cara berikut. Keduanya bisa dipakai bersamaan, termasuk untuk alamat email yang sama.
@@ -42,7 +44,7 @@ Build debug menggunakan ID aplikasi berakhiran `.debug` sehingga dapat terpisah 
 
 Pilih satu atau beberapa berkas, atau pilih satu folder lalu tekan **Pilah isi** untuk mencentang bagian yang akan diunggah. Tentukan folder Drive tujuan. Buka pratinjau, periksa akun dan isi, lalu tekan **Terapkan**. Untuk mengirim bagian yang dikecualikan ke folder lain, tekan **Pilih sisanya** setelah pekerjaan selesai. Berkas bernama sama hanya diterima setelah ukuran dan checksum cocok. Aplikasi tidak menghapus sumber lokal.
 
-Mulai versi 1.3, **Paralel untuk berkas kecil** aktif secara bawaan. Jika sedikitnya dua berkas berukuran di bawah 1 MB, aplikasi bisa mengirim hingga empat berkas kecil sekaligus, dan memulai maksimal delapan kiriman per detik. Setiap berkas terlihat sendiri di Drive. Matikan opsi ini untuk memakai unggahan normal yang bisa dilanjutkan per bagian. Tekan **Jeda** atau **Lanjutkan** di kartu atau notifikasi.
+**Unggah paralel** aktif secara bawaan. Jika sedikitnya dua berkas berukuran di bawah 1 MB, aplikasi bisa mengirim hingga delapan berkas kecil sekaligus dan memulai maksimal delapan kiriman per detik. Ketuk ikon informasi untuk membaca rinciannya. Bila Drive membatasi permintaan, aplikasi menghentikan pekerjaan dan menampilkan waktu tunggu dari Google atau perkiraan aplikasi. Setiap berkas terlihat sendiri di Drive. Matikan opsi ini untuk memakai unggahan normal yang bisa dilanjutkan per bagian. Tekan **Jeda** atau **Lanjutkan** di kartu atau notifikasi.
 
 Layanan latar depan menampilkan progres dan menyediakan pembatalan. Setelah koneksi terputus, berkas kecil yang belum selesai dikirim dengan multipart bisa dikirim ulang. Unggahan normal melanjutkan dari posisi yang diakui Drive. Jika sistem menghentikan proses, buka **Unggah → Catatan pemulihan unggahan → Tinjau dan lanjutkan**. Catatan terenkripsi dihapus otomatis setelah verifikasi tujuan berhasil. [Android membatasi durasi layanan sinkronisasi data](https://developer.android.com/develop/background-work/services/fgs/timeout). Izin notifikasi bersifat opsional. Riwayat memuat maksimal 20 pekerjaan per akun. Pada **Beranda → Riwayat**, pilih **Hapus sekarang** untuk membersihkan catatan lokal akun aktif setelah konfirmasi. **Hapus otomatis** dapat diatur ke 1, 7, 30 atau 90 hari. Bawaannya nonaktif. Umur dihitung dari waktu mulai pekerjaan. Saat menyimpan pilihan, membuka kembali aplikasi atau membaca dan memperbarui riwayat akun tersebut, catatan yang sudah mencapai batas usia dibersihkan. Tidak ada layanan tambahan yang menyala terus. Selama pekerjaan berjalan, kontrol penghapusan akun tersebut dikunci. Penghapusan tidak memengaruhi berkas, akses akun, pasangan sinkronisasi atau data untuk melanjutkan unggahan.
 
@@ -54,9 +56,9 @@ Kuota Beranda dan isi folder yang sudah dibuka disimpan sementara di memori. Dri
 
 Semua tindakan menggunakan akun yang terlihat di judul layar. Telusuri folder dari Drive saya. Pencarian nama menyaring isi folder saat ini. Periksa item yang akan berubah dan item yang dilewati sebelum memilih **Terapkan**.
 
-- **Ganti nama** menerima satu berkas atau folder. Mode ganti teks memproses nama berkas secara rekursif. Pengganti kosong menghapus teks yang dicari.
-- **Salin folder** menyalin isi folder dan melewati pintasan. Menjalankan ulang operasi melewati salinan yang sesuai. Nama ganda, perbedaan jenis dan asal salinan yang berbeda menghentikan operasi.
-- **Rapikan anime** mengenali pola seperti `[NEW] Alpha - Episode 01.mp4` dan `Alpha - Episode 12 [END].mp4`. Pilih folder tujuan berisi kelompok judul yang sudah ada. Nilai terbaik harus tunggal dan lebih besar dari ambang, dengan nilai bawaan 90.
+- **Ganti nama** menerima satu berkas atau folder. Untuk banyak item, pilih **Ganti teks** atau **Pola**, jenis item dan apakah subfolder ikut diproses. Urutan angka dan huruf bisa menggantikan nama, mendahului, menyela atau mengikuti nama lama.
+- **Salin folder** menyalin isi folder dan melewati pintasan. Gunakan **Tautan sumber** dan **Tautan tujuan** untuk folder bersama. Akun aktif memerlukan izin menyalin di sumber dan menambah item di tujuan. Menjalankan ulang operasi melewati salinan yang sesuai. Nama ganda, perbedaan jenis dan asal salinan yang berbeda menghentikan operasi.
+- **Rapikan berkas** mengelompokkan menurut jenis atau ekstensi dan dapat mengganti nama saat memindahkan. Pilihan **Judul anime** mengenali pola seperti `[NEW] Alpha - Episode 01.mp4` dan `Alpha - Episode 12 [END].mp4`. Pilih folder tujuan berisi kelompok judul yang sudah ada. Nilai terbaik harus tunggal dan lebih besar dari ambang, dengan nilai bawaan 90.
 
 ## Sinkronisasi dan ZIP
 
@@ -64,7 +66,7 @@ Di **Alat → Pengaturan folder**, pasangkan satu folder perangkat dengan tujuan
 
 **Sinkronisasi** mengirim berkas langsung di bawah folder lokal dan membuat subfolder tingkat pertama tanpa menyalin isinya. Berkas Drive yang sudah tidak ada di perangkat dipertahankan. Pada sinkronisasi berikutnya, Anda bisa memilih paling banyak satu kandidat ganti nama yang cocok berdasarkan jenis, ukuran, dan waktu modifikasi hingga satuan detik. Tanpa pilihan, nama lama tetap ada.
 
-**Arsip triwulanan** menggunakan induk arsip akun atau tujuan yang dipilih saat itu. Musim ditentukan dari bulan lokal saat memulai. ZIP menyertakan folder akar dan folder kosong. Sediakan ruang untuk salinan tanpa kompresi selama proses berlangsung. Setelah pembuatan ZIP selesai, aplikasi menambahkan waktu UTC ke nama berkas lalu mengunggahnya. Arsip sementara dibersihkan saat pekerjaan berakhir.
+**Arsip berkala** menggunakan induk arsip akun atau tujuan yang dipilih saat itu. Pilih periode harian, mingguan, bulanan, triwulan (kuartal) atau semester. Pratinjau menampilkan ukuran ZIP dan ruang yang tersedia. ZIP di atas 5 GB memerlukan persetujuan tambahan dan ZIP di atas 15 GB ditolak. ZIP menyertakan folder akar dan folder kosong. Sediakan ruang untuk salinan tanpa kompresi selama proses berlangsung. Setelah pembuatan ZIP selesai, aplikasi menambahkan waktu UTC ke nama berkas lalu mengunggahnya. Arsip sementara dibersihkan saat pekerjaan berakhir.
 
 ## Build, uji, dan pasang
 

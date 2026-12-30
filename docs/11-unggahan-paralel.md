@@ -2,6 +2,8 @@
 
 [Indeks](README.md) · [Panduan penggunaan](09-unggahan-dan-cache.md) · [Akun dan profil](06-akses-google.md)
 
+> Dokumen ini mencatat hasil **1.3.0 debug, kode 6**. Batas pekerja dan cara menangani penolakan Google berubah di [0.3.0-debug, kode 7](12-perkakas-dan-kuota.md). Waktu uji 80 foto berasal dari kode 6.
+
 ## Batas laju per pekerjaan
 
 Aplikasi menjalankan satu pekerjaan pada satu waktu. Ketika paralel aktif dan pilihan mencakup sedikitnya dua berkas di bawah 1.000.000 byte, jalur multipart menangani berkas kecil. Aplikasi mengirimkan satu berkas beserta metadata per POST. Semua berkas tetap terlihat sendiri di folder tujuan. [Panduan unggahan Google Drive](https://developers.google.com/workspace/drive/api/guides/manage-uploads) menjelaskan bahwa kiriman multipart yang terputus dapat memerlukan pengiriman ulang seluruh berkas.

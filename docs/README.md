@@ -2,6 +2,8 @@
 
 **29–30 Desember 2026 · Redmi Note 11 · Android 12 dan pengujian lokal**
 
+**0.3.0-debug · kode 7** menggunakan [penomoran baru, pembatasan permintaan dan perkakas yang diperbarui](12-perkakas-dan-kuota.md). [Hasil uji kode 7](13-uji-0.3.0.md) merangkum pengujian lokal dan di HP. Target rilis pertama adalah **1.0.0**. Versi di bawah adalah nama build debug saat pengujian berlangsung.
+
 Versi **1.3.0** menambahkan [unggahan paralel dan pemulihan](09-unggahan-dan-cache.md#memilih-cara-mengirim). Lihat [pengujian dan perkiraan penggunaan kuota Drive](11-unggahan-paralel.md).
 
 Versi **1.2.1** menampilkan dua pemilih JSON langsung di [Opsi developer](06-akses-google.md#memakai-proyek-oauth-sendiri). Versi **1.2.0** memperbarui profil dan alur masuk, menambahkan [jeda unggahan, pemilahan isi folder dan cache](09-unggahan-dan-cache.md), serta menyediakan halaman pengaturan. [Hasil pengujian 1.2](10-regresi-1.2.md) memisahkan simulasi JVM dari pengujian pada perangkat.

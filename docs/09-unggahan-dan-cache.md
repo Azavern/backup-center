@@ -24,7 +24,7 @@ Ketukan pada satu baris folder berlaku untuk semua isinya. Tanda sebagian berart
 
 ## Memilih cara mengirim
 
-Di tab **Unggah**, opsi **Paralel untuk berkas kecil** aktif secara bawaan. Pratinjau menyebut mode yang akan digunakan. Pengaturan ini hanya berlaku untuk pekerjaan di tab Unggah.
+Di tab **Unggah**, opsi **Unggah paralel** aktif secara bawaan. Ikon informasi membuka penjelasan tanpa mengubah pilihan. Maksimal delapan berkas kecil bisa berjalan bersamaan dan paling banyak delapan pengiriman dimulai per detik. Jika Drive membatasi permintaan, baca [petunjuk waktu tunggu dan pemulihan](12-perkakas-dan-kuota.md#jika-google-menolak-permintaan). Pratinjau menyebut mode yang akan digunakan. Pengaturan ini hanya berlaku untuk pekerjaan di tab Unggah.
 
 | Pilihan | Cara mengirim |
 | --- | --- |
@@ -51,7 +51,7 @@ Selama dijeda, pekerjaan tetap aktif. Android dapat membatasi durasi layanan lat
 3. Periksa pratinjau, lalu tekan **Terapkan**. Mode mengikuti pekerjaan semula. Item yang sudah tercatat dan masih cocok dilewati. Jika seluruh item tercatat tetapi pemeriksaan akhir sempat gagal, langkah ini mengulangi pemeriksaan.
 4. Tunggu sampai muncul **Selesai**. Angka 100% hanya menunjukkan jumlah byte. Aplikasi membaca kembali daftar tujuan di Drive dan membandingkan setiap item terpilih, termasuk subfolder dan folder kosong. Isi tujuan yang tidak terkait dibiarkan utuh.
 
-Catatan pemulihan terenkripsi disimpan terpisah dari cache dan riwayat. Catatan dihapus otomatis setelah pemeriksaan akhir berhasil. Saat pekerjaan berjalan atau dijeda, penghapusan dikunci. Untuk membuang pekerjaan yang telah berhenti, tekan **Hapus catatan**, baca peringatan, dan pilih **Hapus permanen**. Pilihan sumber, progres dan sesi khusus pekerjaan itu akan hilang. Berkas di HP dan Drive tetap ada. Untuk pekerjaan yang dibuat sebelum versi 1.3, pilih ulang sumber dan tujuan awal karena versi lama belum menyimpan daftar pilihan.
+Catatan pemulihan terenkripsi disimpan terpisah dari cache dan riwayat. Catatan dihapus otomatis setelah pemeriksaan akhir berhasil. Saat pekerjaan berjalan atau dijeda, penghapusan dikunci. Untuk membuang pekerjaan yang telah berhenti, tekan **Hapus catatan**, baca peringatan, dan pilih **Hapus permanen**. Pilihan sumber, progres dan sesi khusus pekerjaan itu akan hilang. Berkas di HP dan Drive tetap ada. Untuk pekerjaan yang dibuat sebelum kode 6 (1.3.0 debug lama), pilih ulang sumber dan tujuan awal karena versi lama belum menyimpan daftar pilihan.
 
 ## Cache dan navigasi
 
