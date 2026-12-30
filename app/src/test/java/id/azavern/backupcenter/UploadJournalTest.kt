@@ -22,6 +22,15 @@ class UploadJournalTest {
     private val uploaded = Remote("image", photo.name, "image/jpeg", listOf(album.id), photo.size,
         "a".repeat(64), "b".repeat(32), "origin")
 
+    @Test fun resumingRetainsTheOriginalThroughput() {
+        val roots = List(16) { photo.copy(uri = "item$it", name = "$it.jpg") }
+        val record = journal.open("A", target, roots, parallel = true, rate = 3)
+        val restart = UploadJournal(vault)
+        assertEquals(3, restart.list("A").single().rate)
+        assertEquals(record.id, restart.open("A", target, roots, parallel = true, rate = 7).id)
+        assertEquals(3, restart.list("A").single().rate)
+    }
+
     @Test fun processRestartRestoresInitialSelectionModeAndPartialProgressUntilExplicitRemoval() {
         val roots = listOf(tree, Local("zero", "Nol", 0, Long.MAX_VALUE, false))
         val initial = journal.open("Alice", target, roots, parallel = false)

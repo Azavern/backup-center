@@ -45,18 +45,18 @@ private data class RenamePlan(
     override val title: String,
     override val lines: List<PreviewLine>,
     val changes: List<RenameStep>
-) : DrivePlan {
+) : ParallelToolPlan {
     override val account get() = request.account
+    override val parallelFiles = changes.count { !it.item.folder }
 
-    override fun apply(drive: WritableDrive): Int {
+    override fun execute(drive: ToolRun): Int {
         if (changes.isEmpty()) return 0
         if (request.preview(drive) != this) changed()
-        changes.forEachIndexed { index, step ->
-            if (index != 0) Thread.sleep(300)
+        drive.forEach(changes, { it.item.folder }, serialDelayMs = 300) { step ->
             val branch = drive.branch(step.item.id)
             protect(branch)
             if (branch.first() != step.item || branch.drop(1) != step.parents) changed()
-            if (drive.children(step.parents.first().id).named(step.next) != null) changed()
+            if (drive.childNamed(step.parents.first().id, step.next) != null) changed()
             val result = drive.rename(step.item.id, step.next)
             if (result.id != step.item.id || result.name != step.next || result.parents != step.item.parents) changed()
         }
@@ -86,7 +86,7 @@ private data class RenameRequest(
         val parents = branch.drop(1)
         val parent = parents.first()
         if (item.folder) validateFolderName(item, parents, name)
-        val sibling = drive.children(parent.id).named(name)
+        val sibling = drive.childNamed(parent.id, name)
         if (sibling != null && sibling.id != item.id) throw Problem(R.string.rename_collision)
         if (name == item.name) {
             val line = PreviewLine(item.name, R.string.rename_unchanged, skipped = true)

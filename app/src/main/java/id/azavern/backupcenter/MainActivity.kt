@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,6 +43,10 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { AppModel(graph.operations) } }
     }
 
+    private val appearance by viewModels<AppearanceModel> {
+        viewModelFactory { initializer { AppearanceModel(AppearanceRepository(application)) } }
+    }
+
     override fun onStart() {
         super.onStart()
         model.onVisible()
@@ -60,12 +66,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { BackupTheme { Shell(model) } }
+        setContent { BackupTheme(appearance) { Shell(model, appearance) } }
     }
 }
 
 @Composable
-private fun Shell(model: AppModel) {
+private fun Shell(model: AppModel, appearance: AppearanceModel) {
+    var explain by rememberSaveable { mutableStateOf(false) }
     val observed by model.state.collectAsStateWithLifecycle()
     val screen = observed
     val detail = screen.draft != null || screen.picker != null || screen.showJobs || screen.preview != null ||
@@ -76,12 +83,12 @@ private fun Shell(model: AppModel) {
         if (screen.editingProfile == null) editor.removeState("editor")
     }
     BackHandler(detail || screen.settings || screen.busy || screen.tab != Tab.HOME) { model.back() }
-    Scaffold(bottomBar = {
-        if (!detail && screen.initialized) BottomTabs(screen.tab, screen.settings, model::go)
+    Scaffold(containerColor = Color.Transparent, bottomBar = {
+        if (!detail && screen.initialized) BottomTabs(screen.tab, screen.settings, screen.theme, model::go, model::switchSettings)
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
             contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = Space.pageWidth).fillMaxSize().padding(horizontal = Space.md),
+            Column(Modifier.widthIn(max = Space.pageWidth).fillMaxSize().appearancePanel().padding(horizontal = Space.md),
                 verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Row(Modifier.fillMaxWidth().padding(top = Space.sm).heightIn(min = Space.minTarget),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -89,6 +96,7 @@ private fun Shell(model: AppModel) {
                         Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
                     }
                     val title = when {
+                        screen.settings && screen.theme -> R.string.theme
                         screen.settings -> R.string.settings
                         screen.editingProfile != null -> R.string.profile_edit
                         screen.draft?.reconnect != null -> R.string.google_again
@@ -117,12 +125,13 @@ private fun Shell(model: AppModel) {
                     }
                 }
                 when {
-                    screen.busy -> LoadingState()
+                    !screen.initialized && screen.busy -> LoadingState()
                     !screen.initialized -> Column(Modifier.verticalScroll(rememberScrollState())) {
                         EmptyState(stringResource(R.string.action_error),
                             stringResource(screen.error ?: R.string.unavailable), R.drawable.ic_warning,
                             stringResource(R.string.retry), model::load)
                     }
+                    screen.settings && screen.theme -> ThemeScreen(appearance, model::launchPicker, model::pickerReturned)
                     screen.settings -> CacheScreen(screen.cache, model::clearCache) { model.go(Tab.UPLOAD) }
                     screen.editingProfile != null -> editor.SaveableStateProvider("editor") {
                         val profile = screen.registry.profiles.firstOrNull { it.name == screen.editingProfile }
@@ -134,7 +143,15 @@ private fun Shell(model: AppModel) {
                         model.go(Tab.UPLOAD)
                     }
                     screen.picker != null -> ChooseRemote(screen, model)
-                    screen.preview != null -> Review(screen.preview, model::approve, model::selectRename, model::allowLargeArchive)
+                    screen.preview != null -> Review(screen.preview, model::approve, model::selectRename, model::allowLargeArchive) {
+                        val plan = screen.preview
+                        if (plan is DrivePlan && (screen.tool?.type == Tool.CLONE ||
+                            screen.tool?.type == Tool.RENAME && screen.tool.renameMode != RenameMode.ONE)) {
+                            ParallelChoice(false, plan.parallelFiles, screen.toolsParallel, screen.toolsRate,
+                                { explain = true }, { value -> model.change { it.copy(toolsParallel = value) } },
+                                model::setToolsRate)
+                        }
+                    }
                     screen.result != null -> ResultScreen(screen.result, model::back)
                     screen.backup != null -> BackupScreen(screen.backup, model)
                     screen.tool != null -> ToolScreen(screen.tool, model)
@@ -162,11 +179,33 @@ private fun Shell(model: AppModel) {
                     }
                 }
             }
+            val loading = screen.refreshing && when {
+                screen.picker != null -> screen.choosing.loading
+                detail || screen.settings -> false
+                screen.tab == Tab.HOME -> screen.quotaLoading
+                screen.tab == Tab.DRIVE -> screen.browser.loading
+                else -> false
+            }
+            ActionFeedback(screen.notice, loading, model::consumeNotice)
         }
     }
-    if (screen.initialized && screen.error != null) {
+    if (explain) ParallelDetails(false) { explain = false }
+    if (screen.initialized && screen.task != null) {
+        ProgressFeedback(screen.task)
+    } else if (screen.transferError != null) {
+        val dismiss = { model.change { it.copy(transferError = null) } }
+        AlertDialog(onDismissRequest = {}, title = { Text(stringResource(R.string.action_failed)) },
+            text = { Text(screen.transferError) },
+            confirmButton = { TextButton(dismiss) { Text(stringResource(R.string.close)) } })
+    } else if (screen.initialized && screen.error != null) {
         val dismiss = { model.change { it.copy(error = null, advice = null) } }
-        AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.action_error)) },
+        AlertDialog(onDismissRequest = {}, title = {
+            val invalid = screen.error == R.string.review_empty ||
+                screen.error == R.string.rename_invalid || screen.error == R.string.rename_identical ||
+                screen.error == R.string.rename_collision || screen.error == R.string.rename_target ||
+                screen.error == R.string.upload_none || screen.error == R.string.upload_selection_changed
+            Text(stringResource(if (invalid) R.string.action_invalid else R.string.action_error))
+        },
             text = { Text(serviceMessage(screen.error, screen.advice)) },
             confirmButton = { TextButton(dismiss) { Text(stringResource(R.string.close)) } })
     }

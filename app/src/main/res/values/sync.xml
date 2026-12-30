@@ -1,8 +1,8 @@
 <resources>
-    <string name="sync_no_mapping">Belum ada pasangan folder di kelompok ini. Tambahkan pasangan atau pilih kelompok lain.</string>
-    <string name="sync_candidate_invalid">Pilihan ganti nama tidak lagi unik. Periksa pratinjau baru.</string>
+    <string name="sync_no_mapping">Tambahkan pasangan ke kelompok ini.</string>
+    <string name="sync_candidate_invalid">Pilihan berubah. Periksa pratinjau baru.</string>
     <string name="sync_rename_only">Ganti nama tanpa mengunggah ulang</string>
-    <string name="sync_keep_remote">Tidak ada lagi di perangkat. Berkas atau folder di Drive tetap dipertahankan.</string>
-    <string name="sync_local_empty">Folder lokal kosong. Isi Drive tetap dipertahankan.</string>
-    <string name="sync_index_error">Riwayat pasangan folder tidak bisa dibaca. Periksa kembali pengaturan sinkronisasi.</string>
+    <string name="sync_keep_remote">Hanya tersisa di Drive</string>
+    <string name="sync_local_empty">Lokal kosong. Drive tetap utuh.</string>
+    <string name="sync_index_error">Periksa pengaturan pasangan folder.</string>
 </resources>

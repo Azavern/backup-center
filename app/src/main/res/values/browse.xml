@@ -2,15 +2,15 @@
     <string name="root_folder">Drive saya</string>
     <string name="search_folder">Cari di folder ini</string>
     <string name="empty_folder">Folder ini kosong</string>
-    <string name="empty_folder_note">Belum ada berkas atau folder di sini.</string>
+    <string name="empty_folder_note">Belum ada berkas atau subfolder.</string>
     <string name="no_matches">Tidak ada hasil</string>
-    <string name="no_matches_note">Coba nama berkas atau folder lain.</string>
+    <string name="no_matches_note">Coba nama lain.</string>
     <string name="refresh">Muat ulang</string>
     <string name="shortcut">Pintasan</string>
     <string name="file_kind">Berkas</string>
     <string name="folder_kind">Folder</string>
-    <string name="drive_missing">Berkas atau folder tidak ditemukan. Periksa akun dan muat ulang.</string>
-    <string name="drive_no_access">Akun ini tidak memiliki izin yang diperlukan. Minta akses kepada pemilik atau pilih akun lain.</string>
-    <string name="drive_limited">Google membatasi permintaan. Proses dihentikan agar tidak menambah beban.</string>
-    <string name="drive_failed">Drive menolak permintaan. Periksa akun dan pilihan Anda sebelum mencoba lagi.</string>
+    <string name="drive_missing">Item hilang. Muat ulang.</string>
+    <string name="drive_no_access">Akses ditolak. Hubungi pemilik.</string>
+    <string name="drive_limited">Proses berhenti karena batas Google.</string>
+    <string name="drive_failed">Drive menolak permintaan ini.</string>
 </resources>

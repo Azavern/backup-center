@@ -1,13 +1,13 @@
 <resources>
-    <string name="rename_modes">Pilih satu cara untuk mengganti nama.</string>
-    <string name="rename_invalid">Nama dan teks pencarian tidak boleh kosong. Hindari baris baru dan karakter kontrol.</string>
-    <string name="rename_identical">Teks pengganti harus berbeda dari teks pencarian.</string>
-    <string name="rename_target">Pilih berkas atau folder biasa di dalam Drive. Folder utama dan pintasan tidak dapat diganti namanya.</string>
-    <string name="rename_folder_only">Pilih folder untuk mengganti teks pada nama berkas di dalamnya.</string>
-    <string name="rename_collision">Nama baru akan bertabrakan dengan nama lain di folder yang sama. Pilih nama atau teks pengganti lain.</string>
+    <string name="rename_modes">Pilih satu cara penggantian nama.</string>
+    <string name="rename_invalid">Isi nama atau teks pencarian. Hindari baris baru dan karakter kontrol.</string>
+    <string name="rename_identical">Teks pengganti harus berbeda.</string>
+    <string name="rename_target">Pilih berkas atau folder biasa.</string>
+    <string name="rename_folder_only">Pilih folder berisi berkas sasaran.</string>
+    <string name="rename_collision">Nama bentrok. Pilih nama lain.</string>
     <string name="rename_to">Nama baru</string>
-    <string name="rename_unchanged">Dilewati karena namanya sudah sama</string>
-    <string name="rename_skip_shortcut">Dilewati karena item ini pintasan</string>
-    <string name="rename_skip_folder">Nama folder tetap, isinya diperiksa</string>
-    <string name="rename_no_match">Dilewati karena teks tidak ditemukan</string>
+    <string name="rename_unchanged">Nama sudah sesuai</string>
+    <string name="rename_skip_shortcut">Pintasan dilewati</string>
+    <string name="rename_skip_folder">Isi folder diperiksa</string>
+    <string name="rename_no_match">Teks tidak ditemukan</string>
 </resources>

@@ -26,7 +26,7 @@ internal fun <T> ToolOptions(title: Int, value: T, vararg choices: Pair<T, Int>,
 
 @Composable
 internal fun ToolSwitch(label: Int, selected: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().toggleable(selected, role = Role.Switch, onValueChange = change),
+    Row(Modifier.fillMaxWidth().heightIn(min = Space.minTarget).toggleable(selected, role = Role.Switch, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text(stringResource(label), Modifier.weight(1f))
         Switch(selected, onCheckedChange = null)

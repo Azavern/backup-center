@@ -33,7 +33,7 @@ private fun Scopes(scope: String, all: Boolean, update: (String) -> Unit) {
     }
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { index, (key, label) ->
-            SegmentedButton(scope == key, { update(key) },
+            SegmentedButton(scope == key, { update(key) }, modifier = Modifier.heightIn(min = Space.minTarget),
                 shape = SegmentedButtonDefaults.itemShape(index, options.size)) { Text(stringResource(label)) }
         }
     }
@@ -110,7 +110,7 @@ fun BackupScreen(form: BackupForm, vm: AppModel) {
 @Composable
 internal fun ArchiveNotice(plan: ArchivePlan, allowLarge: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+    Panel(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             Text(stringResource(R.string.archive_estimate, archiveSizeLabel(plan.size.zip)),
                 style = MaterialTheme.typography.titleLarge)

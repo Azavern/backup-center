@@ -1,7 +1,7 @@
 <resources>
     <string name="upload_local">Dari perangkat</string>
     <string name="upload_target">Tujuan di Drive</string>
-    <string name="upload_choose">Tekan lama satu berkas untuk memilih beberapa sekaligus. Jika memilih folder, Anda bisa memilah isinya sebelum mengunggah.</string>
+    <string name="upload_choose">Tekan lama untuk memilih banyak.</string>
     <string name="upload_multiple">Berkas terpilih</string>
     <plurals name="upload_count">
         <item quantity="one">%1$d dari %2$d dipilih</item>
@@ -9,8 +9,8 @@
     </plurals>
     <string name="upload_edit">Pilah isi</string>
     <string name="upload_others">Pilih sisanya (%1$d)</string>
-    <string name="upload_others_hint">Untuk mengirim sisanya, selesaikan unggahan ini lalu ketuk Pilih sisanya dan tentukan tujuan baru.</string>
-    <string name="upload_edit_hint">Centang berkas atau folder kosong yang ingin diunggah. Ketuk folder untuk memilih seluruh isinya. Susunan folder tetap dipertahankan.</string>
+    <string name="upload_others_hint">Setelah selesai, pilih tujuan sisanya.</string>
+    <string name="upload_edit_hint">Ketuk folder untuk memilah isinya.</string>
     <string name="upload_clear">Kosongkan</string>
     <string name="upload_all">Pilih semua</string>
     <string name="upload_empty_folder">Folder kosong</string>
@@ -19,23 +19,23 @@
         <item quantity="one">Selesai · %1$d dari %2$d dipilih</item>
         <item quantity="other">Selesai · %1$d dari %2$d dipilih</item>
     </plurals>
-    <string name="upload_none">Pilih setidaknya satu berkas atau folder kosong.</string>
-    <string name="upload_selection_changed">Isi sumber di perangkat berubah. Pilih ulang berkas atau folder, lalu periksa kembali pilihan Anda.</string>
+    <string name="upload_none">Pilih berkas atau folder kosong.</string>
+    <string name="upload_selection_changed">Sumber berubah. Pilih ulang.</string>
     <string name="pick_file">Pilih berkas</string>
     <string name="pick_folder">Pilih folder</string>
     <string name="use_here">Pilih folder ini</string>
     <string name="choose_target">Pilih folder di Drive</string>
     <string name="review_heading">Tujuan · %1$s</string>
-    <string name="review_empty">Tidak ada perubahan yang perlu diterapkan.</string>
+    <string name="review_empty">Tidak ada perubahan.</string>
     <string name="reuse_folder">Gunakan folder yang ada</string>
     <string name="create_folder">Buat folder</string>
     <string name="send_file">Unggah berkas</string>
-    <string name="verify_file">Periksa isi berkas yang sudah ada. Lewati jika sama, hentikan jika berbeda.</string>
-    <string name="preview_changed">Sumber atau tujuan berubah. Periksa ulang pratinjau sebelum menerapkan.</string>
-    <string name="job_busy">Tunggu pekerjaan berjalan selesai atau batalkan terlebih dahulu.</string>
+    <string name="verify_file">Isi sama? Lewati. Berbeda? Hentikan.</string>
+    <string name="preview_changed">Data berubah. Ulangi pratinjau.</string>
+    <string name="job_busy">Tunggu selesai atau batalkan pekerjaan.</string>
     <string name="job_history">Riwayat</string>
     <string name="job_empty">Belum ada pekerjaan</string>
-    <string name="job_empty_body">Unggahan, sinkronisasi, dan arsip berkala akan tercatat di sini.</string>
+    <string name="job_empty_body">Unggahan, sinkronisasi, dan arsip berkala.</string>
     <string name="job_done">Selesai</string>
     <string name="job_waiting">Menunggu koneksi untuk melanjutkan</string>
     <string name="job_failed">Gagal</string>
@@ -48,16 +48,16 @@
     <string name="job_bytes">%1$s dari %2$s</string>
     <string name="job_cancel">Batalkan pekerjaan</string>
     <string name="job_cancel_title">Batalkan pekerjaan ini?</string>
-    <string name="job_cancel_body">Berkas yang sudah selesai dikirim tetap ada di Drive.</string>
-    <string name="post_explain">Izinkan notifikasi untuk melihat progres saat aplikasi ditutup. Jika izin ditolak, progres tetap terlihat di aplikasi.</string>
-    <string name="post_denied">Notifikasi nonaktif. Anda bisa mengikuti progres di sini atau mengaktifkannya di setelan.</string>
+    <string name="job_cancel_body">Berkas terkirim tetap di Drive.</string>
+    <string name="post_explain">Notifikasi menampilkan progres pencadangan.</string>
+    <string name="post_denied">Notifikasi nonaktif. Pantau di sini.</string>
     <string name="post_settings">Atur notifikasi</string>
     <string name="job_finishing">Menyelesaikan pekerjaan…</string>
-    <string name="job_finish_hint">Jumlah byte sudah penuh. Tunggu sampai semua berkas dan folder selesai diproses.</string>
-    <string name="history_read_error">Riwayat belum bisa dibaca. Data lama tetap disimpan.</string>
+    <string name="job_finish_hint">Tunggu pemeriksaan berkas dan folder.</string>
+    <string name="history_read_error">Riwayat tak terbaca. Data tersimpan.</string>
     <plurals name="history_limit">
-        <item quantity="one">Maksimal %1$d pekerjaan terakhir per akun.</item>
-        <item quantity="other">Maksimal %1$d pekerjaan terakhir per akun.</item>
+        <item quantity="one">%1$d pekerjaan terakhir per akun.</item>
+        <item quantity="other">%1$d pekerjaan terakhir per akun.</item>
     </plurals>
     <string name="history_now">Hapus sekarang</string>
     <string name="history_auto">Hapus otomatis</string>
@@ -66,9 +66,9 @@
         <item quantity="one">Setelah %1$d hari</item>
         <item quantity="other">Setelah %1$d hari</item>
     </plurals>
-    <string name="history_policy_hint">Usia dihitung sejak pekerjaan dimulai. Catatan lama langsung dibersihkan saat disimpan, lalu setiap kali aplikasi dibuka atau riwayat diperbarui. Berkas tetap ada.</string>
+    <string name="history_policy_hint">Usia dihitung sejak pekerjaan dimulai. Riwayat lama dihapus saat pengaturan disimpan, aplikasi dibuka, atau riwayat diperbarui. Berkas tetap ada.</string>
     <string name="history_clear_title">Hapus riwayat %1$s?</string>
-    <string name="history_clear_body">Semua catatan pekerjaan akun ini di perangkat akan dihapus. Tindakan ini tidak dapat dibatalkan. Berkas di HP dan Drive, pengaturan, serta data untuk melanjutkan unggahan tetap ada.</string>
+    <string name="history_clear_body">Riwayat akun ini di perangkat akan dihapus permanen. Berkas di HP dan Drive, pengaturan, serta catatan pemulihan unggahan tetap ada.</string>
     <string name="history_save">Simpan</string>
-    <string name="history_locked">Pengaturan riwayat tersedia setelah pekerjaan selesai.</string>
+    <string name="history_locked">Atur riwayat setelah pekerjaan selesai.</string>
 </resources>

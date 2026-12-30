@@ -98,7 +98,11 @@ fun UploadScreen(s: UiState, vm: AppModel) {
                 UploadPicker(vm::launchPicker, vm::local)
             }
             item { TargetRow(s.destination) { vm.picker(Pick.UPLOAD) } }
-            item { ParallelChoice(s.parallel, { parallelDetails = true }) { enabled -> vm.change { it.copy(parallel = enabled) } } }
+            item {
+                ParallelChoice(true, s.selection?.smallFiles ?: 0, s.parallel, s.uploadRate,
+                    { parallelDetails = true }, { enabled -> vm.change { it.copy(parallel = enabled) } },
+                    vm::setUploadRate)
+            }
             item {
                 Button(vm::reviewUpload, Modifier.fillMaxWidth(), enabled = s.selection?.ready == true && s.destination != null) {
                     Text(stringResource(R.string.preview))
@@ -119,7 +123,7 @@ fun UploadScreen(s: UiState, vm: AppModel) {
 
 @Composable
 fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit,
-           allowLargeArchive: (Boolean) -> Unit) {
+           allowLargeArchive: (Boolean) -> Unit, controls: @Composable () -> Unit) {
     val context = LocalContext.current
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { approve() }
     val ask = plan is TransferPlan && Build.VERSION.SDK_INT >= 33 &&
@@ -127,9 +131,11 @@ fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit,
     Column {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             item { Text(stringResource(R.string.review_heading, plan.title), style = MaterialTheme.typography.titleMedium) }
+            if (plan is DrivePlan) item { controls() }
             if (plan is ArchivePlan) item { ArchiveNotice(plan, allowLargeArchive) }
             if (plan is UploadPlan) item {
-                Text(stringResource(if (plan.parallel) R.string.parallel_review else R.string.normal_review),
+                Text(if (plan.rate > 1) stringResource(R.string.parallel_enabled, plan.rate)
+                     else stringResource(R.string.normal_review),
                     style = MaterialTheme.typography.bodyMedium)
             }
             if (ask) item { Text(stringResource(R.string.post_explain), style = MaterialTheme.typography.bodySmall) }
@@ -268,7 +274,7 @@ private fun ProgressCard(p: Progress, setPaused: (Boolean) -> Unit, cancel: () -
         enabled = context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
         onPauseOrDispose { }
     }
-    Card(Modifier.fillMaxWidth()) {
+    Panel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             Text(stringResource(p.job.label), style = MaterialTheme.typography.titleLarge)
             Text(p.job.summary(p.statusOverride))

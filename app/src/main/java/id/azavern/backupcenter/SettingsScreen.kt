@@ -1,6 +1,5 @@
 package id.azavern.backupcenter
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,18 +7,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 
 @Composable
 fun SettingsEntry(open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Card(
-        onClick = open,
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer),
-    ) {
+    Panel(onClick = open, fill = colors.primaryContainer) {
         Row(
             Modifier.fillMaxWidth().padding(Space.md),
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
@@ -37,16 +31,12 @@ fun SettingsEntry(open: () -> Unit) {
 
 @Composable
 fun CacheScreen(summary: CacheSummary, clear: () -> Unit, uploads: () -> Unit) {
-    val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
-        Card(
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
-        ) {
+        Panel(shape = MaterialTheme.shapes.extraLarge) {
             Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Text(stringResource(R.string.cache_session), color = colors.primary,
                     style = MaterialTheme.typography.titleLarge)
@@ -56,10 +46,7 @@ fun CacheScreen(summary: CacheSummary, clear: () -> Unit, uploads: () -> Unit) {
                 HorizontalDivider(color = colors.outlineVariant)
                 Count(R.string.cache_entries, summary.entries)
                 Button(
-                    onClick = {
-                        clear()
-                        Toast.makeText(context, R.string.cache_cleared, Toast.LENGTH_SHORT).show()
-                    },
+                    onClick = clear,
                     modifier = Modifier.fillMaxWidth().heightIn(min = Space.minTarget),
                     enabled = !summary.empty,
                 ) {

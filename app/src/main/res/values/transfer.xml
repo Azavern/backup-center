@@ -10,8 +10,8 @@
     <string name="transfer_paused">Dijeda</string>
     <string name="transfer_waiting">Menunggu koneksi internet</string>
     <string name="transfer_preparing">Menyiapkan berkas</string>
-    <string name="transfer_launch">Android tidak bisa memulai pencadangan. Buka kembali aplikasi dan coba lagi.</string>
-    <string name="transfer_timeout">Waktu pencadangan di latar belakang habis. Buka aplikasi dan jalankan ulang dari pratinjau.</string>
-    <string name="transfer_interrupted">Pekerjaan terhenti sebelum selesai. Periksa tujuan dan ulangi pratinjau.</string>
-    <string name="transfer_save_error">Riwayat pekerjaan tidak dapat disimpan. Periksa penyimpanan perangkat.</string>
+    <string name="transfer_launch">Gagal memulai. Buka ulang aplikasi.</string>
+    <string name="transfer_timeout">Waktu habis. Ulangi pratinjau.</string>
+    <string name="transfer_interrupted">Proses terhenti. Ulangi pratinjau.</string>
+    <string name="transfer_save_error">Riwayat gagal disimpan. Periksa penyimpanan.</string>
 </resources>

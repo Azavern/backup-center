@@ -4,7 +4,6 @@ import android.graphics.BitmapFactory
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -54,9 +53,7 @@ fun Profiles(
                 val active = registry.active == profile.name
                 val favorite = registry.primary == profile.name
                 val colors = MaterialTheme.colorScheme
-                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                    border = BorderStroke(Dp.Hairline, colors.outlineVariant),
-                    colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)) {
+                Panel(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, outline = true) {
                     Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                         ProfileHeader(profile, offline) { remove(profile.name) }
                         HorizontalDivider(Modifier.padding(vertical = Space.xs), color = colors.outlineVariant)
@@ -243,7 +240,7 @@ private fun timeLeft(deadline: Long?) = if (deadline == null) 0L else deadline -
 @Composable
 fun Confirm(title: String, body: String, confirm: Int, dismiss: () -> Unit, accept: () -> Unit) {
     AlertDialog(
-        onDismissRequest = dismiss,
+        onDismissRequest = {},
         title = { Text(title) }, text = { Text(body) },
         confirmButton = { TextButton(accept) { Text(stringResource(confirm)) } },
         dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } }

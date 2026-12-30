@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -119,7 +117,8 @@ private fun Hero(content: @Composable BoxWithConstraintsScope.() -> Unit) {
     val gradient = Brush.linearGradient(listOf(colors.primaryContainer, colors.secondaryContainer))
     BoxWithConstraints(
         Modifier.fillMaxWidth()
-            .background(gradient, MaterialTheme.shapes.extraLarge)
+            .then(if (LocalStyle.current == Style.DEFAULT) Modifier.background(gradient, MaterialTheme.shapes.extraLarge)
+                else Modifier.styledPanel(MaterialTheme.shapes.extraLarge, colors.primaryContainer))
             .padding(Space.lg),
         content = content,
     )
@@ -323,12 +322,9 @@ private fun Shortcuts(go: (Tab) -> Unit) {
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                     choices.forEach { (tab, title) ->
-                        Card(
+                        Panel(
                             onClick = { go(tab) }, modifier = Modifier.weight(1f),
                             shape = MaterialTheme.shapes.large,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            ),
                         ) {
                             if (wide || choices.size == 1) {
                                 Row(

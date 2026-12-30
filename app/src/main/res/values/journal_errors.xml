@@ -1,3 +1,3 @@
 <resources>
-    <string name="journal_error">Catatan unggahan tidak dapat dibaca atau disimpan. Periksa ruang penyimpanan, lalu coba lagi.</string>
+    <string name="journal_error">Catatan tak terbaca. Periksa penyimpanan.</string>
 </resources>

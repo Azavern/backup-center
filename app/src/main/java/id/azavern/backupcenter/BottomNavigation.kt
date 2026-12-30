@@ -1,11 +1,9 @@
 package id.azavern.backupcenter
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
@@ -24,6 +22,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,11 +69,6 @@ enum class Tab(val title: Int, val outline: Int, val navLabel: Int = title) {
 }
 
 private object Nav {
-    val surface = Color(0xFF16201C)
-    val accent = Color(0xFF6EE7B7)
-    val onAccent = Color(0xFF04281C)
-    val muted = Color(0xFF93A79E)
-    val border = Color.White.copy(alpha = 0.09f)
     val line = 1.dp
     val shape = RoundedCornerShape(24.dp)
     val maxWidth = 420.dp
@@ -99,7 +93,7 @@ private object Nav {
     )
     val barShadow = Shadow(32.dp, Color.Black.copy(alpha = 0.5f), offset = DpOffset(0.dp, 12.dp))
     val highlight = Shadow(0.dp, Color.White.copy(alpha = 0.04f), offset = DpOffset(0.dp, line))
-    val glow = Shadow(18.dp, accent.copy(alpha = 0.3f), offset = DpOffset(0.dp, 8.dp))
+    fun glow(accent: Color) = Shadow(18.dp, accent.copy(alpha = 0.3f), offset = DpOffset(0.dp, 8.dp))
     val motion = tween<Float>(420, easing = CubicBezierEasing(0.34f, 1.35f, 0.64f, 1f))
     val tint = tween<Float>(250, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f))
     val normal = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -117,8 +111,7 @@ private val settingsBar = listOf(
 )
 
 @Composable
-fun BottomTabs(tab: Tab, settings: Boolean, onSelect: (Tab) -> Unit) {
-    val context = LocalContext.current
+fun BottomTabs(tab: Tab, settings: Boolean, theme: Boolean, onSelect: (Tab) -> Unit, onTheme: (Boolean) -> Unit) {
     AnimatedContent(
         targetState = settings,
         transitionSpec = {
@@ -128,10 +121,11 @@ fun BottomTabs(tab: Tab, settings: Boolean, onSelect: (Tab) -> Unit) {
         label = "Ganti bilah navigasi"
     ) { preferences ->
         if (preferences) {
-            NavigationRow(settingsBar, 0) { index ->
+            NavigationRow(settingsBar, if (theme) 2 else 0) { index ->
                 if (settings) when (index) {
+                    0 -> onTheme(false)
                     1 -> onSelect(Tab.HOME)
-                    2 -> Toast.makeText(context, R.string.theme_pending, Toast.LENGTH_SHORT).show()
+                    2 -> onTheme(true)
                 }
             }
         } else {
@@ -144,6 +138,7 @@ fun BottomTabs(tab: Tab, settings: Boolean, onSelect: (Tab) -> Unit) {
 
 @Composable
 private fun NavigationRow(items: List<Slot>, selected: Int, onSelect: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
     val transition = updateTransition(selected, label = "Navigasi")
     val position = transition.animateFloat({ Nav.motion }, label = "Posisi") { it.toFloat() }
     val focus = remember { List(items.size) { FocusRequester() } }
@@ -163,9 +158,9 @@ private fun NavigationRow(items: List<Slot>, selected: Int, onSelect: (Int) -> U
             Spacer(
                 Modifier.matchParentSize()
                     .dropShadow(Nav.shape, Nav.barShadow)
-                    .background(Nav.surface, Nav.shape)
+                    .background(colors.surfaceContainerLow, Nav.shape)
                     .innerShadow(Nav.shape, Nav.highlight)
-                    .border(Nav.line, Nav.border, Nav.shape),
+                    .border(Nav.line, colors.outlineVariant, Nav.shape),
             )
             // Simpan posisi dalam satuan tab agar perubahan lebar langsung mengikuti tata letak.
             val gutter = Nav.inset + Nav.line
@@ -175,10 +170,10 @@ private fun NavigationRow(items: List<Slot>, selected: Int, onSelect: (Int) -> U
                     val center = gutter.toPx() + (position.value + 0.5f) * slot.toPx()
                     IntOffset((center - Nav.bubble.toPx() / 2).roundToInt(), (Nav.line - Nav.overhang).roundToPx())
                 }.size(Nav.bubble)
-                    .dropShadow(CircleShape, Nav.glow)
+                    .dropShadow(CircleShape, Nav.glow(colors.primary))
                     .drawBehind {
-                        drawCircle(Nav.surface, size.minDimension / 2 + Nav.ring.toPx())
-                        drawCircle(Nav.accent)
+                        drawCircle(colors.surfaceContainerLow, size.minDimension / 2 + Nav.ring.toPx())
+                        drawCircle(colors.primary)
                     },
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = Nav.line).selectableGroup()) {
@@ -219,6 +214,7 @@ private fun NavItem(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
     val focused by interactions.collectIsFocusedAsState()
@@ -239,7 +235,7 @@ private fun NavItem(
     ) {
         if (focused) {
             Spacer(Modifier.matchParentSize().padding(Nav.focusInset)
-                .border(Nav.focusLine, Nav.accent, Nav.focusShape))
+                .border(Nav.focusLine, colors.primary, Nav.focusShape))
         }
         Column(
             Modifier.fillMaxWidth().heightIn(min = Nav.height).padding(top = Nav.iconTop),
@@ -253,7 +249,7 @@ private fun NavItem(
             }) {
                 scale(size.width / Nav.viewport, pivot = Offset.Zero) {
                     drawPath(
-                        path, lerp(Nav.muted, Nav.onAccent, tint),
+                        path, lerp(colors.onSurfaceVariant, colors.onPrimary, tint),
                         style = if (active) Nav.selected else Nav.normal,
                     )
                 }
@@ -261,7 +257,7 @@ private fun NavItem(
             BasicText(
                 text = stringResource(item.label),
                 style = Nav.label,
-                color = ColorProducer { lerp(Nav.muted, Nav.accent, tint) },
+                color = ColorProducer { lerp(colors.onSurfaceVariant, colors.primary, tint) },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -17,6 +17,7 @@ class UploadSelection private constructor(
     val total: Int
 ) {
     val count = selected.cardinality()
+    val smallFiles = rows.count { it.item.multipartEligible && selected[it.first] }
     val ready get() = count > 0
     internal val single get() = roots.singleOrNull()
 

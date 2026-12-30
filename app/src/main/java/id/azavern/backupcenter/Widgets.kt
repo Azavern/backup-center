@@ -106,8 +106,7 @@ fun DetailRow(title: String, body: String, icon: Int, lines: Int = Int.MAX_VALUE
         role = Role.Button, onClick = onClick,
     )
     Row(
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(colors.surfaceContainerLow).then(interact)
+        modifier = Modifier.fillMaxWidth().styledPanel(MaterialTheme.shapes.large, colors.surfaceContainerLow).then(interact)
             .defaultMinSize(minHeight = Space.minTarget)
             .padding(Space.sm),
         verticalAlignment = Alignment.CenterVertically,

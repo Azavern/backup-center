@@ -115,7 +115,7 @@ fun ResultScreen(result: Outcome, back: () -> Unit) {
     val skips = remember(result) { result.plan.lines.filter { it.skipped } }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         item { Text(result.plan.title, style = MaterialTheme.typography.titleMedium) }
-        item { Text(stringResource(R.string.tool_outcome, result.count), style = MaterialTheme.typography.headlineSmall) }
+        item { Text(stringResource(if (result.error == null) R.string.tool_outcome else R.string.tool_partial, result.count), style = MaterialTheme.typography.headlineSmall) }
         result.error?.let { error ->
             item { Text(stringResource(R.string.tool_stopped, serviceMessage(error, result.advice)), color = MaterialTheme.colorScheme.error) }
         }

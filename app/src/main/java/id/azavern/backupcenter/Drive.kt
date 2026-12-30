@@ -26,6 +26,7 @@ interface Drive {
     val cloneAccess: CloneAccess? get() = null
     fun get(id: String): Remote
     fun children(parent: String): List<Remote>
+    fun childNamed(parent: String, name: String): Remote? = children(parent).named(name)
 }
 
 class GoogleDrive internal constructor(val account: String, internal val transport: DriveTransport) : Drive {
@@ -48,9 +49,20 @@ class GoogleDrive internal constructor(val account: String, internal val transpo
     }
 
     override fun children(parent: String): List<Remote> {
+        val collation = Collator.getInstance()
+        return listChildren(parent, null).sortedWith(compareBy<Remote, String>(collation) { it.name }.thenBy { it.id })
+    }
+
+    override fun childNamed(parent: String, name: String) = listChildren(parent, name).named(name)
+
+    private fun listChildren(parent: String, name: String?): List<Remote> {
         val folderId = if (parent == "root") get(parent).id else checkedDriveId(parent)
+        val filter = name?.let {
+            val escaped = it.replace("\\", "\\\\").replace("'", "\\'")
+            " and name = '$escaped'"
+        }.orEmpty()
         val query = mutableMapOf(
-            "q" to "'$folderId' in parents and trashed = false",
+            "q" to "'$folderId' in parents and trashed = false$filter",
             "fields" to "nextPageToken,incompleteSearch,files(${cloneAccess.fields})",
             "pageSize" to "1000",
             "spaces" to "drive",
@@ -69,9 +81,10 @@ class GoogleDrive internal constructor(val account: String, internal val transpo
                 val files = page.getJSONArray("files")
                 for (i in 0 until files.length()) {
                     val item = cloneAccess.read(files.getJSONObject(i))
-                    if (folderId !in item.parents || !seen.add(item.id)) {
+                    if (folderId !in item.parents || !seen.add(item.id) || (name != null && item.name != name)) {
                         throw Problem(R.string.drive_incomplete_list)
                     }
+                    if (name != null && items.isNotEmpty()) throw Problem(R.string.drive_ambiguous)
                     items.add(item)
                 }
                 if (page.has("nextPageToken")) page.get("nextPageToken") as String else null
@@ -79,8 +92,7 @@ class GoogleDrive internal constructor(val account: String, internal val transpo
             if (next.isBlank() || !tokens.add(next)) throw Problem(R.string.drive_incomplete_list)
             query["pageToken"] = next
         } while (true)
-        val collation = Collator.getInstance()
-        return items.sortedWith(compareBy<Remote, String>(collation) { it.name }.thenBy { it.id })
+        return items
     }
 }
 

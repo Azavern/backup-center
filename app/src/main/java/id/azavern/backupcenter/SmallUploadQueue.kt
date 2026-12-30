@@ -15,28 +15,31 @@ internal class SmallUploadQueue(
     private val onWaiting: (Boolean) -> Unit = {},
     private val now: () -> Long = { System.nanoTime() / 1_000_000L },
     private val sleep: (Long) -> Unit = Thread::sleep,
-    private val jitter: () -> Long = { Random.nextLong(1_000L) }
+    private val jitter: () -> Long = { Random.nextLong(1_000L) },
+    private val maxRate: Int = MAX_PARALLEL_RATE
 ) {
     private data class Attempt(val item: UploadItem, val retries: Int = 0)
     private class DeferredPost : Exception()
 
+    init { require(maxRate in 1..MAX_PARALLEL_RATE) }
     private var level = 1
+    private val rate get() = minOf(maxRate, 1 shl level)
     private var successes = 0
     private var lastStart: Long? = null
     private var lastPost: Long? = null
     private var blockedUntil = Long.MIN_VALUE
 
-    // The four levels allow 1, 2, 4 or 8 starts/s with 1, 2, 4 or 8 workers.
+    // Both starts and active workers respect the selected ceiling at every level.
     // Charge each permit at use, never accumulate credits while idle or paused.
     @Synchronized
     private fun permit(post: Boolean, active: Int = 0): Long? {
-        if (!post && active >= (1 shl level)) return null
+        if (!post && active >= rate) return null
         val current = now()
         // Recheck the destination after a shared cooldown instead of holding
         // already-read bytes and acting on stale folder metadata.
         if (post && current < blockedUntil) throw DeferredPost()
         val last = if (post) lastPost else lastStart
-        val earliest = maxOf(blockedUntil, last?.plus(1_000L shr level) ?: current)
+        val earliest = maxOf(blockedUntil, last?.plus(startIntervalMillis(rate)) ?: current)
         if (earliest > current) return earliest - current
         if (post) lastPost = current else lastStart = current
         return 0L
@@ -64,7 +67,7 @@ internal class SmallUploadQueue(
         task: (UploadItem, beforePost: () -> Unit) -> Unit
     ) {
         if (items.isEmpty()) return
-        val workers = Executors.newFixedThreadPool(minOf(items.size, MAX_WORKERS))
+        val workers = Executors.newFixedThreadPool(minOf(items.size, maxRate))
         val done = ExecutorCompletionService<Attempt?>(workers)
         val group = Group(task)
         val retry = ArrayDeque<Attempt>()
@@ -180,7 +183,6 @@ internal class SmallUploadQueue(
     private companion object {
         const val POLL_MS = 100L
         const val MAX_LEVEL = 3
-        const val MAX_WORKERS = 1 shl MAX_LEVEL
         const val MAX_RETRIES = 4
     }
 }

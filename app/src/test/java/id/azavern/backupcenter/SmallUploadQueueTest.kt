@@ -213,4 +213,55 @@ class SmallUploadQueueTest {
             owner.interrupt()
         }
     }
+
+    @Test fun smallUploadQueueRespectsSelectedCeilingFrom2Through8() {
+        assertThrows(IllegalArgumentException::class.java) { SmallUploadQueue(maxRate = 0) }
+        assertThrows(IllegalArgumentException::class.java) { SmallUploadQueue(maxRate = 9) }
+
+        val activeCheck: (Boolean) -> Boolean = { checkUploadActive(); false }
+        for (ceiling in 2..8) {
+            clock.set(0L)
+            val queue = SmallUploadQueue(maxRate = ceiling, now = clock::get, sleep = { clock.addAndGet(it) })
+            val warmup = List(16) { UploadItem(Local("w-$ceiling-$it", "w$it.bin", 8L, 0L, false), null) }
+            for (item in warmup) {
+                queue.run(listOf(item), activeCheck) { _, post -> post() }
+            }
+
+            val batch = List(ceiling + 4) { UploadItem(Local("q-$ceiling-$it", "q$it.bin", 8L, 0L, false), null) }
+            val running = AtomicInteger()
+            val peak = AtomicInteger()
+            val completed = AtomicInteger()
+            val reached = CountDownLatch(ceiling)
+            val release = CountDownLatch(1)
+
+            val task = FutureTask {
+                queue.run(batch, activeCheck) { _, post ->
+                    post()
+                    val nowActive = running.incrementAndGet()
+                    peak.accumulateAndGet(nowActive, Math::max)
+                    reached.countDown()
+                    try {
+                        if (completed.get() < ceiling) {
+                            check(release.await(5, TimeUnit.SECONDS))
+                        }
+                    } finally {
+                        completed.incrementAndGet()
+                        running.decrementAndGet()
+                    }
+                }
+            }
+            val owner = Thread(task).apply { start() }
+            try {
+                assertTrue(reached.await(5, TimeUnit.SECONDS))
+                assertEquals(ceiling, running.get())
+                release.countDown()
+                task.get(5, TimeUnit.SECONDS)
+                assertEquals(ceiling, peak.get())
+                assertEquals(batch.size, completed.get())
+            } finally {
+                release.countDown()
+                owner.interrupt()
+            }
+        }
+    }
 }

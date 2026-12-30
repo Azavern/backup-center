@@ -1,10 +1,10 @@
 <resources>
     <string name="add_account">Tambah akun</string>
     <string name="connect">Hubungkan Google Drive</string>
-    <string name="connect_desc">Pilih akun Google di perangkat atau impor berkas akses milik Anda.</string>
-    <string name="private_import">Pilih dua berkas dari klien OAuth Anda. Data akses disimpan terenkripsi di perangkat ini.</string>
+    <string name="connect_desc">Pilih Google atau impor berkas.</string>
+    <string name="private_import">Kedua berkas OAuth disimpan terenkripsi.</string>
     <string name="account_name">Nama akun</string>
-    <string name="account_help">Awali dengan huruf. Gunakan maksimal 32 huruf, angka, garis bawah, atau tanda hubung.</string>
+    <string name="account_help">Awali dengan huruf. Maksimal 32 karakter (A–Z, 0–9, _ atau -).</string>
     <string name="select_client">Pilih credentials.json</string>
     <string name="select_token">Pilih token.json</string>
     <string name="picked">Dipilih · ketuk untuk mengganti</string>
@@ -14,14 +14,14 @@
     <string name="select_account">Gunakan</string>
     <string name="remove_account">Hapus dari perangkat</string>
     <string name="remove_confirm">Hapus akun %1$s?</string>
-    <string name="remove_detail">Peringatan! Data akses, pasangan folder, riwayat, dan semua catatan pemulihan akun ini akan dihapus permanen. Unggahan yang belum terverifikasi tidak dapat dilanjutkan dari catatan lama. Berkas di HP dan Drive tetap ada.</string>
+    <string name="remove_detail">Data akses, pasangan folder, riwayat, dan catatan pemulihan terhapus permanen. Unggahan yang belum terverifikasi harus dimulai ulang. Berkas di HP dan Drive tetap ada.</string>
     <string name="token_ok">Akses masih berlaku</string>
     <string name="token_pending">Akses akan diperbarui saat digunakan</string>
     <string name="active_name">Akun aktif · %1$s</string>
     <string name="action_error">Operasi gagal</string>
     <string name="retry">Coba lagi</string>
-    <string name="unavailable">Tidak dapat menyelesaikan permintaan. Periksa koneksi atau izin akses dan coba lagi.</string>
-    <string name="storage_denied">Akses ke berkas tidak tersedia. Pilih ulang berkas atau folder dan izinkan akses.</string>
+    <string name="unavailable">Periksa koneksi dan izin akses.</string>
+    <string name="storage_denied">Pilih ulang dan izinkan akses.</string>
     <string name="cancel">Batal</string>
     <string name="close">Tutup</string>
     <string name="back">Kembali</string>

@@ -1,13 +1,13 @@
 <resources>
-    <string name="clone_shared_hint">Folder milik akun lain? Pakai tautan Drive dan periksa izin akun aktif.</string>
+    <string name="clone_shared_hint">Gunakan tautan untuk folder bersama.</string>
     <string name="clone_link_source">Tautan sumber</string>
     <string name="clone_link_target">Tautan tujuan</string>
     <string name="clone_link_field">Tautan atau ID folder</string>
     <string name="clone_link_use">Pakai folder</string>
-    <string name="clone_source_hint">Akun aktif perlu bisa membuka folder dan menyalin isinya. Pintasan akan dilewati.</string>
-    <string name="clone_target_hint">Akun aktif perlu bisa menambahkan berkas. Orang lain yang dapat membuka folder tujuan juga dapat melihat salinannya.</string>
-    <string name="clone_link_invalid">Tautan folder tidak dikenali. Salin tautan dari Google Drive atau masukkan ID folder.</string>
-    <string name="clone_list_denied">Akun aktif tidak bisa melihat isi folder ini. Minta pemilik membagikan folder ke akun yang Anda gunakan.</string>
-    <string name="clone_add_denied">Akun aktif tidak bisa menambahkan berkas ke folder tujuan. Pilih folder lain atau minta izin mengedit kepada pemilik.</string>
-    <string name="clone_copy_denied">Ada berkas yang tidak dapat disalin oleh akun aktif. Minta izin menyalin kepada pemilik atau pilih sumber lain.</string>
+    <string name="clone_source_hint">Akun aktif perlu izin melihat dan menyalin isi folder. Pintasan dilewati.</string>
+    <string name="clone_target_hint">Akun aktif perlu izin menambahkan berkas. Semua pengguna dengan akses ke folder bisa melihat salinannya.</string>
+    <string name="clone_link_invalid">Periksa tautan atau ID folder.</string>
+    <string name="clone_list_denied">Minta izin melihat folder.</string>
+    <string name="clone_add_denied">Minta izin mengedit folder tujuan.</string>
+    <string name="clone_copy_denied">Minta izin menyalin berkas.</string>
 </resources>

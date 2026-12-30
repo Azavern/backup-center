@@ -1,9 +1,9 @@
 <resources>
-    <string name="quarterly_pack_root">Sertakan folder dalam ZIP tanpa kompresi</string>
+    <string name="quarterly_pack_root">Sertakan folder tanpa kompresi</string>
     <string name="quarterly_pack_file">Masukkan ke ZIP</string>
-    <string name="quarterly_send">Unggah ZIP dengan waktu selesai dalam UTC</string>
-    <string name="quarterly_collision">Nama periode sudah dipakai oleh berkas atau pintasan. Pilih folder arsip lain.</string>
-    <string name="quarterly_zip_error">ZIP tidak dapat dibuat. Periksa ruang kosong, izin baca, dan perubahan berkas sumber.</string>
+    <string name="quarterly_send">Unggah ZIP saat selesai (UTC)</string>
+    <string name="quarterly_collision">Nama periode terpakai. Ganti folder.</string>
+    <string name="quarterly_zip_error">ZIP gagal dibuat. Periksa penyimpanan, izin baca, dan perubahan sumber.</string>
     <string name="archive_period">Kelompokkan menurut periode</string>
     <string name="archive_daily">Harian</string>
     <string name="archive_weekly">Mingguan</string>
@@ -11,16 +11,16 @@
     <string name="archive_quarterly">Triwulan / kuartal</string>
     <string name="archive_half_year">Semester</string>
     <string name="archive_estimate">Perkiraan ZIP · %1$s</string>
-    <string name="archive_total">Total %1$,d byte termasuk struktur ZIP. Isi berkas %2$s.</string>
+    <string name="archive_total">%1$,d byte · isi %2$s</string>
     <string name="archive_device_free">Ruang kosong perangkat · %1$s</string>
     <string name="archive_drive_free">Sisa penyimpanan Google · %1$s</string>
-    <string name="archive_drive_unknown">Google tidak menampilkan batas penyimpanan. Pastikan ruang tujuan cukup.</string>
-    <string name="archive_limits">Normal hingga 5 GB. Batas mutlak 15 GB.</string>
-    <string name="archive_device_full">Ruang perangkat tidak cukup untuk ZIP sementara. Kosongkan ruang atau pilih folder lebih kecil, lalu ulangi pratinjau.</string>
-    <string name="archive_drive_full">Sisa penyimpanan Google tidak cukup. Kosongkan ruang atau pilih folder lebih kecil, lalu ulangi pratinjau.</string>
-    <string name="archive_too_large">ZIP melebihi batas 15 GB. Bagi isi folder menjadi beberapa arsip terpisah.</string>
-    <string name="archive_large_warning">Peringatan! ZIP melebihi 5 GB. Pembuatan arsip memakai ruang sementara dan pengiriman bisa memakan waktu lama.</string>
-    <string name="archive_allow_large">Saya mengerti. Izinkan ZIP hingga 15 GB untuk unggahan ini.</string>
-    <string name="archive_force_required">Ukuran ZIP melewati 5 GB. Ulangi pratinjau dan setujui unggahan besar atau kurangi isi folder.</string>
-    <string name="archive_path_too_long">Nama atau jalur di dalam ZIP terlalu panjang. Persingkat nama atau pilih subfolder.</string>
+    <string name="archive_drive_unknown">Periksa sendiri sisa kuota Drive.</string>
+    <string name="archive_limits">Normal 5 GB, maksimum 15 GB</string>
+    <string name="archive_device_full">Ruang perangkat tak cukup.</string>
+    <string name="archive_drive_full">Ruang Drive tak cukup.</string>
+    <string name="archive_too_large">ZIP melebihi 15 GB. Pisahkan.</string>
+    <string name="archive_large_warning">ZIP melebihi 5 GB. Pembuatan perlu ruang sementara. Unggahan bisa lama.</string>
+    <string name="archive_allow_large">Izinkan ZIP hingga 15 GB.</string>
+    <string name="archive_force_required">ZIP melebihi 5 GB. Ulangi pratinjau dan setujui unggahan besar atau kurangi isinya.</string>
+    <string name="archive_path_too_long">Persingkat jalur berkas ZIP.</string>
 </resources>

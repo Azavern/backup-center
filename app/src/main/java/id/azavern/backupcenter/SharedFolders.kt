@@ -3,6 +3,7 @@ package id.azavern.backupcenter
 import org.json.JSONObject
 import java.net.URI
 import java.net.URISyntaxException
+import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.HttpsURLConnection
 
 // A sharing key stays in the in-memory selection. Do not stringify it in a Remote or Plan.
@@ -44,8 +45,8 @@ internal fun parseSharedFolder(input: String): SharedFolderLink {
  * snapshots never include capabilities or resource keys. */
 class CloneAccess internal constructor() {
     private data class Rights(val list: Boolean, val add: Boolean, val copy: Boolean)
-    private val rights = mutableMapOf<String, Rights>()
-    private val keys = mutableMapOf<String, String>()
+    private val rights = ConcurrentHashMap<String, Rights>()
+    private val keys = ConcurrentHashMap<String, String>()
     private var active = false
 
     internal val fields get() = if (active)

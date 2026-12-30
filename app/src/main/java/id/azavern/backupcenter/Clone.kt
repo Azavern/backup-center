@@ -19,18 +19,18 @@ private data class ClonePlan(
     val target: List<Remote>,
     val steps: List<CloneStep>,
     val links: List<SharedFolderLink>
-) : DrivePlan {
+) : ParallelToolPlan {
     override val title = target.first().name
     override val lines = steps.map { it.preview() }
+    override val parallelFiles = steps.count { !it.item.folder && !it.item.shortcut && it.existing == null }
 
-    override fun apply(drive: WritableDrive) = drive.inClone(links) {
+    override fun execute(drive: ToolRun) = drive.inClone(links) {
         val sourceId = source.first().id
         if (buildClone(drive, account, sourceId, target.first().id, links) != this) changed()
         val sources = mutableMapOf(sourceId to source)
         val destinations = mutableMapOf(sourceId to target)
-        var count = 0
-        for ((item, existing) in steps) {
-            if (item.shortcut || (!item.folder && existing != null)) continue
+        val work = steps.filter { !it.item.shortcut && (it.item.folder || it.existing == null) }
+        drive.forEach(work, { it.item.folder }) { (item, existing) ->
             val from = item.parents.single()
             val sourcePath = listOf(item) + sources.getValue(from)
             if (drive.branch(item.id) != sourcePath) changed()
@@ -41,7 +41,7 @@ private data class ClonePlan(
             val live = drive.branch(parent)
             protect(live)
             drive.cloneAccess?.requireFolder(parent, target = true)
-            if (live != expected || drive.children(parent).named(item.name) != existing) changed()
+            if (live != expected || drive.childNamed(parent, item.name) != existing) changed()
             if (item.folder) {
                 protect(listOf(item) + live)
                 val folder = existing ?: drive.create(parent, item.name)
@@ -54,9 +54,8 @@ private data class ClonePlan(
                     copy.folder || copy.shortcut || copy.cloneSource != item.id
                 ) throw Problem(R.string.clone_unverified)
             }
-            if (existing == null) count++
         }
-        count
+        work.count { it.existing == null }
     }
 }
 

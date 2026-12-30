@@ -11,13 +11,17 @@ internal class UploadRun(
     private val small: SmallUpload = SmallUpload()
 ) {
     private val queuedDrive = GoogleDrive(drive.account, drive.transport.forQueue())
-    private val queue = SmallUploadQueue(connected, onWaiting = { meter.report(waiting = it) })
+    private lateinit var queue: SmallUploadQueue
     private lateinit var record: UploadRecord
 
     fun execute(selection: UploadSelection?, target: Remote, items: List<UploadItem>,
-                parallel: Boolean, pendingId: String? = null) {
+                parallel: Boolean, pendingId: String? = null, requestedRate: Int = MAX_PARALLEL_RATE) {
         val roots = items.map { it.local }
-        record = journal.open(drive.account, target, roots, parallel)
+        // Older journals can contain reserved multipart IDs for fewer than 16 files.
+        // Keep that wire format, but send those files one at a time.
+        val rate = effectiveRate(items.eligibleCount(), if (parallel) requestedRate else 1)
+        queue = SmallUploadQueue(connected, onWaiting = { meter.report(waiting = it) }, maxRate = rate)
+        record = journal.open(drive.account, target, roots, parallel, rate)
         if (pendingId != null && record.id != pendingId || record.targetName != target.name) changed()
         if (record.parallel != parallel) throw Problem(R.string.pending_mode_changed)
         meter.online(connected) {
@@ -53,7 +57,7 @@ internal class UploadRun(
                 meter.acknowledge(local)
                 continue
             }
-            if (record.parallel && !local.folder && local.size in 0L until SMALL_UPLOAD_LIMIT) {
+            if (record.parallel && local.multipartEligible) {
                 group.add(item)
                 if (group.size == RESERVATION_SIZE) flush()
                 continue

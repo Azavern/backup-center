@@ -40,6 +40,10 @@ data class UiState(
     val choosing: Browser = Browser(),
     val selection: UploadSelection? = null,
     val parallel: Boolean = true,
+    val uploadRate: Int = MAX_PARALLEL_RATE,
+    val toolsParallel: Boolean = false,
+    val toolsRate: Int = MAX_PARALLEL_RATE,
+    val theme: Boolean = false,
     val pending: List<PendingUpload> = emptyList(),
     val discardRequest: PendingUpload? = null,
     val refreshing: Boolean = false,
@@ -57,12 +61,23 @@ data class UiState(
     val showJobs: Boolean = false,
     val progress: Progress? = null,
     val askCancel: Boolean = false,
-    val busy: Boolean = false,
+    val task: ActiveTask? = null,
+    val notice: Notice? = null,
+    val transferError: String? = null,
     val error: Int? = null,
     val advice: RetryAdvice? = null,
     val draft: ImportDraft? = null,
     val removing: String? = null
+) {
+    val busy get() = task != null
+}
+
+data class ActiveTask(
+    val title: Int, val started: Long,
+    val total: Int = 0, val completed: Int = 0, val lastName: String = "", val rate: Int = 1
 )
+
+class Notice(val label: Int)
 
 fun Exception.userMessage() = when (this) {
     is Problem -> messageId
@@ -104,17 +119,30 @@ class AppModel(private val ops: Operations) : ViewModel() {
         }
         viewModelScope.launch {
             var running: String? = null
+            var pause = PauseState.ACTIVE
             ops.transfers.state.collect { latest ->
                 val before = running
                 running = latest?.takeIf { it.job.status == "running" }?.account
                 change { it.copy(progress = latest?.takeIf { p -> p.account == it.registry.active }) }
+                if (latest != null && latest.account == current.registry.active && running != null && before == running) {
+                    if (latest.pause != pause && latest.pause == PauseState.PAUSED) notifySuccess(R.string.action_paused)
+                    if (latest.pause != pause && latest.pause == PauseState.ACTIVE) notifySuccess(R.string.action_resumed)
+                }
+                pause = latest?.pause ?: PauseState.ACTIVE
                 if (before != null && before != running) {
                     invalidate(before)
                     if (before == current.registry.active) {
                         histories()
                         refreshPending()
                         change { it.copy(askCancel = false) }
-                        if (latest?.job?.status == "success") restorePage()
+                        when (latest?.job?.status) {
+                            "success" -> {
+                                notifySuccess(R.string.action_transferred)
+                                restorePage()
+                            }
+                            "cancelled" -> notifySuccess(R.string.action_cancelled)
+                            "failed" -> change { it.copy(transferError = latest.job.error) }
+                        }
                     }
                 }
             }
@@ -144,7 +172,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
         val account = current.registry.active ?: return
         if (!current.showJobs || current.busy) return
         historyRequest++
-        work({ ops.transfers.history(account, policy, clear) }) { history ->
+        work({ ops.transfers.history(account, policy, clear) }, success = R.string.action_saved_history) { history ->
             historyRequest++
             change { it.copy(history = history, progress = ops.transfers.state.value?.takeIf { p -> p.account == account }) }
         }
@@ -157,7 +185,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun local(uris: List<String>, tree: Boolean) {
         if (uris.isEmpty()) return
-        work({ ops.files.select(uris, tree) }) { selection ->
+        work({ ops.files.select(uris, tree) }, R.string.action_scanning, R.string.action_selected) { selection ->
             change { it.copy(selection = selection) }
         }
     }
@@ -193,14 +221,23 @@ class AppModel(private val ops: Operations) : ViewModel() {
             }
         }
         if (type == Pick.ARCHIVE) reviewConfig(Edit.QUARTERLY)
+        else notifySuccess(R.string.action_selected)
+    }
+
+    fun setUploadRate(rate: Int) {
+        if (rate in parallelRates) change { it.copy(uploadRate = rate) }
+    }
+
+    fun setToolsRate(rate: Int) {
+        if (rate in parallelRates) change { it.copy(toolsRate = rate) }
     }
 
     fun reviewUpload() {
         val account = current.registry.active ?: return
         val source = current.selection ?: return
         val target = current.destination ?: return
-        val parallel = current.parallel
-        work({ ops.upload(account, source, target, parallel) }) { plan -> change { it.copy(preview = plan) } }
+        val rate = if (current.parallel) current.uploadRate else 1
+        preview({ ops.upload(account, source, target, rate) }) { plan -> change { it.copy(preview = plan) } }
     }
 
     private var pendingRequest = 0
@@ -224,7 +261,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
     fun recover(pending: PendingUpload) {
         val name = current.registry.active ?: return
         if (pending !in current.pending || current.progress?.job?.status == "running") return
-        work({ ops.recover(name, pending) }) { plan -> change { it.copy(preview = plan) } }
+        preview({ ops.recover(name, pending) }) { plan -> change { it.copy(preview = plan) } }
     }
 
     fun discardPending() {
@@ -240,7 +277,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun openBackup(type: Backup) {
         val account = current.registry.active ?: return
-        work({ ops.config.read(account) }) { settings ->
+        work({ ops.config.read(account) }, success = null) { settings ->
             change { it.copy(backup = BackupForm(type, settings, target = settings.quarterly)) }
         }
     }
@@ -248,7 +285,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
     fun editBackup(form: BackupForm) = change { it.copy(backup = form) }
 
     fun backupRoot(uri: String, tree: Boolean) {
-        work({ ops.files.pick(uri, tree) }) { root ->
+        work({ ops.files.pick(uri, tree) }, R.string.action_scanning, R.string.action_selected) { root ->
             change { it.copy(backup = it.backup?.copy(local = root)) }
         }
     }
@@ -258,7 +295,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
         val form = current.backup ?: return
         val row = if (mode == Edit.MOVE && item != null)
             item.copy(scope = if (item.scope == "main") "other" else "main") else item
-        work({
+        preview({
             ops.config.preview(account, form.settings, mode, row, form.target).also(ops::validateConfig)
         }) { plan -> change { it.copy(preview = plan) } }
     }
@@ -266,7 +303,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
     fun reviewBackup() {
         val account = current.registry.active ?: return
         val form = current.backup ?: return
-        if (form.ready) work({ ops.reviewBackup(account, form) }) { plan -> change { it.copy(preview = plan) } }
+        if (form.ready) preview({ ops.reviewBackup(account, form) }) { plan -> change { it.copy(preview = plan) } }
     }
 
     fun allowLargeArchive(allow: Boolean) = change { state ->
@@ -277,7 +314,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
     fun sharedFolder(link: String, target: Boolean) {
         val name = current.registry.active ?: return
         val form = current.tool?.takeIf { it.type == Tool.CLONE } ?: return
-        work({ ops.drive(name).resolveSharedFolder(link, target) }) { folder ->
+        work({ ops.drive(name).resolveSharedFolder(link, target) }, success = R.string.action_selected) { folder ->
             change { state ->
                 if (state.registry.active != name || state.tool != form) state
                 else state.copy(tool = if (target) form.copy(target = folder) else form.copy(source = folder))
@@ -295,7 +332,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
     fun reviewTool() {
         val form = current.tool ?: return
         val account = current.registry.active ?: return
-        if (form.ready) work({ form.plan(ops.drive(account), account) }) { plan ->
+        if (form.ready) preview({ form.plan(ops.drive(account), account) }) { plan ->
             change { it.copy(preview = plan) }
         }
     }
@@ -315,13 +352,24 @@ class AppModel(private val ops: Operations) : ViewModel() {
                         backup = BackupForm(Backup.CONFIG, settings, target = settings.quarterly)) }
                 }
             } else if (plan is DrivePlan) {
-                work({ ops.perform(plan) }) { result ->
+                val rate = effectiveRate(plan.parallelFiles, if (current.toolsParallel) current.toolsRate else 1)
+                val label = when (current.tool?.type) {
+                    Tool.RENAME -> R.string.action_rename
+                    Tool.CLONE -> R.string.action_copy
+                    else -> R.string.action_move
+                }
+                work({
+                    ops.perform(plan, rate) { count, item ->
+                        change { state -> state.copy(task = state.task?.copy(completed = count, lastName = item)) }
+                    }
+                }, label, R.string.action_done, plan.lines.count { !it.skipped }, rate) { result ->
                     invalidate(plan.account)
-                    change { it.copy(result = result, preview = null) }
+                    change { it.copy(result = result, preview = null, error = result.error, advice = result.advice) }
                 }
             } else if (plan is TransferPlan) {
                 ops.start(plan, current.registry.display(plan.account))
-                change { it.copy(preview = null, backup = null, tab = Tab.UPLOAD, progress = ops.transfers.state.value) }
+                change { it.copy(preview = null, backup = null, tab = Tab.UPLOAD, progress = ops.transfers.state.value,
+                    notice = Notice(R.string.action_started)) }
             }
         } catch (e: Exception) {
             change { it.copy(error = e.userMessage(), advice = e.adviceOrNull) }
@@ -353,7 +401,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun saveProfile(changes: ProfileChanges) {
         val name = current.editingProfile ?: return
-        updateAccount { accounts.saveProfile(name, changes) }
+        updateAccount(success = R.string.action_saved) { accounts.saveProfile(name, changes) }
     }
 
     fun refreshProfile() {
@@ -388,7 +436,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
     fun go(tab: Tab) {
         if (current.busy) return
         val root = tab == Tab.DRIVE && current.tab == Tab.DRIVE
-        change { it.copy(tab = tab, settings = false, error = null, advice = null) }
+        change { it.copy(tab = tab, settings = false, theme = false, error = null, advice = null) }
         when {
             root -> if (current.browser.nested || current.browser.query.isNotEmpty()) browse(emptyList())
             tab == Tab.DRIVE -> openFolder(current.browser.path, picking = false, keepQuery = true)
@@ -396,9 +444,14 @@ class AppModel(private val ops: Operations) : ViewModel() {
         }
     }
 
-    fun openSettings() = change { it.copy(settings = true, cache = cache.summary()) }
+    fun openSettings() = change { it.copy(settings = true, theme = false, cache = cache.summary()) }
 
-    fun clearCache() = invalidate(null)
+    fun switchSettings(theme: Boolean) = change { it.copy(theme = theme) }
+
+    fun clearCache() {
+        invalidate(null)
+        notifySuccess(R.string.cache_cleared)
+    }
 
     private fun invalidate(account: String?) {
         cache.clear(account)
@@ -435,7 +488,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun onHidden() {
         visible = false
-        if (!choosingDocuments) clearCache()
+        if (!choosingDocuments) invalidate(null)
     }
 
     fun onVisible() {
@@ -481,9 +534,13 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 if (request == quotaRequest && current.registry.active == name) {
                     change { it.copy(quota = quota, quotaLoading = false, quotaError = null, cache = cache.summary(),
                         registry = updated?.takeIf { result -> result.active == name } ?: it.registry) }
+                    if (force) notifySuccess(R.string.action_updated)
                 }
             } catch (e: Exception) {
-                if (request == quotaRequest) change { it.copy(quotaLoading = false, quotaError = e.userMessage(), quotaAdvice = e.adviceOrNull) }
+                if (request == quotaRequest) change {
+                    it.copy(quotaLoading = false, quotaError = e.userMessage(), quotaAdvice = e.adviceOrNull,
+                        error = e.userMessage(), advice = e.adviceOrNull)
+                }
             }
         }
     }
@@ -513,6 +570,8 @@ class AppModel(private val ops: Operations) : ViewModel() {
             }
             if (current.registry.active == name && request == (if (picking) chooseRequest else browseRequest)) {
                 display(result)
+                if (result.error != null) change { it.copy(error = result.error, advice = result.advice) }
+                else if (force) notifySuccess(R.string.action_updated)
             }
         }
     }
@@ -521,21 +580,40 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun change(update: (UiState) -> UiState) = mutable.update(update)
 
-    fun <T> work(task: () -> T, done: (T) -> Unit) {
+    private fun notifySuccess(label: Int) = change { it.copy(notice = Notice(label)) }
+
+    fun consumeNotice(notice: Notice) = change {
+        if (it.notice === notice) it.copy(notice = null) else it
+    }
+
+    private fun <T : Plan> preview(task: () -> T, done: (T) -> Unit) =
+        work(task, R.string.action_preview, R.string.action_preview_ready) { plan ->
+            done(plan)
+            if (!plan.actionable && plan !is ArchivePlan) change { it.copy(error = R.string.review_empty) }
+        }
+
+    private fun <T> work(
+        task: () -> T, title: Int = R.string.action_working, success: Int? = R.string.action_success,
+        total: Int = 0, rate: Int = 1, done: (T) -> Unit
+    ) {
         if (current.busy) return
-        change { it.copy(busy = true, error = null, advice = null) }
+        val info = ActiveTask(title, SystemClock.elapsedRealtime(), total, rate = rate)
+        change { it.copy(task = info, notice = null, error = null, advice = null) }
         viewModelScope.launch {
             try {
-                val result = withContext(Dispatchers.IO) { task() }
-                change { it.copy(busy = false) }
+                val result = kotlinx.coroutines.runInterruptible(Dispatchers.IO) { task() }
+                change { it.copy(task = null) }
                 done(result)
+                if (success != null && current.error == null) notifySuccess(success)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                change { it.copy(busy = false, error = e.userMessage(), advice = e.adviceOrNull) }
+                change { it.copy(task = null, error = e.userMessage(), advice = e.adviceOrNull) }
             }
         }
     }
 
-    fun load() = updateAccount {}
+    fun load() = updateAccount(success = null) {}
     fun select(name: String) {
         var quota: Quota? = null
         updateAccount(after = { if (visible) quota?.let { cache.rememberQuota(name, it) } }) {
@@ -545,7 +623,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
     fun primary(name: String) = updateAccount { accounts.setPrimary(name) }
     fun remove(name: String) {
         change { it.copy(removing = null) }
-        updateAccount(after = { invalidate(name) }) { ops.remove(name) }
+        updateAccount(after = { invalidate(name) }, success = R.string.action_removed) { ops.remove(name) }
     }
 
     fun saveAccount() {
@@ -553,8 +631,8 @@ class AppModel(private val ops: Operations) : ViewModel() {
         if (d.ready) updateAccount { accounts.add(d.name.trim(), d.client!!, d.token!!, d.primary) }
     }
 
-    private fun updateAccount(after: () -> Unit = {}, action: () -> Unit) {
-        work({ action(); accounts.registry() }) { registry ->
+    private fun updateAccount(after: () -> Unit = {}, success: Int? = R.string.action_account_ready, action: () -> Unit) {
+        work({ action(); accounts.registry() }, R.string.action_account, success) { registry ->
             after()
             quotaRequest++
             if (current.registry.active != registry.active) {
@@ -582,7 +660,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
             current.removing != null -> change { it.copy(removing = null) }
             current.discardRequest != null -> change { it.copy(discardRequest = null) }
             current.askCancel -> change { it.copy(askCancel = false) }
-            current.settings -> change { it.copy(settings = false) }
+            current.settings -> change { it.copy(settings = false, theme = false) }
             current.editingProfile != null -> change { it.copy(editingProfile = null, profilePhoto = null) }
             current.showJobs -> {
                 change { it.copy(showJobs = false) }

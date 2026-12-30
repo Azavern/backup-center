@@ -1,10 +1,10 @@
 <resources>
     <string name="tool_rename">Ganti nama</string>
-    <string name="tool_rename_hint">Ubah satu nama, ganti teks, atau beri nomor pada berkas dan folder.</string>
+    <string name="tool_rename_hint">Nama, teks, atau pola.</string>
     <string name="tool_clone">Salin folder</string>
-    <string name="tool_clone_hint">Salin isi folder dan lewati salinan yang sudah ada.</string>
+    <string name="tool_clone_hint">Lewati berkas bernama sama.</string>
     <string name="tool_anime">Rapikan berkas</string>
-    <string name="tool_anime_hint">Pindahkan berkas menurut jenis, ekstensi, atau judul anime. Isi subfolder tetap di tempatnya.</string>
+    <string name="tool_anime_hint">Jenis, ekstensi, atau anime.</string>
     <string name="tool_one">Satu nama</string>
     <string name="tool_many">Ganti teks</string>
     <string name="tool_choose">Pilih berkas atau folder</string>
@@ -13,12 +13,13 @@
     <string name="tool_find">Teks yang dicari</string>
     <string name="tool_replacement">Pengganti, kosongkan untuk menghapus</string>
     <string name="tool_threshold">Ambang kemiripan (%)</string>
-    <string name="tool_threshold_hint">Hanya hasil tunggal di atas ambang yang dipindahkan. Judul dengan nilai terbaik yang sama dilewati.</string>
+    <string name="tool_threshold_hint">Skor seri dilewati.</string>
     <string name="tool_movie">Kata kunci film</string>
     <string name="tool_films">Kelompok film</string>
     <string name="tool_numbers">Kelompok angka</string>
-    <string name="tool_score_error">Isi ambang dengan angka dari 0 hingga 100.</string>
+    <string name="tool_score_error">Masukkan ambang kemiripan 0–100.</string>
     <string name="tool_outcome">Perubahan berhasil · %1$d</string>
+    <string name="tool_partial">Selesai sebelum terhenti · %1$d</string>
     <string name="tool_stopped">Operasi berhenti. %1$s</string>
     <string name="tool_skips">Dilewati · %1$d</string>
     <string name="tool_done">Selesai</string>

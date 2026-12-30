@@ -1,12 +1,12 @@
 <resources>
-    <string name="local_name_error">Ada nama berkas atau folder yang tidak aman. Ganti namanya di perangkat, lalu coba lagi.</string>
-    <string name="local_type_error">Pilihan tidak sesuai. Pilih berkas atau folder yang diminta.</string>
-    <string name="local_ambiguous">Ada nama ganda atau tautan berulang di folder perangkat. Periksa isinya lalu coba lagi.</string>
-    <string name="local_changed">Sumber di perangkat berubah. Periksa berkas lalu buat pratinjau baru.</string>
-    <string name="local_read_error">Berkas atau folder tidak bisa dibaca. Pastikan sumber masih tersedia lalu pilih ulang.</string>
-    <string name="local_incomplete">Sebagian data masih dimuat oleh penyedia berkas. Tunggu sebentar lalu coba lagi.</string>
-    <string name="local_virtual">Berkas ini belum dapat dibaca langsung. Simpan salinannya di perangkat lalu pilih ulang.</string>
-    <string name="local_target_error">Pilih folder tujuan di Drive. Berkas atau pintasan tidak dapat dijadikan tujuan.</string>
-    <string name="local_type_conflict">Nama yang sama dipakai oleh item berbeda jenis di Drive. Periksa tujuan atau pilih folder lain.</string>
-    <string name="local_size_conflict">Di Drive sudah ada berkas bernama sama dengan ukuran berbeda. Ganti nama sumber atau pilih folder lain.</string>
+    <string name="local_name_error">Ganti nama berkas di perangkat.</string>
+    <string name="local_type_error">Periksa jenis berkas atau folder.</string>
+    <string name="local_ambiguous">Periksa duplikasi di folder sumber.</string>
+    <string name="local_changed">Sumber berubah. Periksa ulang pratinjau.</string>
+    <string name="local_read_error">Sumber tak terbaca. Pilih ulang.</string>
+    <string name="local_incomplete">Masih memuat. Coba lagi nanti.</string>
+    <string name="local_virtual">Simpan salinan lokal terlebih dahulu.</string>
+    <string name="local_target_error">Pilih folder biasa di Drive.</string>
+    <string name="local_type_conflict">Nama sama, jenis berbeda.</string>
+    <string name="local_size_conflict">Nama sama, ukuran berbeda.</string>
 </resources>

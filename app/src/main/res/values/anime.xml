@@ -1,16 +1,16 @@
 <resources>
-    <string name="anime_plan_threshold">Masukkan ambang kemiripan antara 0 dan 100.</string>
-    <string name="anime_plan_keyword">Gunakan satu kata kunci film yang hanya berisi huruf A–Z atau angka.</string>
-    <string name="anime_plan_group">Isi nama kelompok film dan angka dengan nama folder yang valid.</string>
-    <string name="anime_plan_paths">Pilih dua folder berbeda yang tidak berada di dalam satu sama lain.</string>
-    <string name="anime_plan_folder">Dilewati karena isi subfolder tidak diperiksa</string>
+    <string name="anime_plan_threshold">Masukkan ambang kemiripan 0–100.</string>
+    <string name="anime_plan_keyword">Gunakan huruf A–Z dan angka.</string>
+    <string name="anime_plan_group">Periksa kedua nama kelompok.</string>
+    <string name="anime_plan_paths">Pilih dua folder terpisah.</string>
+    <string name="anime_plan_folder">Subfolder dan isinya dilewati</string>
     <string name="anime_plan_shortcut">Dilewati karena berupa pintasan</string>
-    <string name="anime_plan_pattern">Dilewati karena nama tidak mengikuti pola episode</string>
-    <string name="anime_plan_initial">Dilewati karena kelompok judul tidak dikenali</string>
-    <string name="anime_plan_no_group">Dilewati karena folder kelompok tidak ditemukan</string>
-    <string name="anime_plan_no_titles">Dilewati karena kelompok belum berisi folder judul</string>
-    <string name="anime_plan_tie">Dilewati karena beberapa judul sama miripnya</string>
-    <string name="anime_plan_low">Dilewati karena skor tidak melebihi ambang</string>
-    <string name="anime_plan_duplicate">Dilewati karena nama yang sama sudah ada atau akan dipindahkan ke tujuan</string>
+    <string name="anime_plan_pattern">Pola episode tidak cocok</string>
+    <string name="anime_plan_initial">Kelompok judul tak dikenali</string>
+    <string name="anime_plan_no_group">Folder kelompok tak ditemukan</string>
+    <string name="anime_plan_no_titles">Belum ada folder judul</string>
+    <string name="anime_plan_tie">Dilewati · skor tertinggi sama</string>
+    <string name="anime_plan_low">Skor tak melebihi ambang</string>
+    <string name="anime_plan_duplicate">Nama tujuan sudah terpakai</string>
     <string name="anime_plan_move">Pindahkan tanpa mengubah nama</string>
 </resources>

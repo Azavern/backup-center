@@ -4,7 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 interface DrivePlan : Plan {
+    val parallelFiles: Int get() = 0
     fun apply(drive: WritableDrive): Int
+    fun apply(drive: WritableDrive, rate: Int): Int = apply(drive)
 }
 
 interface WritableDrive : Drive {
@@ -112,20 +114,36 @@ data class ToolForm(
 
 data class Outcome(val plan: Plan, val count: Int, val error: Int? = null, val advice: RetryAdvice? = null)
 
-fun Operations.perform(plan: DrivePlan): Outcome {
-    val drive = Changes(drive(plan.account))
-    var done = 0
+fun Operations.perform(plan: DrivePlan, requestedRate: Int, report: (Int, String) -> Unit): Outcome {
+    val rate = effectiveRate(plan.parallelFiles, requestedRate)
+    val session = drive(plan.account)
+    val target = if (rate > 1) GoogleDrive(plan.account, session.transport.forQueue()) else session
+    return runChanges(plan, Changes(target), rate, report)
+}
+
+internal fun runChanges(
+    plan: DrivePlan, drive: WritableDrive, rate: Int, report: (Int, String) -> Unit
+): Outcome {
     val recorded = object : WritableDrive, Drive by drive {
-        override fun rename(id: String, name: String) = drive.rename(id, name).also { done++ }
+        var done = 0
+            private set
+
+        // Publish in completion order even when two workers finish together.
+        @Synchronized
+        private fun completed(item: Remote) {
+            report(++done, item.name)
+        }
+
+        override fun rename(id: String, name: String) = drive.rename(id, name).also(::completed)
         override fun renameAndMove(id: String, from: String, to: String, name: String) =
-            drive.renameAndMove(id, from, to, name).also { done++ }
-        override fun move(id: String, from: String, to: String) = drive.move(id, from, to).also { done++ }
-        override fun copy(id: String, parent: String, name: String) = drive.copy(id, parent, name).also { done++ }
-        override fun create(parent: String, name: String) = drive.create(parent, name).also { done++ }
+            drive.renameAndMove(id, from, to, name).also(::completed)
+        override fun move(id: String, from: String, to: String) = drive.move(id, from, to).also(::completed)
+        override fun copy(id: String, parent: String, name: String) = drive.copy(id, parent, name).also(::completed)
+        override fun create(parent: String, name: String) = drive.create(parent, name).also(::completed)
     }
     return try {
-        Outcome(plan, plan.apply(recorded))
+        Outcome(plan, plan.apply(recorded, rate))
     } catch (e: Exception) {
-        Outcome(plan, done, e.userMessage(), e.adviceOrNull)
+        Outcome(plan, recorded.done, e.userMessage(), e.adviceOrNull)
     }
 }

@@ -1,9 +1,9 @@
 <resources>
-    <string name="drive_network_error">Drive belum bisa dihubungi. Periksa koneksi lalu coba lagi.</string>
-    <string name="drive_bad_response">Informasi berkas dari Drive tidak bisa diverifikasi. Muat ulang folder.</string>
-    <string name="drive_trashed">Berkas atau folder sudah dipindahkan ke sampah. Pilih yang lain.</string>
-    <string name="drive_incomplete_list">Daftar isi folder belum lengkap. Muat ulang sebelum melanjutkan.</string>
-    <string name="drive_bad_path">Lokasi berkas tidak bisa dipastikan. Pilih folder dengan satu jalur yang jelas.</string>
-    <string name="drive_protected">Arsip harian dailox dilindungi dari perubahan. Pilih lokasi lain.</string>
-    <string name="drive_ambiguous">Ada beberapa item dengan nama yang sama. Periksa folder dan gunakan nama yang unik.</string>
+    <string name="drive_network_error">Drive tak terhubung. Periksa koneksi.</string>
+    <string name="drive_bad_response">Verifikasi gagal. Muat ulang folder.</string>
+    <string name="drive_trashed">Sudah di sampah. Pilih lainnya.</string>
+    <string name="drive_incomplete_list">Daftar belum lengkap. Muat ulang.</string>
+    <string name="drive_bad_path">Pilih folder dengan satu jalur.</string>
+    <string name="drive_protected">Arsip harian dailox dilindungi.</string>
+    <string name="drive_ambiguous">Nama ganda. Gunakan nama berbeda.</string>
 </resources>

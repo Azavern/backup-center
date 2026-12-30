@@ -1,15 +1,15 @@
 <resources>
     <string name="home_intro_title">Cadangkan ke Google Drive</string>
-    <string name="home_intro_body">Simpan berkas dan folder dari perangkat ini ke akun Google pilihan Anda.</string>
+    <string name="home_intro_body">Berkas dan folder dari perangkat.</string>
     <string name="home_start">Langkah awal</string>
     <string name="home_import">Hubungkan akun Anda</string>
-    <string name="home_import_detail">Pilih akun Google di HP atau gunakan dua berkas akses milik Anda.</string>
+    <string name="home_import_detail">Pilih Google atau impor berkas.</string>
     <string name="home_review">Periksa sebelum mengunggah</string>
-    <string name="home_review_detail">Di tab Unggah, pilih berkas dan folder tujuan. Tinjau daftarnya, lalu ketuk Terapkan.</string>
+    <string name="home_review_detail">Tinjau tujuan, lalu ketuk Terapkan.</string>
     <string name="home_storage">Penyimpanan Google</string>
     <string name="home_quota_error">Kuota belum bisa dimuat</string>
     <string name="home_total">terpakai dari %1$s</string>
-    <string name="home_no_limit">terpakai · batas kuota tidak tersedia</string>
+    <string name="home_no_limit">terpakai · batas tidak diketahui</string>
     <string name="home_percent">%1$d%%</string>
     <string name="home_shortcuts">Pintasan</string>
     <string name="home_browse">Buka Drive</string>

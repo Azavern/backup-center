@@ -47,7 +47,8 @@ class UploadPlan(
     private val folder: Remote,
     private val entries: List<UploadItem>,
     val parallel: Boolean,
-    private val pendingId: String? = null
+    private val pendingId: String? = null,
+    val rate: Int = 1
 ) : TransferPlan {
     override val title = folder.name
     override val lines = entries.describe()
@@ -55,7 +56,7 @@ class UploadPlan(
     override fun execute(engine: Operations, reporter: Reporter) {
         val run = UploadRun(engine.drive(account), engine.files, engine.journal, engine.resumable,
             Meter(reporter, entries.bytes()), engine::connected)
-        run.execute(root, folder, entries, parallel, pendingId)
+        run.execute(root, folder, entries, parallel, pendingId, rate)
     }
 }
 
@@ -176,12 +177,11 @@ class Operations(
     fun connected() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 
-    fun upload(name: String, root: UploadSelection, target: Remote, parallel: Boolean): UploadPlan {
+    fun upload(name: String, root: UploadSelection, target: Remote, requestedRate: Int): UploadPlan {
         val drive = drive(name)
         val entries = planUpload(drive, target.id, files.scan(root))
-        val multipleSmall = parallel && entries.asSequence().flatMap { it.walk() }
-            .filter { !it.local.folder && it.local.size in 0L until SMALL_UPLOAD_LIMIT }.take(2).count() == 2
-        return UploadPlan(name, root, target, entries, multipleSmall)
+        val rate = effectiveRate(entries.eligibleCount(), requestedRate)
+        return UploadPlan(name, root, target, entries, rate > 1, rate = rate)
     }
 
     fun recover(name: String, pending: PendingUpload): UploadPlan {
@@ -190,7 +190,9 @@ class Operations(
         val drive = drive(name)
         val target = drive.get(id)
         if (target.name != pending.targetName) changed()
-        return UploadPlan(name, null, target, planUpload(drive, id, roots), pending.parallel, pending.id)
+        val entries = planUpload(drive, id, roots)
+        val rate = effectiveRate(entries.eligibleCount(), if (pending.parallel) pending.rate else 1)
+        return UploadPlan(name, null, target, entries, pending.parallel, pending.id, rate)
     }
 
     fun discard(name: String, id: String) {

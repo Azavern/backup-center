@@ -12,7 +12,8 @@ data class PendingUpload(
     val completed: Int,
     val total: Int,
     val started: Long,
-    val parallel: Boolean = true
+    val parallel: Boolean = true,
+    val rate: Int = if (parallel) MAX_PARALLEL_RATE else 1
 )
 
 // A snapshot is immutable. An acknowledgement only rewrites its small progress page.
@@ -37,12 +38,14 @@ internal class UploadJournal(private val vault: AccountVault) {
             val done = handles[key]?.get()?.completedCount() ?: pages(total, PROGRESS_PAGE).sumOf {
                 readProgress(vault, key, it).values.count { state -> state.remote != null }
             }
-            PendingUpload(id, row.getString("name"), done, total, row.getLong("started"), row.getBoolean("parallel"))
+            PendingUpload(id, row.getString("name"), done, total, row.getLong("started"),
+                row.getBoolean("parallel"), row.optInt("rate", if (row.getBoolean("parallel")) MAX_PARALLEL_RATE else 1))
         }.sortedByDescending(PendingUpload::started).toList()
     }
 
     @Synchronized
-    fun open(account: String, target: Remote, roots: List<Local>, parallel: Boolean = true): UploadRecord = journalData {
+    fun open(account: String, target: Remote, roots: List<Local>, parallel: Boolean = true,
+             rate: Int = if (parallel) MAX_PARALLEL_RATE else 1): UploadRecord = journalData {
         val items = UploadSelection.from(roots).rows.map { it.item }
         val digest = MessageDigest.getInstance("SHA-256")
         val snapshot = items.chunked(SNAPSHOT_PAGE) { group ->
@@ -65,7 +68,7 @@ internal class UploadJournal(private val vault: AccountVault) {
             // Publish only after the last snapshot page is durable. The index also
             // tells a new process which unfinished writes it may safely reclaim.
             val row = JSONObject().put("target", target.id).put("name", target.name)
-                .put("fingerprint", fingerprint).put("total", items.size).put("parallel", parallel)
+                .put("fingerprint", fingerprint).put("total", items.size).put("parallel", parallel).put("rate", rate)
                 .put("started", System.currentTimeMillis()).put("pending", true)
             index.put(id, row)
             save(account, index)
