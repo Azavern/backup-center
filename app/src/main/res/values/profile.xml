@@ -1,0 +1,23 @@
+<resources>
+    <string name="profile_edit">Edit profil</string>
+    <string name="profile_delete">Hapus akun %1$s dari perangkat</string>
+    <string name="profile_favorite">Favorit</string>
+    <string name="profile_is_favorite">Akun favorit</string>
+    <string name="profile_disconnected">Izin Google perlu diperbarui</string>
+    <string name="profile_name">Nama tampilan</string>
+    <string name="profile_pick">Ganti foto</string>
+    <string name="profile_local">Nama dan foto ini hanya berubah di Backup Center pada perangkat ini.</string>
+    <string name="profile_reset">Kembalikan nama dan foto bawaan</string>
+    <string name="profile_save">Simpan perubahan</string>
+    <string name="profile_update">Perbarui dari Google</string>
+    <string name="profile_update_note">Perbarui nama dan foto bawaan sekali setiap 24 jam. Pilihan pribadi Anda tetap digunakan sampai dikembalikan ke bawaan.</string>
+    <plurals name="profile_remaining">
+        <item quantity="one">Tersedia lagi dalam %1$d jam %2$d menit.</item>
+        <item quantity="other">Tersedia lagi dalam %1$d jam %2$d menit.</item>
+    </plurals>
+    <string name="profile_time_error">Waktu Google belum tersedia. Periksa koneksi dan muat ulang Beranda terlebih dahulu.</string>
+    <string name="profile_wait">Profil Google hanya bisa diperbarui sekali setiap 24 jam.</string>
+    <string name="profile_bad_name">Masukkan nama tampilan yang valid, maksimal 80 karakter.</string>
+    <string name="profile_photo_error">Foto tidak dapat dibaca. Pilih gambar lain dengan ukuran maksimal 12 MB.</string>
+    <string name="profile_download_error">Foto profil Google tidak dapat diunduh. Periksa koneksi atau pilih foto dari perangkat.</string>
+</resources>

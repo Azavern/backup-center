@@ -1,7 +1,8 @@
 package id.azavern.backupcenter
 
 import android.content.ContentResolver
-import android.net.Uri
+import androidx.core.net.toUri
+import android.os.SystemClock
 import org.json.JSONObject
 import java.io.InputStream
 import java.net.URL
@@ -11,9 +12,13 @@ import javax.net.ssl.HttpsURLConnection
 internal interface AccountApi {
     fun refresh(client: String, secret: String?, refreshToken: String): JSONObject
     fun about(accessToken: String): JSONObject?
+    val profileClock: ProfileClock? get() = null
+    fun profile(accessToken: String): JSONObject? = about(accessToken)
 }
 
 internal class GoogleAccountApi : AccountApi {
+    override val profileClock = ProfileClock(SystemClock::elapsedRealtime)
+
     override fun refresh(client: String, secret: String?, refreshToken: String): JSONObject =
         accountAttempt(R.string.account_refresh_error) {
             val form = mapOf(
@@ -28,6 +33,13 @@ internal class GoogleAccountApi : AccountApi {
     override fun about(accessToken: String): JSONObject? = accountAttempt(R.string.account_identity_error) {
         request(
             "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress),storageQuota(usage,limit)",
+            bearer = accessToken
+        )
+    }
+
+    override fun profile(accessToken: String): JSONObject? = accountAttempt(R.string.account_identity_error) {
+        request(
+            "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName,photoLink)",
             bearer = accessToken
         )
     }
@@ -60,6 +72,7 @@ internal class GoogleAccountApi : AccountApi {
                     }
                 )
             }
+            profileClock.observe(connection.date)
             return JSONObject(connection.inputStream.use { it.readAccountText() })
         } catch (_: java.io.IOException) {
             throw Problem(R.string.account_network_error)
@@ -71,7 +84,7 @@ internal class GoogleAccountApi : AccountApi {
 
 internal class AccountDocuments(private val resolver: ContentResolver) {
     fun read(value: String): String = accountAttempt(R.string.account_document_error) {
-        val uri = Uri.parse(value)
+        val uri = value.toUri()
         require(uri.scheme == ContentResolver.SCHEME_CONTENT)
         requireNotNull(resolver.openInputStream(uri)).use { it.readAccountText() }
     }
