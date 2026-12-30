@@ -4,6 +4,10 @@
     <string name="transfer_sync">Menyinkronkan · %1$s</string>
     <string name="transfer_quarterly">Arsip triwulanan · %1$s</string>
     <string name="transfer_progress">%1$s · %2$d%%</string>
+    <string name="transfer_pause">Jeda</string>
+    <string name="transfer_resume">Lanjutkan</string>
+    <string name="transfer_pausing">Menjeda pekerjaan…</string>
+    <string name="transfer_paused">Dijeda</string>
     <string name="transfer_waiting">Menunggu koneksi internet</string>
     <string name="transfer_preparing">Menyiapkan berkas</string>
     <string name="transfer_launch">Android tidak bisa memulai pencadangan. Buka kembali aplikasi dan coba lagi.</string>

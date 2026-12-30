@@ -25,15 +25,18 @@ class Resumable internal constructor(
         parent: String,
         name: String,
         open: () -> InputStream,
-        progress: (Long) -> Unit
+        checkpoint: (wait: Boolean) -> Boolean,
+        progress: (Long) -> Unit,
+        expected: UploadItem? = null
     ): Remote = synchronized(locks.computeIfAbsent(drive.account) { Any() }) {
-        checkUploadActive()
+        checkpoint(true)
         progress(0L)
         if (local.folder || local.size < 0) throw Problem(R.string.resumable_local)
         if (name.isBlank() || name == "." || name == ".." || name.any { it == '/' || it.isISOControl() }) {
             throw Problem(R.string.resumable_name)
         }
-        val hashes = sourceHashes(open, local.size)
+        val hashes = sourceHashes(open, local.size, checkpoint)
+        checkpoint(true)
         val path = drive.branch(parent)
         protect(path)
         val folder = path.first()
@@ -42,7 +45,13 @@ class Resumable internal constructor(
         val store = "uploads.v1." + drive.account
         val entry = destination + ":" + name
         val sessions = driveData { vault.read(store)?.let { JSONObject(it) } ?: JSONObject() }
+        // Use the exact-name query for preview validation, not a full sibling listing per file.
         val existing = drive.match(destination, name)
+        if (expected != null && existing != expected.existing) {
+            // The final response of our own transfer may have been lost before a retry.
+            val reserved = sessions.optJSONObject(entry)?.optString("id")
+            if (expected.existing != null || existing == null || existing.id != reserved) changed()
+        }
         val id = if (existing != null) {
             existing.id
         } else {
@@ -75,7 +84,21 @@ class Resumable internal constructor(
                     .put("mimeType", "application/octet-stream")
                 val session = ResumableSession(
                     token = { force -> accounts.access(drive.account, force) },
-                    connect = connect, pause = pause
+                    connect = connect, pause = pause, checkpoint = { wait ->
+                        val resumed = checkpoint(wait)
+                        if (wait && resumed) {
+                            // Never append bytes from a replacement file to the stored prefix.
+                            if (sourceHashes(open, local.size, checkpoint) != hashes) {
+                                throw Problem(R.string.local_changed)
+                            }
+                            val current = drive.branch(parent)
+                            protect(current)
+                            if (current != path) changed()
+                            val collision = drive.match(destination, name)
+                            if (collision != null && collision.id != pending) changed()
+                        }
+                        resumed
+                    }
                 )
                 try {
                     session.transfer(
@@ -92,7 +115,7 @@ class Resumable internal constructor(
             pending
         }
 
-        checkUploadActive()
+        checkpoint(true)
         val remote = drive.get(id)
         if (remote.id != id || remote.name != name || remote.parents != listOf(destination)
             || remote.folder || remote.shortcut
@@ -157,7 +180,7 @@ internal fun checkUploadActive() {
 
 private data class SourceHashes(val sha256: String, val md5: String)
 
-private fun sourceHashes(open: () -> InputStream, expected: Long): SourceHashes {
+private fun sourceHashes(open: () -> InputStream, expected: Long, checkpoint: (Boolean) -> Boolean): SourceHashes {
     val sha = MessageDigest.getInstance("SHA-256")
     val md5 = MessageDigest.getInstance("MD5")
     var size = 0L
@@ -165,7 +188,7 @@ private fun sourceHashes(open: () -> InputStream, expected: Long): SourceHashes 
         open().use { source ->
             val buffer = ByteArray(64 * 1024)
             while (true) {
-                checkUploadActive()
+                checkpoint(true)
                 val count = source.read(buffer)
                 if (count < 0) break
                 if (count == 0 || count > expected - size) throw Problem(R.string.resumable_local)

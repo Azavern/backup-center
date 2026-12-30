@@ -41,7 +41,9 @@ fun BrowserScreen(
     browser: Browser,
     navigate: (List<Remote>) -> Unit,
     search: (String) -> Unit,
-    fileAction: ((Remote) -> Unit)? = null
+    fileAction: ((Remote) -> Unit)? = null,
+    refresh: () -> Unit,
+    refreshing: Boolean
 ) {
     val lists = rememberSaveableStateHolder()
     val root = stringResource(R.string.root_folder)
@@ -53,15 +55,13 @@ fun BrowserScreen(
             }
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton({ navigate(browser.path) }, enabled = !browser.loading) {
-                Icon(painterResource(R.drawable.ic_sync), stringResource(R.string.refresh))
-            }
+            RefreshButton(browser.loading, refreshing, refresh)
         }
         when {
             browser.loading -> LoadingState()
             browser.error != null -> Column(Modifier.verticalScroll(rememberScrollState())) {
                 EmptyState(stringResource(R.string.action_error), stringResource(browser.error),
-                    R.drawable.ic_warning, stringResource(R.string.retry)) { navigate(browser.path) }
+                    R.drawable.ic_warning, if (refreshing) null else stringResource(R.string.retry), refresh)
             }
             else -> {
                 OutlinedTextField(browser.query, search, Modifier.fillMaxWidth(),

@@ -41,8 +41,19 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { AppModel(graph.operations) } }
     }
 
+    override fun onStart() {
+        super.onStart()
+        model.onVisible()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) model.onHidden()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
+        model.pickerReturned()
         model.histories()
     }
 
@@ -55,14 +66,18 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Shell(model: AppModel) {
-    val s by model.state.collectAsStateWithLifecycle()
-    val screen = s
+    val observed by model.state.collectAsStateWithLifecycle()
+    val screen = observed
     val detail = screen.draft != null || screen.picker != null || screen.showJobs || screen.preview != null ||
-        screen.tool != null || screen.result != null || screen.backup != null
+        screen.tool != null || screen.result != null || screen.backup != null || screen.editingProfile != null
     val tabs = rememberSaveableStateHolder()
-    BackHandler(detail || screen.busy || screen.tab != Tab.HOME) { model.back() }
+    val editor = rememberSaveableStateHolder()
+    LaunchedEffect(screen.editingProfile) {
+        if (screen.editingProfile == null) editor.removeState("editor")
+    }
+    BackHandler(detail || screen.settings || screen.busy || screen.tab != Tab.HOME) { model.back() }
     Scaffold(bottomBar = {
-        if (!detail && screen.initialized) BottomTabs(screen.tab, model::go)
+        if (!detail && screen.initialized) BottomTabs(screen.tab, screen.settings, model::go)
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
             contentAlignment = Alignment.TopCenter) {
@@ -70,10 +85,12 @@ private fun Shell(model: AppModel) {
                 verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Row(Modifier.fillMaxWidth().padding(top = Space.sm).heightIn(min = Space.minTarget),
                     verticalAlignment = Alignment.CenterVertically) {
-                    if (detail) IconButton(model::back) {
+                    if (detail || screen.settings) IconButton(model::back, enabled = !screen.busy) {
                         Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
                     }
                     val title = when {
+                        screen.settings -> R.string.settings
+                        screen.editingProfile != null -> R.string.profile_edit
                         screen.draft?.reconnect != null -> R.string.google_again
                         screen.draft != null -> R.string.add_account
                         screen.showJobs -> R.string.job_history
@@ -88,15 +105,15 @@ private fun Shell(model: AppModel) {
                     }
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
-                        if (screen.draft == null) screen.registry.active?.let {
-                            Text(stringResource(R.string.active_name, it), style = MaterialTheme.typography.labelMedium,
+                        if (screen.draft == null && screen.editingProfile == null && !screen.settings) screen.registry.active?.let {
+                            Text(stringResource(R.string.active_name, screen.registry.display(it)), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    if (!detail && screen.tab != Tab.ACCOUNTS && screen.registry.active != null) {
-                        IconButton({ model.go(Tab.ACCOUNTS) }) {
-                            Icon(painterResource(R.drawable.ic_accounts), stringResource(R.string.tab_accounts))
-                        }
+                    if (screen.draft?.manual == false) {
+                        DriveInfoButton(model::googleError)
+                    } else if (!detail && !screen.settings && screen.tab == Tab.HOME && screen.registry.active != null) {
+                        RefreshButton(screen.busy || screen.quotaLoading, screen.refreshing, model::refresh)
                     }
                 }
                 when {
@@ -105,6 +122,12 @@ private fun Shell(model: AppModel) {
                         EmptyState(stringResource(R.string.action_error),
                             stringResource(screen.error ?: R.string.unavailable), R.drawable.ic_warning,
                             stringResource(R.string.retry), model::load)
+                    }
+                    screen.settings -> CacheScreen(screen.cache, model::clearCache)
+                    screen.editingProfile != null -> editor.SaveableStateProvider("editor") {
+                        val profile = screen.registry.profiles.firstOrNull { it.name == screen.editingProfile }
+                        if (profile != null) ProfileEditor(profile, model::saveProfile, model::refreshProfile,
+                            model::back, screen.profilePhoto, model::pickPhoto)
                     }
                     screen.showJobs -> Jobs(screen, model::setRetention, model::clearHistory) {
                         model.change { it.copy(showJobs = false) }
@@ -123,16 +146,18 @@ private fun Shell(model: AppModel) {
                         when {
                             screen.tab == Tab.ACCOUNTS -> Profiles(screen.registry,
                                 model::openImport, model::select, model::primary, model::reconnect,
-                                { name -> model.change { it.copy(removing = name) } })
+                                { name -> model.change { it.copy(removing = name) } }, screen.disconnected, model::editProfile)
                             screen.tab == Tab.HOME -> Home(screen.registry, screen.quota, screen.quotaLoading,
-                                screen.quotaError, model::refresh, model::go, model::openImport) { LatestJob(screen, model::jobs) }
+                                screen.quotaError, model::refresh, screen.refreshing, model::go, model::openImport) { LatestJob(screen, model::jobs) }
+                            screen.tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup, model::openSettings,
+                                screen.registry.active != null, model::openImport)
                             screen.registry.active == null -> Column(Modifier.verticalScroll(rememberScrollState())) {
                                 EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
                                     action = stringResource(R.string.add_account), onClick = model::openImport)
                             }
-                            screen.tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup)
                             screen.tab == Tab.UPLOAD -> UploadScreen(screen, model)
-                            screen.tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search)
+                            screen.tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search,
+                                refresh = model::refreshDrive, refreshing = screen.refreshing)
                         }
                     }
                 }
@@ -146,7 +171,7 @@ private fun Shell(model: AppModel) {
             confirmButton = { TextButton(dismiss) { Text(stringResource(R.string.close)) } })
     }
     screen.removing?.let { name ->
-        Confirm(stringResource(R.string.remove_confirm, name), stringResource(R.string.remove_detail),
-            R.string.remove, model::back) { model.remove(name) }
+        Confirm(stringResource(R.string.remove_confirm, screen.registry.display(name)), stringResource(R.string.remove_detail),
+            R.string.remove_account, model::back) { model.remove(name) }
     }
 }

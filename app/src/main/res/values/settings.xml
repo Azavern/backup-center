@@ -1,0 +1,17 @@
+<resources>
+    <string name="settings">Pengaturan</string>
+    <string name="settings_hint">Kelola cache Beranda dan Drive</string>
+    <string name="cache">Cache</string>
+    <string name="theme">Tema</string>
+    <string name="theme_pending">Fitur belum tersedia</string>
+    <string name="cache_session">Cache sesi ini</string>
+    <string name="cache_note">Beranda menyimpan ringkasan kuota. Drive dan pemilih tujuan berbagi daftar isi folder yang pernah dibuka. Data tiap akun disimpan terpisah di memori.</string>
+    <string name="cache_quotas">Ringkasan kuota</string>
+    <string name="cache_folders">Folder yang dibuka</string>
+    <string name="cache_entries">Berkas dan folder dalam daftar</string>
+    <string name="cache_clear">Bersihkan cache</string>
+    <string name="cache_empty">Cache kosong</string>
+    <string name="cache_cleared">Cache sudah dibersihkan</string>
+    <string name="cache_clear_note">Cache semua akun dibersihkan saat aplikasi ditutup. Membersihkannya tidak menghapus berkas, profil, riwayat, atau sesi unggah.</string>
+    <string name="refresh_wait">Tunggu 5 detik sebelum memuat ulang</string>
+</resources>

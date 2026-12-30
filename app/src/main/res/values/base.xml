@@ -10,7 +10,6 @@
     <string name="picked">Dipilih · ketuk untuk mengganti</string>
     <string name="unpicked">Belum dipilih</string>
     <string name="as_default">Jadikan akun utama</string>
-    <string name="default_account">Utama</string>
     <string name="selected_account">Aktif</string>
     <string name="select_account">Gunakan</string>
     <string name="remove_account">Hapus dari perangkat</string>

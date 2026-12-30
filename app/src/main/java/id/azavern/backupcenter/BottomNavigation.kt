@@ -1,5 +1,11 @@
 package id.azavern.backupcenter
 
+import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
@@ -84,6 +90,7 @@ private object Nav {
     val focusShape = RoundedCornerShape(16.dp)
     val focusInset = 4.dp
     val focusLine = 2.dp
+    const val swapMillis = 210
     const val pressedScale = 0.88f
     const val viewport = 24f
     val label = TextStyle(
@@ -99,11 +106,47 @@ private object Nav {
     val selected = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
 }
 
+private data class Slot(val label: Int, val path: String)
+
+private val mainBar = Tab.entries.map { Slot(it.navLabel, it.iconPath()) }
+private val settingsBar = listOf(
+    Slot(R.string.cache, "M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"),
+    mainBar[Tab.HOME.ordinal],
+    Slot(R.string.theme, "M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.4-3.4 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z " +
+        "M7.5 11h.25M10.5 7.5h.25M15 8h.25")
+)
+
 @Composable
-fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
+fun BottomTabs(tab: Tab, settings: Boolean, onSelect: (Tab) -> Unit) {
+    val context = LocalContext.current
+    AnimatedContent(
+        targetState = settings,
+        transitionSpec = {
+            slideInVertically(tween(Nav.swapMillis, delayMillis = Nav.swapMillis)) { it } togetherWith
+                slideOutVertically(tween(Nav.swapMillis)) { it }
+        },
+        label = "Ganti bilah navigasi"
+    ) { preferences ->
+        if (preferences) {
+            NavigationRow(settingsBar, 0) { index ->
+                if (settings) when (index) {
+                    1 -> onSelect(Tab.HOME)
+                    2 -> Toast.makeText(context, R.string.theme_pending, Toast.LENGTH_SHORT).show()
+                }
+            }
+        } else {
+            NavigationRow(mainBar, tab.ordinal) { index ->
+                if (!settings) onSelect(Tab.entries[index])
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavigationRow(items: List<Slot>, selected: Int, onSelect: (Int) -> Unit) {
     val transition = updateTransition(selected, label = "Navigasi")
-    val position = transition.animateFloat({ Nav.motion }, label = "Posisi") { it.ordinal.toFloat() }
-    val focus = remember { List(Tab.entries.size) { FocusRequester() } }
+    val position = transition.animateFloat({ Nav.motion }, label = "Posisi") { it.toFloat() }
+    val focus = remember { List(items.size) { FocusRequester() } }
     val haptics = LocalHapticFeedback.current
 
     Box(
@@ -126,7 +169,7 @@ fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
             )
             // Simpan posisi dalam satuan tab agar perubahan lebar langsung mengikuti tata letak.
             val gutter = Nav.inset + Nav.line
-            val slot = (maxWidth - gutter * 2) / Tab.entries.size
+            val slot = (maxWidth - gutter * 2) / items.size
             Spacer(
                 Modifier.offset {
                     val center = gutter.toPx() + (position.value + 0.5f) * slot.toPx()
@@ -139,17 +182,15 @@ fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
                     },
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = Nav.line).selectableGroup()) {
-                Tab.entries.forEach { tab ->
-                    val active = tab == selected
+                items.forEachIndexed { index, item ->
+                    val active = index == selected
                     NavItem(
-                        tab, active, transition,
-                        Modifier.weight(1f).focusRequester(focus[tab.ordinal])
-                            .onPreviewKeyEvent { event -> moveFocus(event, tab.ordinal, focus) },
+                        item, index, active, transition,
+                        Modifier.weight(1f).focusRequester(focus[index])
+                            .onPreviewKeyEvent { event -> moveFocus(event, index, focus) },
                     ) {
-                        if (!active) {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            onSelect(tab)
-                        }
+                        if (!active) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        if (!active || item.label == R.string.tab_drive) onSelect(index)
                     }
                 }
             }
@@ -171,9 +212,10 @@ private fun moveFocus(event: KeyEvent, index: Int, focus: List<FocusRequester>):
 
 @Composable
 private fun NavItem(
-    tab: Tab,
+    item: Slot,
+    index: Int,
     active: Boolean,
-    transition: Transition<Tab>,
+    transition: Transition<Int>,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -182,12 +224,12 @@ private fun NavItem(
     val focused by interactions.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (pressed) Nav.pressedScale else 1f, Nav.motion, label = "Tekan")
     val lift by transition.animateFloat({ Nav.motion }, label = "Angkat ikon") {
-        if (it == tab) 1f else 0f
+        if (it == index) 1f else 0f
     }
     val tint by transition.animateFloat({ Nav.tint }, label = "Warna") {
-        if (it == tab) 1f else 0f
+        if (it == index) 1f else 0f
     }
-    val path = remember(tab) { PathParser().parsePathString(tab.iconPath()).toPath() }
+    val path = remember(item) { PathParser().parsePathString(item.path).toPath() }
 
     Box(
         modifier.selectable(
@@ -217,7 +259,7 @@ private fun NavItem(
                 }
             }
             BasicText(
-                text = stringResource(tab.navLabel),
+                text = stringResource(item.label),
                 style = Nav.label,
                 color = ColorProducer { lerp(Nav.muted, Nav.accent, tint) },
                 maxLines = 1,

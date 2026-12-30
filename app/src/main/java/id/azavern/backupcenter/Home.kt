@@ -66,6 +66,7 @@ fun Home(
     loading: Boolean,
     error: Int?,
     retry: () -> Unit,
+    refreshing: Boolean,
     go: (Tab) -> Unit,
     add: () -> Unit,
     history: @Composable () -> Unit,
@@ -92,7 +93,7 @@ fun Home(
                     error != null || quota == null -> EmptyState(
                         stringResource(R.string.home_quota_error),
                         stringResource(error ?: R.string.account_quota_error),
-                        R.drawable.ic_warning, stringResource(R.string.retry), retry,
+                        R.drawable.ic_warning, if (refreshing) null else stringResource(R.string.retry), retry,
                     )
                     else -> StorageCard(active, quota)
                 }

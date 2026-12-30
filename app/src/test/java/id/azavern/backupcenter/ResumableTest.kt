@@ -1,5 +1,12 @@
 package id.azavern.backupcenter
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -19,6 +26,10 @@ import java.net.URL
 import java.security.MessageDigest
 import java.security.cert.Certificate
 import java.util.concurrent.CancellationException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import javax.crypto.KeyGenerator
 import javax.net.ssl.HttpsURLConnection
 
@@ -79,11 +90,141 @@ class ResumableTest {
         enqueue(200, JSONObject().put("files", JSONArray().put(item)).toString())
     }
 
-    private fun upload(bytes: String = data, notify: (Long) -> Unit = { progress.add(it) }): Remote {
+    private fun upload(
+        bytes: String = data,
+        checkpoint: (Boolean) -> Boolean = { checkUploadActive(); false },
+        open: () -> InputStream = { bytes.byteInputStream() },
+        notify: (Long) -> Unit = { progress.add(it) }
+    ): Remote {
         val local = Local("fixture", "source", bytes.length.toLong(), 1L, false)
         return Resumable(accounts, vault, ::connect) { pauses.add(it) }.upload(
-            drive, local, "dest", "item", { bytes.byteInputStream() }, notify
+            drive, local, "dest", "item", open, checkpoint, notify
         )
+    }
+
+    @Test fun pauseMidPutClosesConnectionThenResumeProbesTheSameSessionAndSendsOnlyTheSuffix() {
+        val bytes = "a".repeat(64 * 1024) + "b".repeat(32 * 1024)
+        val accepted = 32 * 1024
+        begin()
+        enqueue(200, url = location)
+        enqueue(308) // first PUT is closed before reading this response
+        enqueue(200, """{"id":"dest","name":"Destination","mimeType":"$FOLDER"}""")
+        enqueue(200, """{"files":[]}""")
+        enqueue(308, range = "bytes=0-${accepted - 1}")
+        enqueue(201, file)
+        verifyRemote(remote(bytes))
+
+        val stopped = CountDownLatch(1)
+        val states = mutableListOf<PauseState>()
+        val pause = TransferPause { state ->
+            states.add(state)
+            if (state == PauseState.PAUSED) stopped.countDown()
+        }
+        var requested = false
+        val job = FutureTask {
+            upload(bytes, checkpoint = { wait ->
+                if (!wait && !requested && calls.last().let { it.requestMethod == "PUT" && it.sent.size() > 0 }) {
+                    requested = true
+                    pause.setPaused(true)
+                    pause.setPaused(true)
+                }
+                pause.checkpoint(wait)
+            })
+        }
+        val worker = Thread(job).apply { start() }
+        try {
+            assertTrue(stopped.await(5, TimeUnit.SECONDS))
+            assertFalse(job.isDone)
+            val partial = calls.single { it.requestMethod == "PUT" }
+            assertTrue(partial.closed)
+            assertEquals(64 * 1024, partial.sent.size())
+            val saved = JSONObject(vault.read("uploads.v1.Test")!!).getJSONObject("dest:item")
+            assertEquals(location, saved.getString("uri"))
+            pause.setPaused(false)
+            pause.setPaused(false)
+            assertEquals("reserved", job.get(5, TimeUnit.SECONDS).id)
+        } finally {
+            worker.interrupt()
+        }
+        val puts = calls.filter { it.requestMethod == "PUT" }
+        assertEquals(listOf("bytes 0-98303/98304", "bytes */98304", "bytes 32768-98303/98304"), puts.map { it.range })
+        assertEquals(bytes.substring(accepted), puts.last().sent.toString("UTF-8"))
+        assertEquals(listOf(PauseState.PAUSING, PauseState.PAUSED, PauseState.ACTIVE), states)
+        assertTrue(puts.all { it.url.toString() == location && it.closed })
+        assertEquals(1, calls.count { it.requestMethod == "POST" })
+        assertTrue(pauses.isEmpty())
+        assertNull(vault.read("uploads.v1.Test"))
+    }
+
+    @Test fun cancellationInterruptsPausedWorkerAndRetainsTheEncryptedSessionForAnotherPreview() {
+        begin()
+        enqueue(200, url = location)
+        val stopped = CountDownLatch(1)
+        val pause = TransferPause { if (it == PauseState.PAUSED) stopped.countDown() }
+        val job = FutureTask {
+            upload(checkpoint = { wait ->
+                if (!wait && calls.last().requestMethod == "POST") pause.setPaused(true)
+                pause.checkpoint(wait)
+            })
+        }
+        val worker = Thread(job).apply { start() }
+        try {
+            assertTrue(stopped.await(5, TimeUnit.SECONDS))
+            worker.interrupt()
+            val failure = assertThrows(ExecutionException::class.java) { job.get(5, TimeUnit.SECONDS) }
+            assertTrue(failure.cause is CancellationException)
+            assertTrue(calls.none { it.requestMethod == "PUT" })
+            assertNotNull(vault.read("uploads.v1.Test"))
+        } finally {
+            worker.interrupt()
+        }
+    }
+
+    @Test fun resumeRejectsChangedSourceEvenIfItsLengthIsUnchanged() {
+        begin()
+        enqueue(200, url = location)
+        var replaced = false
+        val failure = assertThrows(Problem::class.java) {
+            upload(checkpoint = { wait ->
+                val stop = !replaced && calls.lastOrNull()?.requestMethod == "POST"
+                if (stop && wait) replaced = true
+                stop
+            }, open = { (if (replaced) "ABCDEF" else data).byteInputStream() })
+        }
+        assertEquals(R.string.local_changed, failure.messageId)
+        assertTrue(calls.none { it.requestMethod == "PUT" })
+        assertNotNull(vault.read("uploads.v1.Test"))
+    }
+
+    @Test fun resumeBeforeCheckpointClearsTheRequestWithoutParkingTheWorker() {
+        val states = mutableListOf<PauseState>()
+        val gate = TransferPause { states.add(it) }
+        gate.setPaused(true)
+        assertTrue(gate.checkpoint(false))
+        gate.setPaused(false)
+        assertFalse(gate.checkpoint())
+        assertEquals(listOf(PauseState.PAUSING, PauseState.ACTIVE), states)
+    }
+
+    @Test fun serviceTimeoutCanCancelAPausedCoroutineWithoutResumingItFirst() = runBlocking {
+        val stopped = CompletableDeferred<Unit>()
+        val pause = TransferPause { if (it == PauseState.PAUSED) stopped.complete(Unit) }
+        pause.setPaused(true)
+        val worker = launch {
+            runInterruptible(Dispatchers.IO) {
+                pause.checkpoint()
+                throw AssertionError("A cancelled transfer must not send another chunk")
+            }
+        }
+        try {
+            withTimeout(5_000L) {
+                stopped.await()
+                worker.cancelAndJoin()
+            }
+            assertTrue(worker.isCancelled)
+        } finally {
+            pause.setPaused(false)
+        }
     }
 
     @Test fun partialServerWriteIsProbedBeforeContinuingWithRemainingBytes() {
@@ -174,6 +315,23 @@ class ResumableTest {
         assertEquals(0L, upload("").size)
         assertEquals("bytes */0", calls.single { it.requestMethod == "PUT" }.range)
         assertNull(vault.read("uploads.v1.Test"))
+    }
+
+    @Test fun previewChecksExactNameBeforeUploadWithoutListingEverySibling() {
+        val source = Local("fixture", "item", data.length.toLong(), 1L, false)
+        enqueue(200, """{"id":"dest","name":"Destination","mimeType":"$FOLDER"}""")
+        enqueue(200, JSONObject().put("files", JSONArray().put(remote())).toString())
+        val failure = assertThrows(Problem::class.java) {
+            Resumable(accounts, vault, ::connect) { }.upload(
+                drive, source, "dest", "item", { data.byteInputStream() }, { false }, {},
+                expected = UploadItem(source, null)
+            )
+        }
+        assertEquals(R.string.preview_changed, failure.messageId)
+        assertEquals(2, calls.size)
+        assertTrue(calls.all { it.requestMethod == "GET" })
+        val query = java.net.URLDecoder.decode(calls.last().url.query, "UTF-8")
+        assertTrue("name = 'item'" in query && "'dest' in parents" in query)
     }
 
     @Test fun identicalNameCannotOverwriteDifferentContents() {

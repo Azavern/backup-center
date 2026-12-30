@@ -12,8 +12,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
-fun ToolList(open: (Tool) -> Unit, backup: (Backup) -> Unit) {
+fun ToolList(open: (Tool) -> Unit, backup: (Backup) -> Unit, settings: () -> Unit,
+             connected: Boolean, add: () -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.md)) {
+        item { SettingsEntry(settings) }
+        if (!connected) {
+            item {
+                EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
+                    action = stringResource(R.string.add_account), onClick = add)
+            }
+            return@LazyColumn
+        }
         items(Tool.entries, key = { it.name }) { tool ->
             InfoRow(stringResource(tool.title), stringResource(tool.subtitle), tool.icon) { open(tool) }
         }

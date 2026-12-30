@@ -85,7 +85,7 @@ fun BackupScreen(form: BackupForm, vm: AppModel) {
             item {
                 Text(stringResource(R.string.upload_local), style = MaterialTheme.typography.titleMedium)
                 form.local?.let { InfoRow(it.name, stringResource(R.string.folder_kind), R.drawable.ic_folder) }
-                LocalPicker(true, vm::backupRoot)
+                LocalFolderPicker(vm::launchPicker, vm::backupRoot)
             }
             item { TargetRow(form.target) { vm.picker(Pick.BACKUP) } }
         }

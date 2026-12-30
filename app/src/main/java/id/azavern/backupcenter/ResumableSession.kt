@@ -12,8 +12,15 @@ import javax.net.ssl.HttpsURLConnection
 internal class ResumableSession(
     private val token: (force: Boolean) -> String,
     private val connect: (URL) -> HttpsURLConnection,
-    private val pause: (Long) -> Unit
+    private val pause: (Long) -> Unit,
+    private val checkpoint: (wait: Boolean) -> Boolean
 ) {
+    private class PauseChunk : Exception()
+
+    private fun checkChunk() {
+        if (checkpoint(false)) throw PauseChunk()
+    }
+
     fun transfer(
         metadata: JSONObject,
         total: Long,
@@ -30,7 +37,10 @@ internal class ResumableSession(
                 var retries = 0
                 var restarted = false
                 while (true) {
-                    checkUploadActive()
+                    if (checkpoint(true)) {
+                        source.close()
+                        if (uri != null) probe = true
+                    }
                     if (uri == null) {
                         val data = metadata.toString().toByteArray()
                         val result = retry(retries) {
@@ -44,11 +54,20 @@ internal class ResumableSession(
                         save(uri)
                     }
                     val statusOnly = probe || offset == total
-                    val length = if (statusOnly) 0 else source.load(offset)
-                    val range = if (statusOnly) "bytes */$total" else "bytes $offset-${offset + length - 1}/$total"
                     val session = checkedSession(uri)
-                    val result = retry(retries) {
-                        request(session, total, source.buffer, length, range)
+                    val length: Int
+                    val result = try {
+                        length = if (statusOnly) 0 else source.load(offset, ::checkChunk)
+                        val range = if (statusOnly) "bytes */$total" else "bytes $offset-${offset + length - 1}/$total"
+                        retry(retries) {
+                            request(session, total, source.buffer, length, range)
+                        }
+                    } catch (_: PauseChunk) {
+                        // The server may already have accepted part of this PUT. Keep the
+                        // encrypted session and ask Drive for the offset after resuming.
+                        source.close()
+                        probe = true
+                        continue
                     }
                     if (result == null) {
                         // A lost response can still mean part or all of the chunk arrived.
@@ -122,7 +141,7 @@ internal class ResumableSession(
         url: String, total: Long, body: ByteArray, length: Int, range: String?
     ): Reply {
         for (attempt in 0..1) {
-            checkUploadActive()
+            if (range == null) checkpoint(true) else checkChunk()
             val bearer = token(attempt == 1)
             if (bearer.isEmpty() || bearer.any { it !in '!'..'~' }) throw Problem(R.string.account_refresh_error)
             val connection = connect(URL(url))
@@ -146,7 +165,7 @@ internal class ResumableSession(
                 connection.outputStream.use { out ->
                     var start = 0
                     while (start < length) {
-                        checkUploadActive()
+                        if (range != null) checkChunk() else checkUploadActive()
                         val count = minOf(length - start, 64 * 1024)
                         out.write(body, start, count)
                         start += count
@@ -224,14 +243,11 @@ private class Chunks(private val open: () -> InputStream, private val total: Lon
     private var source: InputStream? = null
     private var position = 0L
 
-    fun load(offset: Long): Int {
-        if (position > offset) {
-            close()
-            position = 0
-        }
+    fun load(offset: Long, checkChunk: () -> Unit): Int {
+        if (position > offset) close()
         val input = source ?: open().also { source = it }
         while (position < offset) {
-            checkUploadActive()
+            checkChunk()
             val remaining = offset - position
             val skipped = input.skip(remaining)
             position += when {
@@ -243,7 +259,7 @@ private class Chunks(private val open: () -> InputStream, private val total: Lon
         val count = minOf(buffer.size.toLong(), total - offset).toInt()
         var read = 0
         while (read < count) {
-            checkUploadActive()
+            checkChunk()
             val n = input.read(buffer, read, minOf(64 * 1024, count - read))
             if (n <= 0) throw Problem(R.string.resumable_local)
             read += n
@@ -256,5 +272,6 @@ private class Chunks(private val open: () -> InputStream, private val total: Lon
     override fun close() {
         source?.close()
         source = null
+        position = 0L
     }
 }

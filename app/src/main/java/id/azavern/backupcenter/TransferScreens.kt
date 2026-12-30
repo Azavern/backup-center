@@ -34,7 +34,8 @@ fun ChooseRemote(s: UiState, vm: AppModel) {
     Column {
         Box(Modifier.weight(1f)) {
             BrowserScreen(b, vm::choosePath, { q -> vm.change { it.copy(choosing = it.choosing.copy(query = q)) } },
-                if (s.picker == Pick.ITEM) vm::choose else null)
+                if (s.picker == Pick.ITEM) vm::choose else null,
+                refresh = vm::refreshPicker, refreshing = s.refreshing)
         }
         Button({ b.folder?.let(vm::choose) }, Modifier.fillMaxWidth(), enabled = !b.loading && b.error == null && b.folder != null &&
             (s.picker != Pick.ITEM || b.nested)) {
@@ -44,16 +45,23 @@ fun ChooseRemote(s: UiState, vm: AppModel) {
 }
 
 @Composable
-fun LocalPicker(folderOnly: Boolean, pick: (String, Boolean) -> Unit) {
-    val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { pick(it.toString(), false) }
-    }
+fun LocalFolderPicker(launchPicker: (() -> Unit) -> Unit, pick: (String, Boolean) -> Unit) {
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let { pick(it.toString(), true) }
     }
+    OutlinedButton({ launchPicker { folder.launch(null) } }) { Text(stringResource(R.string.pick_folder)) }
+}
+
+@Composable
+private fun UploadPicker(launchPicker: (() -> Unit) -> Unit, pick: (List<String>, Boolean) -> Unit) {
+    val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) pick(uris.map { it.toString() }, false)
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-        if (!folderOnly) OutlinedButton({ file.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.pick_file)) }
-        OutlinedButton({ folder.launch(null) }) { Text(stringResource(R.string.pick_folder)) }
+        OutlinedButton({ launchPicker { files.launch(arrayOf("*/*")) } }) {
+            Text(stringResource(R.string.pick_file))
+        }
+        LocalFolderPicker(launchPicker) { uri, tree -> pick(listOf(uri), tree) }
     }
 }
 
@@ -65,31 +73,34 @@ fun TargetRow(target: Remote?, label: Int = R.string.upload_target, action: () -
 
 @Composable
 fun UploadScreen(s: UiState, vm: AppModel) {
+    var editing by rememberSaveable { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md), contentPadding = PaddingValues(bottom = Space.lg)) {
         val running = s.progress?.job?.status == "running"
         s.progress?.let { p ->
-            item { ProgressCard(p, { vm.change { it.copy(askCancel = true) } }, vm::dismissProgress) }
+            item { ProgressCard(p, vm::setPaused, { vm.change { it.copy(askCancel = true) } }, vm::dismissProgress) }
         }
         if (!running) {
             item {
                 Text(stringResource(R.string.upload_local), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(Space.xs))
-                if (s.source == null) {
+                if (s.selection == null) {
                     Text(stringResource(R.string.upload_choose), style = MaterialTheme.typography.bodyMedium)
                 } else {
-                    InfoRow(s.source.name, if (s.source.folder) stringResource(R.string.folder_kind) else formatBytes(s.source.size),
-                        if (s.source.folder) R.drawable.ic_folder else R.drawable.ic_file)
+                    UploadSummary(s.selection, { editing = true }, vm::invertUpload)
                 }
-                LocalPicker(false, vm::local)
+                UploadPicker(vm::launchPicker, vm::local)
             }
             item { TargetRow(s.destination) { vm.picker(Pick.UPLOAD) } }
             item {
-                Button(vm::reviewUpload, Modifier.fillMaxWidth(), enabled = s.source != null && s.destination != null) {
+                Button(vm::reviewUpload, Modifier.fillMaxWidth(), enabled = s.selection?.ready == true && s.destination != null) {
                     Text(stringResource(R.string.preview))
                 }
             }
         }
         item { LatestJob(s, vm::jobs) }
+    }
+    if (editing && s.selection != null) {
+        UploadSelectionEditor(s.selection, vm::selectUpload) { editing = false }
     }
     if (s.askCancel) Confirm(stringResource(R.string.job_cancel_title), stringResource(R.string.job_cancel_body),
         R.string.job_cancel, vm::back, vm::cancel)
@@ -148,18 +159,18 @@ private val JobEntry.statusText get() = when (status) {
 }
 
 @Composable
-private fun JobEntry.summary(): String {
+private fun JobEntry.summary(statusOverride: Int? = null): String {
     val timeText = remember(time) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag("id-ID")).format(Date(time))
     }
-    return stringResource(statusText) + " · " + timeText + (error?.let { "\n$it" } ?: "")
+    return stringResource(statusOverride ?: statusText) + " · " + timeText + (error?.let { "\n$it" } ?: "")
 }
 
 @Composable
 fun LatestJob(s: UiState, open: () -> Unit) {
     val job = s.progress?.job ?: s.history.entries.firstOrNull()
     InfoRow(stringResource(R.string.job_history), if (job == null) stringResource(R.string.job_empty)
-        else stringResource(job.label) + " · " + job.summary(), R.drawable.ic_history, open)
+        else stringResource(job.label) + " · " + job.summary(s.progress?.statusOverride), R.drawable.ic_history, open)
 }
 
 @Composable
@@ -188,7 +199,8 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
                     }
                 }
             } else {
-                InfoRow(stringResource(running.job.label), stringResource(R.string.job_running), R.drawable.ic_upload, open)
+                InfoRow(stringResource(running.job.label), stringResource(running.statusOverride ?: R.string.job_running),
+                    R.drawable.ic_upload, open)
                 Text(stringResource(R.string.history_locked), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -205,7 +217,7 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
         }
     }
     if (running == null && clearing) {
-        Confirm(stringResource(R.string.history_clear_title, account), stringResource(R.string.history_clear_body),
+        Confirm(stringResource(R.string.history_clear_title, s.registry.display(account)), stringResource(R.string.history_clear_body),
             R.string.remove, { clearing = false }) { clearing = false; clear() }
     }
     if (running == null && choosing) {
@@ -232,7 +244,7 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
 }
 
 @Composable
-private fun ProgressCard(p: Progress, cancel: () -> Unit, dismiss: () -> Unit) {
+private fun ProgressCard(p: Progress, setPaused: (Boolean) -> Unit, cancel: () -> Unit, dismiss: () -> Unit) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) {
@@ -242,14 +254,24 @@ private fun ProgressCard(p: Progress, cancel: () -> Unit, dismiss: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             Text(stringResource(p.job.label), style = MaterialTheme.typography.titleLarge)
-            Text(if (p.waiting) stringResource(R.string.job_waiting) else p.job.summary())
+            Text(p.job.summary(p.statusOverride))
             if (p.job.status == "running") {
-                if (p.file.isNotEmpty()) Gauge(p.file, p.sent, p.size)
-                if (p.total > 0 && p.totalSent >= p.total && !p.waiting) {
+                if (p.file.isNotEmpty()) Gauge(p.file, p.sent, p.size, p.paused)
+                if (p.total > 0 && p.totalSent >= p.total && !p.waiting && !p.paused) {
                     Text(stringResource(R.string.job_finishing), style = MaterialTheme.typography.titleMedium)
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(stringResource(R.string.job_finish_hint), style = MaterialTheme.typography.bodySmall)
-                } else Gauge(stringResource(R.string.job_total), p.totalSent, p.total)
+                } else Gauge(stringResource(R.string.job_total), p.totalSent, p.total, p.paused)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    Button({ setPaused(!p.paused) }, Modifier.heightIn(min = Space.minTarget)) {
+                        Icon(painterResource(if (p.paused) R.drawable.ic_resume else R.drawable.ic_pause), null)
+                        Spacer(Modifier.width(Space.xs))
+                        Text(stringResource(p.pauseAction))
+                    }
+                    OutlinedButton(cancel, Modifier.heightIn(min = Space.minTarget)) {
+                        Text(stringResource(R.string.job_cancel))
+                    }
+                }
                 if (!enabled) {
                     Text(stringResource(R.string.post_denied), style = MaterialTheme.typography.bodySmall)
                     TextButton({
@@ -262,17 +284,17 @@ private fun ProgressCard(p: Progress, cancel: () -> Unit, dismiss: () -> Unit) {
                         }
                     }) { Text(stringResource(R.string.post_settings)) }
                 }
-                OutlinedButton(cancel) { Text(stringResource(R.string.job_cancel)) }
             } else TextButton(dismiss) { Text(stringResource(R.string.close)) }
         }
     }
 }
 
 @Composable
-private fun Gauge(label: String, sent: Long, size: Long) {
+private fun Gauge(label: String, sent: Long, size: Long, paused: Boolean) {
     Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
     if (size > 0) {
         LinearProgressIndicator(progress = { (sent.toFloat() / size).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
         Text(stringResource(R.string.job_bytes, formatBytes(sent), formatBytes(size)), style = MaterialTheme.typography.bodySmall)
-    } else LinearProgressIndicator(Modifier.fillMaxWidth())
+    } else if (paused) LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
+    else LinearProgressIndicator(Modifier.fillMaxWidth())
 }

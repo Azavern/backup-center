@@ -43,7 +43,7 @@ fun List<UploadItem>.describe(prefix: String = ""): List<PreviewLine> = buildLis
 
 class UploadPlan(
     override val account: String,
-    private val root: Local,
+    private val root: UploadSelection,
     private val folder: Remote,
     private val entries: List<UploadItem>
 ) : TransferPlan {
@@ -55,8 +55,8 @@ class UploadPlan(
         val meter = Meter(reporter, entries.bytes())
         meter.online(engine) {
             val now = engine.files.scan(root)
-            if (now != entries.single().local || drive.get(folder.id) != folder ||
-                planUpload(drive, folder.id, listOf(now)) != entries) changed()
+            if (now != entries.map { it.local } || drive.get(folder.id) != folder ||
+                planUpload(drive, folder.id, now) != entries) changed()
         }
         engine.apply(drive, folder.id, entries, meter)
     }
@@ -96,6 +96,8 @@ fun GoogleDrive.write(path: String, body: JSONObject, params: Map<String, String
 }
 
 class Meter(private val reporter: Reporter, var total: Long) {
+    fun checkpoint(wait: Boolean = true) = reporter.checkpoint(wait)
+
     var complete = 0L
     private var label = ""
     private var size = 0L
@@ -108,6 +110,13 @@ class Meter(private val reporter: Reporter, var total: Long) {
     }
 
     fun tick(bytes: Long = sent, waiting: Boolean = false) {
+        report(bytes, waiting)
+        checkpoint()
+    }
+
+    // In a resumable session only the protocol loop may park the worker. It must
+    // observe the resume event so it can probe the server before sending more.
+    fun report(bytes: Long, waiting: Boolean = false) {
         if (Thread.currentThread().isInterrupted) throw CancellationException()
         sent = bytes
         reporter.update(label, sent, size, complete + sent, total, waiting)
@@ -147,14 +156,14 @@ class Operations(
     fun connected() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 
-    fun upload(name: String, root: Local, target: Remote): UploadPlan {
+    fun upload(name: String, root: UploadSelection, target: Remote): UploadPlan {
         val drive = drive(name)
-        val entries = planUpload(drive, target.id, listOf(files.scan(root)))
+        val entries = planUpload(drive, target.id, files.scan(root))
         return UploadPlan(name, root, target, entries)
     }
 
-    fun start(plan: TransferPlan) {
-        transfers.start(plan.account, plan.kind) { reporter -> plan.execute(this, reporter) }
+    fun start(plan: TransferPlan, displayName: String) {
+        transfers.start(plan.account, plan.kind, displayName) { reporter -> plan.execute(this, reporter) }
     }
 
     fun remove(name: String) {
@@ -171,27 +180,27 @@ class Operations(
             val local = item.local
             meter.begin(local.name, local.size)
             files.verify(local)
-            meter.online(this) {
-                protect(drive.branch(parent))
-                val existing = drive.children(parent).named(local.name)
-                if (existing != item.existing) changed()
-            }
             if (local.folder) {
-                val folder = item.existing ?: drive.createFolder(parent, local.name)
+                val folder = meter.online(this) {
+                    protect(drive.branch(parent))
+                    if (drive.children(parent).named(local.name) != item.existing) changed()
+                    item.existing ?: drive.createFolder(parent, local.name)
+                }
                 apply(drive, folder.id, item.nested, meter)
                 folder
             } else {
-                val file = send(drive, local, parent, local.name, meter) { files.open(local) }
+                val file = send(drive, local, parent, local.name, meter, expected = item) { files.open(local) }
                 files.verify(local)
                 file
             }
         }
 
     fun send(drive: GoogleDrive, local: Local, parent: String, name: String, meter: Meter,
-             open: () -> java.io.InputStream): Remote {
+             expected: UploadItem? = null, open: () -> java.io.InputStream): Remote {
         meter.begin(name, local.size)
         val uploaded = meter.online(this) {
-            resumable.upload(drive, local, parent, name, open) { meter.tick(it) }
+            resumable.upload(drive, local, parent, name, open, checkpoint = meter::checkpoint,
+                progress = { meter.report(it) }, expected = expected)
         }
         meter.tick(local.size)
         meter.complete += local.size

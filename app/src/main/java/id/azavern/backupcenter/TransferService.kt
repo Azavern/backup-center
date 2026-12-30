@@ -31,8 +31,13 @@ class TransferService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val id = intent?.action.orEmpty()
         val progress = transfers.pending(id)
-        if (progress == null || intent?.getBooleanExtra(CANCEL, false) == true) {
-            if (progress != null) transfers.cancel()
+        val control = intent?.getStringExtra(CONTROL)
+        if (progress == null || control != null) {
+            if (progress != null) when (control) {
+                CANCEL -> transfers.cancel()
+                PAUSE -> transfers.setPaused(true)
+                RESUME -> transfers.setPaused(false)
+            }
             if (current == null) stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -53,6 +58,7 @@ class TransferService : Service() {
         observer = scope.launch {
             var lastUpdate = 0L
             var waiting = false
+            var pause = PauseState.ACTIVE
             transfers.state.collect { next ->
                 if (next == null || next.job.status != "running" || transfers.pending(id) == null) {
                     current = null
@@ -61,9 +67,10 @@ class TransferService : Service() {
                     cancel()
                 } else {
                     val now = SystemClock.elapsedRealtime()
-                    if (now - lastUpdate >= UPDATE_INTERVAL || waiting != next.waiting) {
+                    if (now - lastUpdate >= UPDATE_INTERVAL || waiting != next.waiting || pause != next.pause) {
                         lastUpdate = now
                         waiting = next.waiting
+                        pause = next.pause
                         updateNotification(id, next)
                     }
                 }
@@ -85,11 +92,14 @@ class TransferService : Service() {
     private fun notification(id: String, progress: Progress): Notification {
         val open = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val cancel = Intent(this, TransferService::class.java).setAction(id).putExtra(CANCEL, true)
-        val action = Notification.Action.Builder(
-            null, getString(R.string.cancel),
-            PendingIntent.getService(this, 0, cancel, PendingIntent.FLAG_IMMUTABLE)
-        ).build()
+        fun action(control: String, label: Int): Notification.Action {
+            // Extras are not part of PendingIntent identity. Give each action its own code
+            // and keep the session ID in the intent action to ignore stale notifications.
+            val intent = Intent(this, TransferService::class.java).setAction(id).putExtra(CONTROL, control)
+            return Notification.Action.Builder(
+                null, getString(label), PendingIntent.getService(this, label, intent, PendingIntent.FLAG_IMMUTABLE)
+            ).build()
+        }
         val title = when (progress.job.kind) {
             "sync" -> R.string.transfer_sync
             "quarterly" -> R.string.transfer_quarterly
@@ -99,6 +109,7 @@ class TransferService : Service() {
             (progress.totalSent.toDouble() / progress.total * 100).toInt().coerceIn(0, 100)
         } else 0
         val text = when {
+            progress.paused -> getString(checkNotNull(progress.statusOverride))
             progress.waiting -> getString(R.string.transfer_waiting)
             progress.file.isBlank() -> getString(R.string.transfer_preparing)
             progress.total <= 0 -> progress.file
@@ -107,16 +118,17 @@ class TransferService : Service() {
         }
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_upload)
-            .setContentTitle(getString(title, progress.account))
+            .setContentTitle(getString(title, progress.displayName))
             .setContentText(text)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
-            .setProgress(100, percent, progress.total <= 0 || progress.totalSent >= progress.total)
+            .setProgress(100, percent, !progress.paused && (progress.total <= 0 || progress.totalSent >= progress.total))
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(action)
+            .addAction(action(if (progress.paused) RESUME else PAUSE, progress.pauseAction))
+            .addAction(action(CANCEL, R.string.cancel))
             .build()
     }
 
@@ -134,6 +146,9 @@ class TransferService : Service() {
     private companion object {
         const val NOTIFICATION_ID = 1
         const val CHANNEL = "transfers"
+        const val CONTROL = "control"
+        const val PAUSE = "pause"
+        const val RESUME = "resume"
         const val CANCEL = "cancel"
         const val UPDATE_INTERVAL = 500L
     }
