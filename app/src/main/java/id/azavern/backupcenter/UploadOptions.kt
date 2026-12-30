@@ -17,12 +17,11 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-internal fun ParallelChoice(checked: Boolean, toggle: (Boolean) -> Unit) {
-    val details = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+internal fun ParallelChoice(checked: Boolean, showInfo: () -> Unit, toggle: (Boolean) -> Unit) {
     Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         Row(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.sm),
             verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ details.value = true }) {
+            IconButton(showInfo) {
                 Icon(painterResource(R.drawable.ic_profile_info), stringResource(R.string.parallel_about))
             }
             Row(Modifier.weight(1f).toggleable(checked, role = Role.Switch, onValueChange = toggle),
@@ -36,12 +35,13 @@ internal fun ParallelChoice(checked: Boolean, toggle: (Boolean) -> Unit) {
             }
         }
     }
-    if (details.value) {
-        val close = { details.value = false }
-        AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.parallel_about)) },
-            text = { Text(stringResource(R.string.parallel_detail), Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = { TextButton(close) { Text(stringResource(R.string.google_understood)) } })
-    }
+}
+
+@Composable
+internal fun ParallelDetails(close: () -> Unit) {
+    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.parallel_about)) },
+        text = { Text(stringResource(R.string.parallel_detail), Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(close) { Text(stringResource(R.string.google_understood)) } })
 }
 
 @Composable

@@ -146,6 +146,19 @@ class DriveTest {
         problem(R.string.drive_bad_path) { FixtureDrive(listOf(leaf, parent.copy(mime = SHORTCUT))).branch("a") }
     }
 
+    @Test fun retryDateUsesGoogleClockEvenWhenPhoneTimeDiffers() {
+        val url = URL("https://example.test")
+        val reply = FakeConnection(url, 429, "not JSON", mapOf(
+            "Date" to "Wed, 30 Dec 2026 02:00:00 GMT",
+            "Retry-After" to "Wed, 30 Dec 2026 02:01:23 GMT"
+        ))
+        val failure = reply.driveFailure(429)
+        assertEquals(83_000L, failure.retryAfterMillis)
+        assertTrue(failure.advice!!.fromServer)
+        val invalid = FakeConnection(url, 503, "{}", mapOf("Retry-After" to "later"))
+        assertFalse(invalid.driveFailure(503).advice!!.fromServer)
+    }
+
     private fun problem(message: Int, block: () -> Unit) {
         assertEquals(message, assertThrows(Problem::class.java) { block() }.messageId)
     }
@@ -155,7 +168,9 @@ class DriveTest {
         override fun children(parent: String) = items.filter { parent in it.parents }
     }
 
-    private class FakeConnection(url: URL, val status: Int, val body: String) : HttpsURLConnection(url) {
+    private class FakeConnection(url: URL, val status: Int, val body: String,
+                                 val headers: Map<String, String> = emptyMap()) : HttpsURLConnection(url) {
+        override fun getHeaderField(name: String?) = headers.entries.firstOrNull { it.key.equals(name, true) }?.value
         var closed = false
         override fun disconnect() { closed = true }
         override fun usingProxy() = false

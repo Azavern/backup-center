@@ -28,7 +28,12 @@ fun SharedFolderFields(form: ToolForm, vm: AppModel) {
             }
         }
     }
+}
+
+@Composable
+internal fun SharedFolderDialog(form: ToolForm, vm: AppModel) {
     val input = form.sharedInput ?: return
+    fun update(input: SharedFolderInput?) = vm.change { it.copy(tool = form.copy(sharedInput = input)) }
     val dismiss = { update(null) }
     AlertDialog(
         onDismissRequest = dismiss,

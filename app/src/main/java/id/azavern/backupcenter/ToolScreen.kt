@@ -43,6 +43,7 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
     val rename = form.type == Tool.RENAME
     val pickFile = rename && form.renameMode == RenameMode.ONE
     fun update(value: ToolForm) = vm.change { it.copy(tool = value) }
+    if (form.type == Tool.CLONE) SharedFolderDialog(form, vm)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.lg)) {
         item { Text(stringResource(form.type.subtitle), style = MaterialTheme.typography.bodyMedium) }
         if (rename) item {

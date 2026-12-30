@@ -74,6 +74,7 @@ fun TargetRow(target: Remote?, label: Int = R.string.upload_target, action: () -
 @Composable
 fun UploadScreen(s: UiState, vm: AppModel) {
     var editing by rememberSaveable { mutableStateOf(false) }
+    var parallelDetails by rememberSaveable { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md), contentPadding = PaddingValues(bottom = Space.lg)) {
         val running = s.progress?.job?.status == "running"
         s.progress?.let { p ->
@@ -97,7 +98,7 @@ fun UploadScreen(s: UiState, vm: AppModel) {
                 UploadPicker(vm::launchPicker, vm::local)
             }
             item { TargetRow(s.destination) { vm.picker(Pick.UPLOAD) } }
-            item { ParallelChoice(s.parallel) { enabled -> vm.change { it.copy(parallel = enabled) } } }
+            item { ParallelChoice(s.parallel, { parallelDetails = true }) { enabled -> vm.change { it.copy(parallel = enabled) } } }
             item {
                 Button(vm::reviewUpload, Modifier.fillMaxWidth(), enabled = s.selection?.ready == true && s.destination != null) {
                     Text(stringResource(R.string.preview))
@@ -106,6 +107,7 @@ fun UploadScreen(s: UiState, vm: AppModel) {
         }
         item { LatestJob(s, vm::jobs) }
     }
+    if (parallelDetails) ParallelDetails { parallelDetails = false }
     if (editing && s.selection != null) {
         UploadSelectionEditor(s.selection, vm::selectUpload) { editing = false }
     }
