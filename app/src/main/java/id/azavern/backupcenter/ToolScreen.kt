@@ -89,7 +89,7 @@ fun ResultScreen(result: Outcome, back: () -> Unit) {
         item { Text(result.plan.title, style = MaterialTheme.typography.titleMedium) }
         item { Text(stringResource(R.string.tool_outcome, result.count), style = MaterialTheme.typography.headlineSmall) }
         result.error?.let { error ->
-            item { Text(stringResource(R.string.tool_stopped, stringResource(error)), color = MaterialTheme.colorScheme.error) }
+            item { Text(stringResource(R.string.tool_stopped, serviceMessage(error, result.advice)), color = MaterialTheme.colorScheme.error) }
         }
         item { Button(back, Modifier.fillMaxWidth()) { Text(stringResource(R.string.tool_done)) } }
         if (skips.isNotEmpty()) {

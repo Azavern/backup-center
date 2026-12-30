@@ -148,7 +148,7 @@ private fun Shell(model: AppModel) {
                                 model::openImport, model::select, model::primary, model::reconnect,
                                 { name -> model.change { it.copy(removing = name) } }, screen.disconnected, model::editProfile)
                             screen.tab == Tab.HOME -> Home(screen.registry, screen.quota, screen.quotaLoading,
-                                screen.quotaError, model::refresh, screen.refreshing, model::go, model::openImport) { LatestJob(screen, model::jobs) }
+                                screen.quotaError, screen.quotaAdvice, model::refresh, screen.refreshing, model::go, model::openImport) { LatestJob(screen, model::jobs) }
                             screen.tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup, model::openSettings,
                                 screen.registry.active != null, model::openImport)
                             screen.registry.active == null -> Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -165,9 +165,9 @@ private fun Shell(model: AppModel) {
         }
     }
     if (screen.initialized && screen.error != null) {
-        val dismiss = { model.change { it.copy(error = null) } }
+        val dismiss = { model.change { it.copy(error = null, advice = null) } }
         AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.action_error)) },
-            text = { Text(stringResource(screen.error)) },
+            text = { Text(serviceMessage(screen.error, screen.advice)) },
             confirmButton = { TextButton(dismiss) { Text(stringResource(R.string.close)) } })
     }
     screen.removing?.let { name ->

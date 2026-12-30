@@ -1,8 +1,10 @@
 <resources>
-    <string name="parallel_title">Paralel untuk berkas kecil</string>
-    <string name="parallel_hint">Jika ada beberapa berkas di bawah 1 MB, kirim hingga 4 sekaligus. Berkas kecil yang terputus diulang dari awal. Berkas besar tetap bisa dilanjutkan per bagian.</string>
-    <string name="parallel_review">Mode paralel untuk berkas di bawah 1 MB. Jeda menunggu kiriman kecil yang sedang berlangsung. Setelah selesai, aplikasi memeriksa kembali isi tujuan.</string>
-    <string name="normal_review">Mode normal mengirim satu per satu dan dapat melanjutkan dari bagian terakhir yang diterima Drive.</string>
+    <string name="parallel_title">Unggah paralel</string>
+    <string name="parallel_hint">Hingga 8 berkas di bawah 1 MB sekaligus.</string>
+    <string name="parallel_about">Cara kerja unggahan paralel</string>
+    <string name="parallel_detail">Saat aktif, beberapa berkas di bawah 1 MB bisa dikirim bersamaan. Aplikasi mulai dengan dua kiriman, lalu naik bertahap sampai delapan sekaligus. Maksimal delapan pengiriman dimulai per detik. Kecepatan selesai tergantung jaringan dan Drive.\n\nSaat dijeda, kiriman kecil yang sedang berjalan diselesaikan dulu. Berkas kecil yang terputus diulang dari awal. Berkas besar dan unggahan normal bisa dilanjutkan dari bagian terakhir.\n\nJika Google menolak permintaan, antrean berhenti. Periksa pesan di riwayat dan lanjutkan dari catatan pemulihan. Catatan dihapus setelah verifikasi berhasil.</string>
+    <string name="parallel_review">Paralel untuk berkas di bawah 1 MB.</string>
+    <string name="normal_review">Satu per satu, bisa dilanjutkan.</string>
     <string name="pending_heading">Catatan pemulihan unggahan</string>
     <string name="pending_settings">Buka Unggah untuk melanjutkan atau menghapus catatan. Membersihkan cache tidak menghapus catatan ini.</string>
     <string name="pending_cancel">Berkas yang sudah dikirim tetap ada di Drive. Catatan pemulihan disimpan sampai semua hasil terverifikasi atau Anda sendiri yang menghapusnya.</string>

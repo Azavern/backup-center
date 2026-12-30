@@ -62,15 +62,9 @@ internal class GoogleAccountApi : AccountApi {
             }
             val status = connection.responseCode
             if (status !in 200..299) {
-                connection.errorStream?.close()
                 if (status == 401) return null
-                throw Problem(
-                    when {
-                        status == 429 || status >= 500 -> R.string.account_network_error
-                        body != null -> R.string.account_refresh_error
-                        else -> R.string.account_identity_error
-                    }
-                )
+                if (body != null && status == 400) throw Problem(R.string.account_refresh_error)
+                throw connection.driveFailure(status)
             }
             profileClock.observe(connection.date)
             return JSONObject(connection.inputStream.use { it.readAccountText() })
@@ -105,6 +99,8 @@ internal fun InputStream.readAccountText(): String {
 
 internal inline fun <T> accountAttempt(messageId: Int, action: () -> T): T = try {
     action()
+} catch (error: DriveFailure) {
+    throw error
 } catch (error: Problem) {
     throw error
 } catch (error: java.util.concurrent.CancellationException) {

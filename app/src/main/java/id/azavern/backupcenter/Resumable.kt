@@ -97,6 +97,7 @@ class Resumable internal constructor(
                     .put("parents", JSONArray().put(destination))
                     .put("mimeType", "application/octet-stream")
                 val session = ResumableSession(
+                    gate = accounts.gateFor(drive.account),
                     token = { force -> accounts.access(drive.account, force) },
                     connect = connect, pause = pause, checkpoint = { wait ->
                         val resumed = checkpoint(wait)

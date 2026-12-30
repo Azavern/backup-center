@@ -152,7 +152,7 @@ class Transfers(context: Context, vault: AccountVault) {
                     else -> if (session.worker?.isCancelled == true) null else error.userMessage()
                 }
                 if (reason == null) initial.job.copy(status = "cancelled")
-                else initial.job.copy(status = "failed", error = app.getString(reason))
+                else initial.job.copy(status = "failed", error = app.serviceText(reason, error.adviceOrNull))
             }
             session.finishing = true
             var final = (mutable.value ?: initial).copy(job = result, waiting = false, pause = PauseState.ACTIVE)

@@ -40,6 +40,9 @@ class Accounts internal constructor(
     )
 
     private class Session(val token: String, val checkAfter: Long)
+    private val gates = ConcurrentHashMap<String, ServiceGate>()
+    internal fun gateFor(name: String) = gates.computeIfAbsent(name) { ServiceGate(vault, it) }
+
     private val sessions = ConcurrentHashMap<String, Session>()
     private val missingAccess = MutableStateFlow(emptySet<String>())
     val disconnected = missingAccess.asStateFlow()
@@ -79,6 +82,7 @@ class Accounts internal constructor(
         }
 
         // Use a newly issued token so even a still-valid imported token cannot mask a mismatched client.
+        gateFor(name).check()
         renew(item)
         edit { root, accounts ->
             if (accounts.has(name)) throw Problem(R.string.account_duplicate)
@@ -89,7 +93,14 @@ class Accounts internal constructor(
     }
 
     fun connectGoogle(token: String, primary: Boolean, reconnect: String? = null) {
-        val about = api.about(token) ?: throw Problem(R.string.google_reconnect)
+        val login = gateFor(reconnect ?: "@login")
+        login.check()
+        val about = try {
+            api.about(token) ?: throw Problem(R.string.google_reconnect)
+        } catch (error: DriveFailure) {
+            login.report(error)
+            throw error
+        }
         val item = JSONObject().put("google", true)
         val email = verify(item, about)
         item.put("email", email)
@@ -99,6 +110,7 @@ class Accounts internal constructor(
         // An imported profile for the same address keeps its own name, credentials and settings.
         val name = existing?.name ?: googleName(email, profiles.map { it.name }.toSet())
         withAccount(name) {
+            gateFor(name).check()
             val current = load().getJSONObject("profiles").optJSONObject(name)
             if (current == null && reconnect != null) throw Problem(R.string.account_missing)
             if (current != null && (!current.optBoolean("google") ||
@@ -150,6 +162,8 @@ class Accounts internal constructor(
             root.put("primary", next)
             if (current == name) root.put("active", next)
         }
+        gateFor(name).clear()
+        gates.remove(name)
         sessions.remove(name)
         missingAccess.update { it - name }
         Unit
@@ -230,6 +244,7 @@ class Accounts internal constructor(
     }
 
     fun access(name: String, force: Boolean = false): String = withAccount(name) {
+        gateFor(name).check()
         val item = account(name)
         if (item.optBoolean("google")) {
             val session = sessions[name]
@@ -259,6 +274,7 @@ class Accounts internal constructor(
     private fun expired(item: JSONObject) = item.getLong("expiry_date") <= now() + 60_000
 
     private fun verifiedAbout(name: String): JSONObject {
+        gateFor(name).check()
         val item = account(name)
         if (item.optBoolean("google")) {
             val previous = sessions[name]
@@ -338,6 +354,9 @@ class Accounts internal constructor(
             synchronized(accountLocks.computeIfAbsent(name) { Any() }) {
                 try {
                     operation()
+                } catch (failure: DriveFailure) {
+                    gateFor(name).report(failure)
+                    throw failure
                 } catch (failure: Problem) {
                     if (failure.messageId == R.string.google_reconnect ||
                         failure.messageId == R.string.google_permission) markDisconnected(name)

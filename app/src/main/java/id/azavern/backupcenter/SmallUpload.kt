@@ -106,6 +106,7 @@ internal class SmallUpload(
             val bearer = drive.transport.bearer(attempt == 1)
             if (bearer.isEmpty() || bearer.any { it !in '!'..'~' }) throw Problem(R.string.account_refresh_error)
             beforePost()
+            drive.transport.checkService()
             checkUploadActive()
             try {
                 val connection = connect(URL(ENDPOINT))
@@ -131,12 +132,7 @@ internal class SmallUpload(
                     if (status == 401 && attempt == 0) continue
                     if (status == 409) return null
                     if (status !in 200..299) {
-                        val retry = when (status) {
-                            403 -> connection.isDriveRateLimit()
-                            408, 429, 500, 502, 503, 504 -> true
-                            else -> false
-                        }
-                        throw DriveFailure(status, retry, if (retry) connection.rateLimitDelayMillis() else 0L)
+                        drive.transport.reject(connection.driveFailure(status))
                     }
                     return driveData {
                         val item = connection.inputStream.use { JSONObject(it.readAccountText()) }

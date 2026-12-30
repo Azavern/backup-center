@@ -20,7 +20,8 @@ data class Browser(
     val query: String = "",
     val items: List<Remote> = emptyList(),
     val loading: Boolean = false,
-    val error: Int? = null
+    val error: Int? = null,
+    val advice: RetryAdvice? = null
 ) {
     val folder get() = path.lastOrNull()
     val nested get() = path.size > 1
@@ -60,7 +61,7 @@ fun BrowserScreen(
         when {
             browser.loading -> LoadingState()
             browser.error != null -> Column(Modifier.verticalScroll(rememberScrollState())) {
-                EmptyState(stringResource(R.string.action_error), stringResource(browser.error),
+                EmptyState(stringResource(R.string.action_error), serviceMessage(browser.error, browser.advice),
                     R.drawable.ic_warning, if (refreshing) null else stringResource(R.string.retry), refresh)
             }
             else -> {

@@ -45,9 +45,9 @@ class SmallUploadQueueTest {
         }
     }
 
-    @Test fun successfulTransfersCanRaiseTheWorkerLimitToFour() {
+    @Test fun successfulTransfersCanRaiseTheWorkerLimitToEight() {
         repeat(16) { queue.run(items.take(1), active) { _, post -> post() } }
-        val started = CountDownLatch(4)
+        val started = CountDownLatch(8)
         val release = CountDownLatch(1)
         val count = AtomicInteger()
         val job = FutureTask {
@@ -61,7 +61,7 @@ class SmallUploadQueueTest {
         val owner = Thread(job).apply { start() }
         try {
             assertTrue(started.await(5, TimeUnit.SECONDS))
-            assertEquals(4, count.get())
+            assertEquals(8, count.get())
             release.countDown()
             job.get(5, TimeUnit.SECONDS)
             assertEquals(items.size, count.get())
@@ -71,62 +71,52 @@ class SmallUploadQueueTest {
         }
     }
 
-    @Test fun throttlingAppliesRetryAfterThenRampsUpAgainFromOnePerSecond() {
-        repeat(16) { queue.run(items.take(1), active) { _, post -> post() } }
-        val times = mutableListOf<Long>()
-        for (item in items.take(10)) {
-            queue.run(listOf(item), active) { _, post ->
-                post()
-                times.add(clock.get())
-                if (times.size == 1) throw DriveFailure(429, true, 3_100L)
+    @Test fun aServiceErrorStopsTheQueueWithoutRetryingEvenAfterTheAdvertisedTime() {
+        for (status in listOf(403, 429, 500, 503)) {
+            val calls = AtomicInteger()
+            val first = DriveFailure(status, true, 3100L)
+            val failure = assertThrows(DriveFailure::class.java) {
+                queue.run(items.take(1), active) { _, post ->
+                    post()
+                    calls.incrementAndGet()
+                    throw first
+                }
             }
+            assertSame(first, failure)
+            assertEquals(1, calls.get())
         }
-        val gaps = times.zipWithNext { a, b -> b - a }
-        assertEquals(listOf(3_100L) + List(7) { 1_000L } + List(2) { 500L }, gaps)
     }
 
-    @Test fun throttlingOnePostAlsoHoldsTheOtherWorkersPost() {
+    @Test fun throttlingOnePostPreventsTheOtherWorkerFromPosting() {
         val secondStarted = CountDownLatch(1)
-        val throttled = CountDownLatch(1)
-        val shared = SmallUploadQueue(
-            now = clock::get, sleep = { clock.addAndGet(it) },
-            jitter = { throttled.countDown(); 17L }
-        )
-        val failedAt = AtomicLong(-1L)
-        val completed = AtomicInteger()
-        shared.run(items.take(2), active) { item, post ->
-            if (item == items.first() && failedAt.get() < 0L) {
+        val posted = AtomicInteger()
+        val failure = assertThrows(DriveFailure::class.java) {
+            queue.run(items, active) { item, post ->
+                if (item == items.first()) {
+                    post()
+                    posted.incrementAndGet()
+                    check(secondStarted.await(5, TimeUnit.SECONDS))
+                    throw DriveFailure(429, true, 4000L)
+                }
+                secondStarted.countDown()
+                Thread.sleep(5000L)
                 post()
-                check(secondStarted.await(5, TimeUnit.SECONDS))
-                failedAt.set(clock.get())
-                throw DriveFailure(429, true, 4_000L)
+                posted.incrementAndGet()
             }
-            secondStarted.countDown()
-            check(throttled.await(5, TimeUnit.SECONDS))
-            post()
-            assertTrue(clock.get() - failedAt.get() >= 4_000L)
-            completed.incrementAndGet()
         }
-        assertEquals(2, completed.get())
+        assertEquals(429, failure.status)
+        assertEquals(1, posted.get())
     }
 
-    @Test fun retryBudgetIncludesNetworkAndRateErrorsAndSurfacesLastFailure() {
+    @Test fun connectionLossStillUsesTheBoundedNetworkBudget() {
         val times = mutableListOf<Long>()
-        val last = DriveFailure(503, true)
-        val failure = assertThrows(DriveFailure::class.java) {
+        assertThrows(IOException::class.java) {
             queue.run(items.take(1), active) { _, post ->
                 post()
                 times.add(clock.get())
-                when (times.size) {
-                    1 -> throw DriveFailure(403, true)
-                    2 -> throw IOException()
-                    3 -> throw Problem(R.string.drive_network_error)
-                    4 -> throw DriveFailure(500, true)
-                    else -> throw last
-                }
+                throw IOException()
             }
         }
-        assertSame(last, failure)
         assertEquals(listOf(1017L, 2017L, 4017L, 8017L), times.zipWithNext { a, b -> b - a })
     }
 
@@ -153,7 +143,7 @@ class SmallUploadQueueTest {
         val count = AtomicInteger()
         val pause = TransferPause { if (it == PauseState.PAUSED) parked.countDown() }
         val job = FutureTask {
-            queue.run(items.take(4), pause::checkpoint) { _, post ->
+            queue.run(items.take(8), pause::checkpoint) { _, post ->
                 post()
                 started.countDown()
                 check(release.await(5, TimeUnit.SECONDS))
@@ -171,7 +161,7 @@ class SmallUploadQueueTest {
             assertFalse(job.isDone)
             pause.setPaused(false)
             job.get(5, TimeUnit.SECONDS)
-            assertEquals(4, count.get())
+            assertEquals(8, count.get())
         } finally {
             release.countDown()
             pause.setPaused(false)

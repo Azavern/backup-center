@@ -1,0 +1,14 @@
+<resources>
+    <string name="drive_sign_in">Google tidak mengenali sesi ini. Hubungkan kembali akun Anda.</string>
+    <string name="drive_storage_full">Penyimpanan Drive penuh. Kosongkan ruang atau pilih akun lain sebelum melanjutkan.</string>
+    <string name="drive_daily_limit">Batas harian sudah tercapai. Google belum memberi waktu pasti untuk pemulihan kuota.</string>
+    <string name="drive_download_limit">Google membatasi akses ke berkas yang terlalu sering diunduh. Waktu pemulihan belum diketahui.</string>
+    <string name="drive_item_limit">Jumlah item di Drive atau folder ini sudah mencapai batas. Pilih tujuan lain atau kurangi isinya.</string>
+    <string name="drive_policy">Kebijakan organisasi membatasi akses. Hubungi administrator akun Anda.</string>
+    <string name="drive_busy">Drive sedang mengalami gangguan. Proses dihentikan.</string>
+    <string name="drive_conflict">Data di Drive berubah. Muat ulang folder lalu periksa kembali pratinjau.</string>
+    <string name="drive_too_big">Berkas terlalu besar untuk diterima Drive. Pilih berkas yang lebih kecil.</string>
+    <string name="drive_rejected">Drive tidak dapat menerima pilihan ini. Periksa berkas dan tujuan Anda.</string>
+    <string name="drive_retry_after">Google meminta Anda menunggu setidaknya hingga %1$s. Layanan belum tentu pulih pada waktu itu.</string>
+    <string name="drive_retry_guess">Perkiraan aplikasi untuk mencoba lagi sekitar %1$s. Google belum memberi waktu pasti.</string>
+</resources>

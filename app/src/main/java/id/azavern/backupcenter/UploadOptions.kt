@@ -1,6 +1,8 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -16,16 +18,29 @@ import java.util.Locale
 
 @Composable
 internal fun ParallelChoice(checked: Boolean, toggle: (Boolean) -> Unit) {
+    val details = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Row(Modifier.toggleable(checked, role = Role.Switch, onValueChange = toggle).padding(Space.md),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                Text(stringResource(R.string.parallel_title), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(if (checked) R.string.parallel_hint else R.string.normal_review),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.sm),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButton({ details.value = true }) {
+                Icon(painterResource(R.drawable.ic_profile_info), stringResource(R.string.parallel_about))
             }
-            Switch(checked, onCheckedChange = null)
+            Row(Modifier.weight(1f).toggleable(checked, role = Role.Switch, onValueChange = toggle),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.parallel_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(if (checked) R.string.parallel_hint else R.string.normal_review),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked, onCheckedChange = null)
+            }
         }
+    }
+    if (details.value) {
+        val close = { details.value = false }
+        AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.parallel_about)) },
+            text = { Text(stringResource(R.string.parallel_detail), Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(close) { Text(stringResource(R.string.google_understood)) } })
     }
 }
 

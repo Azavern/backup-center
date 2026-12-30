@@ -33,6 +33,7 @@ data class UiState(
     val tab: Tab = Tab.HOME,
     val quota: Quota? = null,
     val quotaError: Int? = null,
+    val quotaAdvice: RetryAdvice? = null,
     val quotaLoading: Boolean = false,
     val browser: Browser = Browser(),
     val picker: Pick? = null,
@@ -58,19 +59,14 @@ data class UiState(
     val askCancel: Boolean = false,
     val busy: Boolean = false,
     val error: Int? = null,
+    val advice: RetryAdvice? = null,
     val draft: ImportDraft? = null,
     val removing: String? = null
 )
 
 fun Exception.userMessage() = when (this) {
     is Problem -> messageId
-    is DriveFailure -> when (status) {
-        401 -> R.string.account_refresh_error
-        403 -> if (retryable) R.string.drive_limited else R.string.drive_no_access
-        404 -> R.string.drive_missing
-        429 -> R.string.drive_limited
-        else -> R.string.drive_failed
-    }
+    is DriveFailure -> messageId
     is SecurityException -> R.string.storage_denied
     is CancellationException -> throw this
     else -> R.string.unavailable
@@ -95,9 +91,9 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 for (name in names - current.disconnected) {
                     invalidate(name)
                     if (current.registry.active == name) change {
-                        it.copy(quotaError = R.string.google_reconnect,
-                            browser = it.browser.copy(error = R.string.google_reconnect),
-                            choosing = it.choosing.copy(error = R.string.google_reconnect))
+                        it.copy(quotaError = R.string.google_reconnect, quotaAdvice = null,
+                            browser = it.browser.copy(error = R.string.google_reconnect, advice = null),
+                            choosing = it.choosing.copy(error = R.string.google_reconnect, advice = null))
                     }
                 }
                 change {
@@ -118,7 +114,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
                         histories()
                         refreshPending()
                         change { it.copy(askCancel = false) }
-                        restorePage()
+                        if (latest?.job?.status == "success") restorePage()
                     }
                 }
             }
@@ -135,7 +131,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 val rows = withContext(Dispatchers.IO) { ops.transfers.history(account) }
                 if (request == historyRequest && current.registry.active == account) change { it.copy(history = rows) }
             } catch (e: Exception) {
-                if (request == historyRequest && current.registry.active == account) change { it.copy(error = e.userMessage()) }
+                if (request == historyRequest && current.registry.active == account) change { it.copy(error = e.userMessage(), advice = e.adviceOrNull) }
             }
         }
     }
@@ -219,7 +215,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 }
             } catch (e: Exception) {
                 if (request == pendingRequest && current.registry.active == account) {
-                    change { it.copy(error = e.userMessage()) }
+                    change { it.copy(error = e.userMessage(), advice = e.adviceOrNull) }
                 }
             }
         }
@@ -312,7 +308,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 change { it.copy(preview = null, backup = null, tab = Tab.UPLOAD, progress = ops.transfers.state.value) }
             }
         } catch (e: Exception) {
-            change { it.copy(error = e.userMessage()) }
+            change { it.copy(error = e.userMessage(), advice = e.adviceOrNull) }
         }
     }
 
@@ -351,12 +347,12 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 accounts.refreshProfile(name)
                 null
             } catch (e: Exception) {
-                e.userMessage()
+                e.userMessage() to e.adviceOrNull
             }
             accounts.registry() to issue
         }) { (registry, issue) ->
             change { s ->
-                if (issue != null) s.copy(registry = registry, error = issue)
+                if (issue != null) s.copy(registry = registry, error = issue.first, advice = issue.second)
                 else s.copy(registry = registry, editingProfile = null, profilePhoto = null)
             }
         }
@@ -376,7 +372,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
     fun go(tab: Tab) {
         if (current.busy) return
         val root = tab == Tab.DRIVE && current.tab == Tab.DRIVE
-        change { it.copy(tab = tab, settings = false, error = null) }
+        change { it.copy(tab = tab, settings = false, error = null, advice = null) }
         when {
             root -> if (current.browser.nested || current.browser.query.isNotEmpty()) browse(emptyList())
             tab == Tab.DRIVE -> openFolder(current.browser.path, picking = false, keepQuery = true)
@@ -471,7 +467,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
                         registry = updated?.takeIf { result -> result.active == name } ?: it.registry) }
                 }
             } catch (e: Exception) {
-                if (request == quotaRequest) change { it.copy(quotaLoading = false, quotaError = e.userMessage()) }
+                if (request == quotaRequest) change { it.copy(quotaLoading = false, quotaError = e.userMessage(), quotaAdvice = e.adviceOrNull) }
             }
         }
     }
@@ -497,7 +493,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
             val result = try {
                 cache.open(name, target, force) { ops.drive(name) }
             } catch (e: Exception) {
-                target.copy(loading = false, error = e.userMessage())
+                target.copy(loading = false, error = e.userMessage(), advice = e.adviceOrNull)
             }
             if (current.registry.active == name && request == (if (picking) chooseRequest else browseRequest)) {
                 display(result)
@@ -511,14 +507,14 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun <T> work(task: () -> T, done: (T) -> Unit) {
         if (current.busy) return
-        change { it.copy(busy = true, error = null) }
+        change { it.copy(busy = true, error = null, advice = null) }
         viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { task() }
                 change { it.copy(busy = false) }
                 done(result)
             } catch (e: Exception) {
-                change { it.copy(busy = false, error = e.userMessage()) }
+                change { it.copy(busy = false, error = e.userMessage(), advice = e.adviceOrNull) }
             }
         }
     }

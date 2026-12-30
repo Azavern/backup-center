@@ -76,7 +76,7 @@ data class ToolForm(
     }
 }
 
-data class Outcome(val plan: Plan, val count: Int, val error: Int? = null)
+data class Outcome(val plan: Plan, val count: Int, val error: Int? = null, val advice: RetryAdvice? = null)
 
 fun Operations.perform(plan: DrivePlan): Outcome {
     val drive = Changes(drive(plan.account))
@@ -90,6 +90,6 @@ fun Operations.perform(plan: DrivePlan): Outcome {
     return try {
         Outcome(plan, plan.apply(recorded))
     } catch (e: Exception) {
-        Outcome(plan, done, e.userMessage())
+        Outcome(plan, done, e.userMessage(), e.adviceOrNull)
     }
 }

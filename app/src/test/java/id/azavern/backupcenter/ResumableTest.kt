@@ -227,10 +227,22 @@ class ResumableTest {
         }
     }
 
+    @Test fun rateLimitStopsAfterTheFirstPutAndKeepsItsCheckpoint() {
+        begin()
+        enqueue(200, url = location)
+        enqueue(429)
+        val failure = assertThrows(DriveFailure::class.java) { upload() }
+        assertEquals(429, failure.status)
+        assertTrue(pauses.isEmpty())
+        assertEquals(1, calls.count { it.requestMethod == "PUT" })
+        assertNotNull(vault.read("uploads.v1.Test"))
+        assertThrows(DriveFailure::class.java) { accounts.quota("Test") }
+    }
+
     @Test fun partialServerWriteIsProbedBeforeContinuingWithRemainingBytes() {
         begin()
         enqueue(200, url = location)
-        enqueue(503)
+        enqueue(0)
         enqueue(308, range = "bytes=0-2")
         enqueue(201, file)
         verifyRemote(remote(algorithm = "MD5"))

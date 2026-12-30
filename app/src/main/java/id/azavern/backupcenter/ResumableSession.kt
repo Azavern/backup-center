@@ -13,7 +13,8 @@ internal class ResumableSession(
     private val token: (force: Boolean) -> String,
     private val connect: (URL) -> HttpsURLConnection,
     private val pause: (Long) -> Unit,
-    private val checkpoint: (wait: Boolean) -> Boolean
+    private val checkpoint: (wait: Boolean) -> Boolean,
+    private val gate: ServiceGate? = null
 ) {
     private class PauseChunk : Exception()
 
@@ -113,8 +114,6 @@ internal class ResumableSession(
     private inline fun retry(attempt: Int, request: () -> Reply): Reply? {
         try {
             return request()
-        } catch (failure: DriveFailure) {
-            if (!failure.retryable || attempt >= MAX_RETRIES) throw failure
         } catch (_: IOException) {
             checkUploadActive()
             if (attempt >= MAX_RETRIES) throw Problem(R.string.drive_network_error)
@@ -142,6 +141,7 @@ internal class ResumableSession(
     ): Reply {
         for (attempt in 0..1) {
             if (range == null) checkpoint(true) else checkChunk()
+            gate?.check()
             val bearer = token(attempt == 1)
             if (bearer.isEmpty() || bearer.any { it !in '!'..'~' }) throw Problem(R.string.account_refresh_error)
             val connection = connect(URL(url))
@@ -184,30 +184,14 @@ internal class ResumableSession(
                         }
                     }
                 }
-                val transient = when (status) {
-                    408, 429, 500, 502, 503, 504 -> true
-                    403 -> isRateLimit(connection)
-                    else -> false
-                }
-                throw DriveFailure(status, transient)
+                val failure = connection.driveFailure(status)
+                gate?.report(failure)
+                throw failure
             } finally {
                 connection.disconnect()
             }
         }
         throw DriveFailure(401)
-    }
-
-    private fun isRateLimit(connection: HttpsURLConnection): Boolean {
-        val reason = try {
-            val data = connection.errorStream?.use { it.readAccountText() } ?: return false
-            JSONObject(data).optJSONObject("error")?.optJSONArray("errors")
-                ?.optJSONObject(0)?.optString("reason")
-        } catch (_: org.json.JSONException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-        return reason == "rateLimitExceeded" || reason == "userRateLimitExceeded"
     }
 
     private fun checkedSession(value: String?): String {

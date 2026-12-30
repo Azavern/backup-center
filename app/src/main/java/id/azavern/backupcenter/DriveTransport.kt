@@ -12,23 +12,24 @@ import java.time.format.DateTimeParseException
 import java.util.concurrent.CancellationException
 import javax.net.ssl.HttpsURLConnection
 
-class DriveFailure(val status: Int, val retryable: Boolean = false, val retryAfterMillis: Long = 0) : Exception()
-
-internal fun HttpsURLConnection.rateLimitDelayMillis(): Long {
+private fun HttpsURLConnection.retryDelay(): Long {
     val raw = getHeaderField("Retry-After")?.trim() ?: return 0L
-    raw.toLongOrNull()?.let { return it.coerceIn(0L, Long.MAX_VALUE / 1000L) * 1000L }
+    raw.toLongOrNull()?.let { return if (it in 1..Long.MAX_VALUE / 2000L) it * 1000L else 0L }
     return try {
         val retryAt = ZonedDateTime.parse(raw, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()
-        (retryAt.toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(0L)
+        (retryAt.toEpochMilli() - (date.takeIf { it > 0L } ?: System.currentTimeMillis())).coerceAtLeast(0L)
     } catch (_: DateTimeParseException) {
         0L
     }
 }
 
-internal fun HttpsURLConnection.isDriveRateLimit(): Boolean {
+internal fun HttpsURLConnection.driveFailure(status: Int): DriveFailure {
+    val delay = retryDelay()
     val reason = try {
-        val body = errorStream?.use { it.readAccountText() } ?: return false
-        JSONObject(body).optJSONObject("error")?.optJSONArray("errors")?.optJSONObject(0)?.optString("reason")
+        errorStream?.use { stream ->
+            val errors = JSONObject(stream.readAccountText()).optJSONObject("error")?.optJSONArray("errors")
+            errors?.optJSONObject(0)?.optString("reason")?.takeIf { it in KNOWN_REASONS }
+        }
     } catch (_: org.json.JSONException) {
         null
     } catch (_: IOException) {
@@ -36,19 +37,43 @@ internal fun HttpsURLConnection.isDriveRateLimit(): Boolean {
     } catch (_: IllegalArgumentException) {
         null
     }
-    return reason == "rateLimitExceeded" || reason == "userRateLimitExceeded"
+    val temporary = status == 408 || status == 429 || status in 500..599 ||
+        (status == 403 && reason in RATE_REASONS)
+    return DriveFailure(status, temporary, delay, reason)
 }
+
+private val RATE_REASONS = setOf("rateLimitExceeded", "userRateLimitExceeded", "sharingRateLimitExceeded")
+private val KNOWN_REASONS = RATE_REASONS + setOf(
+    "storageQuotaExceeded", "dailyLimitExceeded", "dailyLimitExceededUnreg", "downloadQuotaExceeded",
+    "domainPolicy", "activeItemCreationLimitExceeded", "numChildrenInNonRootLimitExceeded"
+)
 
 internal class DriveTransport(
     private val token: (force: Boolean) -> String,
     private val connect: (URL) -> HttpsURLConnection = { it.openConnection() as HttpsURLConnection },
     private val pause: (Long) -> Unit = Thread::sleep,
-    private val queued: Boolean = false
+    private val queued: Boolean = false,
+    private val gate: ServiceGate? = null
 ) {
-    internal fun bearer(force: Boolean) = token(force)
+    private val stopped = java.util.concurrent.atomic.AtomicReference<DriveFailure?>()
 
-    // A single retry budget and throttle must cover the entire worker group, including lookups.
-    internal fun forQueue() = DriveTransport(token, connect, pause, queued = true)
+    internal fun checkService() {
+        stopped.get()?.let { throw it }
+        gate?.check()
+    }
+
+    internal fun bearer(force: Boolean): String {
+        checkService()
+        return token(force)
+    }
+
+    internal fun reject(failure: DriveFailure): Nothing {
+        if (queued) stopped.compareAndSet(null, failure)
+        gate?.report(failure)
+        throw failure
+    }
+
+    internal fun forQueue() = DriveTransport(token, connect, pause, queued = true, gate = gate)
 
     fun json(
         path: String,
@@ -61,26 +86,25 @@ internal class DriveTransport(
         }
         val url = URL("https://www.googleapis.com/drive/v3/$path?$params")
         var refreshed = false
-        var bearer = token(false)
+        var bearer = bearer(false)
         var retries = 0
         while (true) {
             if (Thread.currentThread().isInterrupted) throw CancellationException()
-            var retryAfter = 0L
+            checkService()
             try {
                 return exchange(url, bearer, configure)
             } catch (error: DriveFailure) {
                 if (error.status == 401 && !refreshed) {
                     refreshed = true
-                    bearer = token(true)
+                    bearer = this.bearer(true)
                     continue
                 }
-                if (queued || configure != null || !error.retryable || retries >= 2) throw error
-                retryAfter = error.retryAfterMillis
+                reject(error)
             } catch (_: IOException) {
                 if (queued || configure != null || retries >= 2) throw Problem(R.string.drive_network_error)
             }
             try {
-                pause(maxOf(retryAfter, 250L shl retries++))
+                pause(250L shl retries++)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
                 throw CancellationException()
@@ -105,12 +129,7 @@ internal class DriveTransport(
             configure?.invoke(connection)
             val status = connection.responseCode
             if (status !in 200..299) {
-                val retryable = when (status) {
-                    403 -> connection.isDriveRateLimit()
-                    408, 429, 500, 502, 503, 504 -> true
-                    else -> false
-                }
-                throw DriveFailure(status, retryable, if (retryable) connection.rateLimitDelayMillis() else 0L)
+                throw connection.driveFailure(status)
             }
             val text = connection.inputStream.use { it.boundedText(8 * 1024 * 1024) }
             return driveData { JSONObject(text) }

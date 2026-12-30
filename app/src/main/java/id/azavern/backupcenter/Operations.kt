@@ -148,11 +148,11 @@ class Meter(private val reporter: Reporter, var total: Long) {
             } catch (e: Exception) {
                 val interrupted = e is Problem && (e.messageId == R.string.drive_network_error ||
                     e.messageId == R.string.account_network_error)
-                if (!interrupted && !(e is DriveFailure && e.retryable)) throw e
+                if (!interrupted) throw e
                 if (++attempts > 4 && connected()) throw e
                 do {
                     tick(waiting = true)
-                    Thread.sleep(maxOf(2000L, (e as? DriveFailure)?.retryAfterMillis ?: 0L))
+                    Thread.sleep(2000L)
                 } while (!connected())
             }
         }

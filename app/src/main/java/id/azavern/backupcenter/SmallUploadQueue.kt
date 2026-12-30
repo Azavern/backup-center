@@ -26,11 +26,11 @@ internal class SmallUploadQueue(
     private var lastPost: Long? = null
     private var blockedUntil = Long.MIN_VALUE
 
-    // The four levels allow 1, 2, 4 or 8 starts/s with 1, 2, 3 or 4 workers.
+    // The four levels allow 1, 2, 4 or 8 starts/s with 1, 2, 4 or 8 workers.
     // Charge each permit at use, never accumulate credits while idle or paused.
     @Synchronized
     private fun permit(post: Boolean, active: Int = 0): Long? {
-        if (!post && active >= level + 1) return null
+        if (!post && active >= (1 shl level)) return null
         val current = now()
         // Recheck the destination after a shared cooldown instead of holding
         // already-read bytes and acting on stale folder metadata.
@@ -44,18 +44,17 @@ internal class SmallUploadQueue(
 
     @Synchronized
     private fun success() {
-        if (level < MAX_WORKERS - 1 && now() >= blockedUntil && ++successes >= 8) {
+        if (level < MAX_LEVEL && now() >= blockedUntil && ++successes >= 8) {
             successes = 0
             level++
         }
     }
 
     @Synchronized
-    private fun backOff(attempt: Int, failure: DriveFailure?) {
-        val limited = failure?.status == 429 || failure?.status == 403
-        level = if (limited) 0 else maxOf(0, level - 1)
+    private fun backOff(attempt: Int) {
+        level = maxOf(0, level - 1)
         successes = 0
-        val delay = maxOf(failure?.retryAfterMillis ?: 0L, (1_000L shl attempt) + jitter())
+        val delay = (1_000L shl attempt) + jitter()
         val current = now()
         blockedUntil = maxOf(blockedUntil, current + minOf(delay, Long.MAX_VALUE - maxOf(0L, current)))
     }
@@ -164,13 +163,12 @@ internal class SmallUploadQueue(
             } catch (error: Throwable) {
                 val network = error is IOException || error is Problem &&
                     (error.messageId == R.string.drive_network_error || error.messageId == R.string.account_network_error)
-                val drive = error as? DriveFailure
                 if (network && !connected()) {
                     offline = true
                     return next
                 }
-                if ((network || drive?.retryable == true) && next.retries < MAX_RETRIES) {
-                    backOff(next.retries, drive)
+                if (network && next.retries < MAX_RETRIES) {
+                    backOff(next.retries)
                     return next.copy(retries = next.retries + 1)
                 }
                 failure.compareAndSet(null, error)
@@ -181,7 +179,8 @@ internal class SmallUploadQueue(
 
     private companion object {
         const val POLL_MS = 100L
-        const val MAX_WORKERS = 4
+        const val MAX_LEVEL = 3
+        const val MAX_WORKERS = 1 shl MAX_LEVEL
         const val MAX_RETRIES = 4
     }
 }

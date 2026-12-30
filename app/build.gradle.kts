@@ -10,8 +10,8 @@ android {
         applicationId = namespace
         minSdk = 31
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.3.0"
+        versionCode = 7
+        versionName = "1.0.0"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -28,6 +28,12 @@ android {
     }
     androidResources { localeFilters += "in" }
     packaging.dex.useLegacyPackaging = true
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.outputs.forEach { it.versionName.set("0.3.0-debug") }
+    }
 }
 
 dependencies {

@@ -102,13 +102,17 @@ class DriveTest {
         assertTrue(pauses.isEmpty())
     }
 
-    @Test fun throttlingRetriesButOrdinaryPermissionFailuresDoNot() {
+    @Test fun serviceErrorsStopReadsButOfflineIoCanRetry() {
         val error = JSONObject("""{"error":{"errors":[{"reason":"userRateLimitExceeded"}]}}""")
         replies.add(403 to error)
+        val limit = assertThrows(DriveFailure::class.java) { drive.get("item") }
+        assertEquals(R.string.drive_limited, limit.userMessage())
+        assertTrue(limit.advice?.fromServer == false)
         replies.add(503 to JSONObject())
+        assertEquals(503, assertThrows(DriveFailure::class.java) { drive.get("item") }.status)
         replies.add(200 to item("ok", "ok"))
         assertEquals("ok", drive.get("ok").id)
-        assertEquals(listOf(250L, 500L), pauses)
+        assertTrue(pauses.isEmpty())
         replies.add(403 to JSONObject())
         assertFalse(assertThrows(DriveFailure::class.java) { drive.get("item") }.retryable)
         repeat(3) { replies.add(0 to JSONObject()) }

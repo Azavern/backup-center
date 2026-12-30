@@ -28,7 +28,7 @@ interface Drive {
 
 class GoogleDrive internal constructor(val account: String, internal val transport: DriveTransport) : Drive {
     constructor(accounts: Accounts, account: String) : this(
-        account, DriveTransport(token = { force -> accounts.access(account, force) })
+        account, DriveTransport(token = { force -> accounts.access(account, force) }, gate = accounts.gateFor(account))
     )
 
     override fun get(id: String): Remote {

@@ -65,6 +65,7 @@ fun Home(
     quota: Quota?,
     loading: Boolean,
     error: Int?,
+    advice: RetryAdvice?,
     retry: () -> Unit,
     refreshing: Boolean,
     go: (Tab) -> Unit,
@@ -92,7 +93,7 @@ fun Home(
                     loading -> LoadingState()
                     error != null || quota == null -> EmptyState(
                         stringResource(R.string.home_quota_error),
-                        stringResource(error ?: R.string.account_quota_error),
+                        serviceMessage(error ?: R.string.account_quota_error, advice),
                         R.drawable.ic_warning, if (refreshing) null else stringResource(R.string.retry), retry,
                     )
                     else -> StorageCard(active, quota)
