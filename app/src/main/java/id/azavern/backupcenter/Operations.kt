@@ -77,6 +77,7 @@ fun GoogleDrive.write(path: String, body: JSONObject, params: Map<String, String
                       patch: Boolean = false): Remote {
     val fields = mapOf("supportsAllDrives" to "true", "fields" to DRIVE_FIELDS)
     return transport.json(path, fields + params) { connection ->
+        applyCloneKeys(connection, path.substringAfter('/').substringBefore('/'), body.optJSONArray("parents")?.optString(0))
         try {
             connection.requestMethod = if (patch) "PATCH" else "POST"
         } catch (error: java.net.ProtocolException) {
@@ -165,8 +166,8 @@ class Operations(
     val files: LocalFiles,
     val transfers: Transfers,
     private val connectivity: ConnectivityManager,
-    val tempArchive: () -> java.io.File
     val archiveSpace: () -> Long,
+    val tempArchive: () -> java.io.File
 ) {
     internal val resumable = Resumable(accounts, vault)
     internal val journal = UploadJournal(vault)

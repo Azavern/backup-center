@@ -1,10 +1,10 @@
 <resources>
     <string name="tool_rename">Ganti nama</string>
-    <string name="tool_rename_hint">Ubah satu nama atau ganti teks di seluruh subfolder.</string>
+    <string name="tool_rename_hint">Ubah satu nama, ganti teks, atau beri nomor pada berkas dan folder.</string>
     <string name="tool_clone">Salin folder</string>
     <string name="tool_clone_hint">Salin isi folder dan lewati salinan yang sudah ada.</string>
-    <string name="tool_anime">Rapikan anime</string>
-    <string name="tool_anime_hint">Pindahkan episode sesuai kelompok dan kemiripan judul.</string>
+    <string name="tool_anime">Rapikan berkas</string>
+    <string name="tool_anime_hint">Pindahkan berkas menurut jenis, ekstensi, atau judul anime. Isi subfolder tetap di tempatnya.</string>
     <string name="tool_one">Satu nama</string>
     <string name="tool_many">Ganti teks</string>
     <string name="tool_choose">Pilih berkas atau folder</string>

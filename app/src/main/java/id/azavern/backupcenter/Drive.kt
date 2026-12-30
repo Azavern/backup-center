@@ -15,18 +15,22 @@ data class Remote(
     val size: Long? = null,
     val sha256: String? = null,
     val md5: String? = null,
-    val cloneSource: String? = null
+    val cloneSource: String? = null,
+    val sharedLink: SharedFolderLink? = null
 ) {
     val folder: Boolean get() = mime == FOLDER
     val shortcut: Boolean get() = mime == SHORTCUT
 }
 
 interface Drive {
+    val cloneAccess: CloneAccess? get() = null
     fun get(id: String): Remote
     fun children(parent: String): List<Remote>
 }
 
 class GoogleDrive internal constructor(val account: String, internal val transport: DriveTransport) : Drive {
+    override val cloneAccess = CloneAccess()
+
     constructor(accounts: Accounts, account: String) : this(
         account, DriveTransport(token = { force -> accounts.access(account, force) }, gate = accounts.gateFor(account))
     )
@@ -34,8 +38,9 @@ class GoogleDrive internal constructor(val account: String, internal val transpo
     override fun get(id: String): Remote {
         val item = transport.json(
             "files/" + checkedDriveId(id),
-            mapOf("fields" to DRIVE_FIELDS, "supportsAllDrives" to "true")
-        ).toRemote()
+            mapOf("fields" to cloneAccess.fields, "supportsAllDrives" to "true"),
+            configure = cloneAccess.header(id)
+        ).let(cloneAccess::read)
         if (id == "root") {
             if (!item.folder || item.parents.isNotEmpty()) throw Problem(R.string.drive_bad_path)
         } else if (item.id != id) throw Problem(R.string.drive_bad_response)
@@ -46,7 +51,7 @@ class GoogleDrive internal constructor(val account: String, internal val transpo
         val folderId = if (parent == "root") get(parent).id else checkedDriveId(parent)
         val query = mutableMapOf(
             "q" to "'$folderId' in parents and trashed = false",
-            "fields" to "nextPageToken,incompleteSearch,files($DRIVE_FIELDS)",
+            "fields" to "nextPageToken,incompleteSearch,files(${cloneAccess.fields})",
             "pageSize" to "1000",
             "spaces" to "drive",
             "supportsAllDrives" to "true",
@@ -56,14 +61,14 @@ class GoogleDrive internal constructor(val account: String, internal val transpo
         val seen = mutableSetOf<String>()
         val items = mutableListOf<Remote>()
         do {
-            val page = transport.json("files", query)
+            val page = transport.json("files", query, configure = cloneAccess.header(folderId))
             val next = driveData {
                 if (page.has("incompleteSearch") && page.get("incompleteSearch") != false) {
                     throw Problem(R.string.drive_incomplete_list)
                 }
                 val files = page.getJSONArray("files")
                 for (i in 0 until files.length()) {
-                    val item = files.getJSONObject(i).toRemote()
+                    val item = cloneAccess.read(files.getJSONObject(i))
                     if (folderId !in item.parents || !seen.add(item.id)) {
                         throw Problem(R.string.drive_incomplete_list)
                     }

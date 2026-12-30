@@ -6,9 +6,15 @@ fun planRename(
     target: String,
     name: String?,
     find: String = "",
-    replace: String = ""
+    replace: String = "",
+    recursive: Boolean = true,
+    scope: RenameScope = RenameScope.FILES,
+    pattern: NamePattern? = null
 ): DrivePlan {
-    if (name != null) {
+    if (pattern != null) {
+        if (name != null || find.isNotEmpty() || replace.isNotEmpty()) throw Problem(R.string.rename_modes)
+        pattern.validate()
+    } else if (name != null) {
         if (find.isNotEmpty() || replace.isNotEmpty()) throw Problem(R.string.rename_modes)
         requireRenameText(name)
     } else {
@@ -16,13 +22,20 @@ fun planRename(
         if (replace.hasControl()) throw Problem(R.string.rename_invalid)
         if (find == replace) throw Problem(R.string.rename_identical)
     }
-    return RenameRequest(account, target, name, find, replace).preview(drive)
+    return RenameRequest(account, target, name, find, replace, recursive, scope, pattern).preview(drive)
 }
 
 private fun String.hasControl() = any { it.code < 32 || it.code == 127 }
 
 private fun requireRenameText(text: String) {
     if (text.isBlank() || text.hasControl()) throw Problem(R.string.rename_invalid)
+}
+
+private fun validateFolderName(item: Remote, parents: List<Remote>, next: String) {
+    val underArchiveParent = parents.first().name == "Nihilism"
+    if (listOf(item.name, next).any { it == "Nihilism" || it == "BACKUP-CENTER" && underArchiveParent })
+        throw Problem(R.string.drive_protected)
+    protect(listOf(item.copy(name = next)) + parents)
 }
 
 private data class RenameStep(val item: Remote, val parents: List<Remote>, val next: String)
@@ -45,7 +58,7 @@ private data class RenamePlan(
             if (branch.first() != step.item || branch.drop(1) != step.parents) changed()
             if (drive.children(step.parents.first().id).named(step.next) != null) changed()
             val result = drive.rename(step.item.id, step.next)
-            if (result.id != step.item.id || result.name != step.next) changed()
+            if (result.id != step.item.id || result.name != step.next || result.parents != step.item.parents) changed()
         }
         return changes.size
     }
@@ -56,7 +69,10 @@ private data class RenameRequest(
     val target: String,
     val name: String?,
     val find: String,
-    val replace: String
+    val replace: String,
+    val recursive: Boolean,
+    val scope: RenameScope,
+    val pattern: NamePattern?
 ) {
     fun preview(drive: Drive): RenamePlan {
         val branch = drive.branch(target)
@@ -65,16 +81,11 @@ private data class RenameRequest(
         protect(branch)
         if (name == null) {
             if (!item.folder) throw Problem(R.string.rename_folder_only)
-            return recursive(drive, branch)
+            return bulk(drive, branch)
         }
         val parents = branch.drop(1)
         val parent = parents.first()
-        if (item.folder) {
-            if (item.name == "Nihilism" || item.name == "BACKUP-CENTER" && parent.name == "Nihilism") {
-                throw Problem(R.string.drive_protected)
-            }
-            protect(listOf(item.copy(name = name)) + parents)
-        }
+        if (item.folder) validateFolderName(item, parents, name)
         val sibling = drive.children(parent.id).named(name)
         if (sibling != null && sibling.id != item.id) throw Problem(R.string.rename_collision)
         if (name == item.name) {
@@ -86,11 +97,12 @@ private data class RenameRequest(
         return RenamePlan(this, parent.name, listOf(line), listOf(step))
     }
 
-    private fun recursive(drive: Drive, root: List<Remote>): RenamePlan {
+    private fun bulk(drive: Drive, root: List<Remote>): RenamePlan {
         val lines = mutableListOf<PreviewLine>()
         val changes = mutableListOf<RenameStep>()
         val visited = mutableSetOf<String>()
         val folders = ArrayDeque<List<Remote>>()
+        var serial = 0
         folders.addLast(root)
         while (folders.isNotEmpty()) {
             val parents = folders.removeLast()
@@ -99,34 +111,44 @@ private data class RenameRequest(
             protect(parents)
             val prefix = parents.take(parents.size - root.size).asReversed()
                 .joinToString("") { it.name + "/" }
-            val items = drive.children(folder.id)
-            val names = mutableMapOf<String, Int>()
-            val firstStep = changes.size
+            val items = drive.children(folder.id).inNamingOrder()
+            // Never depend on another change freeing up a name at just the right time.
+            val names = items.mapTo(mutableSetOf()) { it.name }
             for (item in items) {
                 if (item.parents != listOf(folder.id)) throw Problem(R.string.drive_bad_path)
-                val next = if (item.folder || item.shortcut) item.name else item.name.replace(find, replace)
-                names[next] = (names[next] ?: 0) + 1
+                val eligible = !item.shortcut && when (scope) {
+                    RenameScope.FILES -> !item.folder
+                    RenameScope.FOLDERS -> item.folder
+                    RenameScope.BOTH -> true
+                }
+                val next = when {
+                    !eligible -> item.name
+                    pattern == null -> item.name.replace(find, replace)
+                    else -> pattern.render(item.name, item.folder, serial++)
+                }
                 val path = prefix + item.name
                 if (next != item.name) {
                     requireRenameText(next)
+                    if (item.folder) validateFolderName(item, parents, next)
+                    if (!names.add(next)) throw Problem(R.string.rename_collision)
                     changes.add(RenameStep(item, parents, next))
                     lines.add(PreviewLine(path, R.string.rename_to, next))
                 } else {
                     val reason = when {
                         item.shortcut -> R.string.rename_skip_shortcut
-                        item.folder -> R.string.rename_skip_folder
+                        !eligible && item.folder && recursive -> R.string.rename_skip_folder
+                        !eligible -> R.string.naming_skipped_type
+                        pattern != null -> R.string.rename_unchanged
                         else -> R.string.rename_no_match
                     }
                     lines.add(PreviewLine(path, reason, skipped = true))
                 }
             }
-            if (changes.subList(firstStep, changes.size).any { names[it.next] != 1 }) {
-                throw Problem(R.string.rename_collision)
-            }
-            for (item in items.asReversed()) {
+            if (recursive) for (item in items.asReversed()) {
                 if (item.folder) folders.addLast(listOf(item) + parents)
             }
         }
-        return RenamePlan(this, root.first().name, lines, changes)
+        // Rename descendants first so every parent path still matches the preview at execution.
+        return RenamePlan(this, root.first().name, lines, changes.sortedByDescending { it.parents.size })
     }
 }

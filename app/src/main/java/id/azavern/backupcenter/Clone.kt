@@ -17,14 +17,15 @@ private data class ClonePlan(
     override val account: String,
     val source: List<Remote>,
     val target: List<Remote>,
-    val steps: List<CloneStep>
+    val steps: List<CloneStep>,
+    val links: List<SharedFolderLink>
 ) : DrivePlan {
     override val title = target.first().name
     override val lines = steps.map { it.preview() }
 
-    override fun apply(drive: WritableDrive): Int {
+    override fun apply(drive: WritableDrive) = drive.inClone(links) {
         val sourceId = source.first().id
-        if (planClone(drive, account, sourceId, target.first().id) != this) changed()
+        if (buildClone(drive, account, sourceId, target.first().id, links) != this) changed()
         val sources = mutableMapOf(sourceId to source)
         val destinations = mutableMapOf(sourceId to target)
         var count = 0
@@ -33,10 +34,13 @@ private data class ClonePlan(
             val from = item.parents.single()
             val sourcePath = listOf(item) + sources.getValue(from)
             if (drive.branch(item.id) != sourcePath) changed()
+            if (item.folder) drive.cloneAccess?.requireFolder(item.id, target = false)
+            else drive.cloneAccess?.requireCopy(item.id)
             val expected = destinations.getValue(from)
             val parent = expected.first().id
             val live = drive.branch(parent)
             protect(live)
+            drive.cloneAccess?.requireFolder(parent, target = true)
             if (live != expected || drive.children(parent).named(item.name) != existing) changed()
             if (item.folder) {
                 protect(listOf(item) + live)
@@ -52,11 +56,28 @@ private data class ClonePlan(
             }
             if (existing == null) count++
         }
-        return count
+        count
     }
 }
 
-fun planClone(drive: Drive, account: String, source: String, target: String): DrivePlan {
+private fun <T : Any> Drive.inClone(links: List<SharedFolderLink>, action: () -> T): T =
+    cloneAccess?.withLinks(links, action) ?: action()
+
+fun planClone(drive: Drive, account: String, source: String, target: String): DrivePlan =
+    drive.inClone(emptyList()) { buildClone(drive, account, source, target, emptyList()) }
+
+internal fun planClone(drive: Drive, account: String, source: Remote, target: Remote): DrivePlan {
+    val links = listOfNotNull(source.sharedLink, target.sharedLink)
+    return drive.inClone(links) {
+        val plan = buildClone(drive, account, source.id, target.id, links)
+        if (plan.source.first() != source.copy(sharedLink = null) ||
+            plan.target.first() != target.copy(sharedLink = null)) changed()
+        plan
+    }
+}
+
+private fun buildClone(drive: Drive, account: String, source: String, target: String,
+                       links: List<SharedFolderLink>): ClonePlan {
     val from = drive.branch(source)
     val to = drive.branch(target)
     if (!from.first().folder || !to.first().folder) throw Problem(R.string.clone_folders)
@@ -69,11 +90,14 @@ fun planClone(drive: Drive, account: String, source: String, target: String): Dr
     fun scan(sourceId: String, destination: Remote?, branch: List<Remote>, prefix: String) {
         if (!visited.add(sourceId)) throw Problem(R.string.drive_bad_path)
         protect(branch)
+        drive.cloneAccess?.requireFolder(sourceId, target = false)
+        if (destination != null) drive.cloneAccess?.requireFolder(destination.id, target = true)
         val items = drive.children(sourceId)
         if (items.map { it.name }.toSet().size != items.size) throw Problem(R.string.clone_duplicate)
         val matches = destination?.let { drive.children(it.id).groupBy(Remote::name) }.orEmpty()
         for (item in items) {
             if (item.parents != listOf(sourceId)) throw Problem(R.string.drive_bad_path)
+            if (item.id == to.first().id) throw Problem(R.string.clone_nested)
             val path = prefix + item.name
             val existing = if (item.shortcut) null else matches[item.name]?.named(item.name)
             steps += CloneStep(item, existing, path)
@@ -83,10 +107,12 @@ fun planClone(drive: Drive, account: String, source: String, target: String): Dr
             } else if (existing != null && (existing.folder || existing.shortcut ||
                     (existing.cloneSource != null && existing.cloneSource != item.id))) {
                 throw Problem(R.string.clone_conflict)
+            } else if (existing == null && !item.shortcut) {
+                drive.cloneAccess?.requireCopy(item.id)
             }
         }
     }
 
     scan(from.first().id, to.first(), to, "")
-    return ClonePlan(account, from, to, steps)
+    return ClonePlan(account, from, to, steps, links)
 }

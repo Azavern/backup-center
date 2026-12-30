@@ -38,6 +38,12 @@ internal class ToolDriveFixture : WritableDrive {
         return record(original.copy(parents = listOf(to)))
     }
 
+    override fun renameAndMove(id: String, from: String, to: String, name: String): Remote {
+        val original = get(id)
+        check(original.parents == listOf(from))
+        return record(original.copy(name = name, parents = listOf(to)))
+    }
+
     private fun record(item: Remote): Remote {
         writes.add(item)
         nodes[item.id] = item

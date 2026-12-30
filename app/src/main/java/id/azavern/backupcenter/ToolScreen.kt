@@ -41,19 +41,26 @@ fun Field(label: Int, value: String, edit: (String) -> Unit) {
 @Composable
 fun ToolScreen(form: ToolForm, vm: AppModel) {
     val rename = form.type == Tool.RENAME
-    val pickFile = rename && !form.recursive
+    val pickFile = rename && form.renameMode == RenameMode.ONE
     fun update(value: ToolForm) = vm.change { it.copy(tool = value) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.lg)) {
         item { Text(stringResource(form.type.subtitle), style = MaterialTheme.typography.bodyMedium) }
         if (rename) item {
-            val options = listOf(R.string.tool_one, R.string.tool_many)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                options.forEachIndexed { i, title ->
-                    SegmentedButton(form.recursive == (i == 1), {
-                        if (form.recursive != (i == 1)) update(ToolForm(Tool.RENAME, recursive = i == 1))
-                    }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { Text(stringResource(title)) }
-                }
+            ToolOptions(R.string.naming_method, form.renameMode, RenameMode.ONE to R.string.tool_one,
+                RenameMode.REPLACE to R.string.tool_many, RenameMode.PATTERN to R.string.naming_pattern) {
+                update(form.withRenameMode(it))
             }
+        }
+        if (form.type == Tool.ANIME) item {
+            ToolOptions(R.string.organize_by, form.grouping, Grouping.TYPE to R.string.organize_type,
+                Grouping.EXTENSION to R.string.organize_extension, Grouping.ANIME to R.string.organize_anime) {
+                update(form.copy(grouping = it))
+            }
+            Text(stringResource(when (form.grouping) {
+                Grouping.TYPE -> R.string.organize_type_hint
+                Grouping.EXTENSION -> R.string.organize_extension_hint
+                Grouping.ANIME -> R.string.organize_anime_hint
+            }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
             InfoRow(stringResource(R.string.tool_src), form.source?.name ?:
@@ -62,19 +69,39 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
             ) { vm.picker(if (pickFile) Pick.ITEM else Pick.SOURCE) }
         }
         if (rename) {
-            if (form.recursive) {
+            if (!pickFile) {
+                item {
+                    ToolOptions(R.string.naming_scope, form.scope, RenameScope.FILES to R.string.naming_files,
+                        RenameScope.FOLDERS to R.string.naming_folders, RenameScope.BOTH to R.string.naming_both) {
+                        update(form.copy(scope = it))
+                    }
+                }
+                item { ToolSwitch(R.string.naming_deep, form.recursive) { update(form.copy(recursive = it)) } }
+            }
+            if (form.renameMode == RenameMode.REPLACE) {
                 item { Field(R.string.tool_find, form.find) { update(form.copy(find = it)) } }
                 item { Field(R.string.tool_replacement, form.replacement) { update(form.copy(replacement = it)) } }
-            } else item { Field(R.string.tool_input, form.name) { update(form.copy(name = it)) } }
+            } else if (pickFile) item { Field(R.string.tool_input, form.name) { update(form.copy(name = it)) } }
         } else {
             item { TargetRow(form.target) { vm.picker(Pick.TARGET) } }
         }
-        if (form.type == Tool.ANIME) {
+        if (form.type == Tool.CLONE) item { SharedFolderFields(form, vm) }
+        if (form.type == Tool.ANIME && form.grouping == Grouping.ANIME) {
             item { Field(R.string.tool_threshold, form.threshold) { update(form.copy(threshold = it)) } }
             item { Text(stringResource(R.string.tool_threshold_hint), style = MaterialTheme.typography.bodySmall) }
             item { Field(R.string.tool_movie, form.movie) { update(form.copy(movie = it)) } }
             item { Field(R.string.tool_films, form.group) { update(form.copy(group = it)) } }
             item { Field(R.string.tool_numbers, form.digits) { update(form.copy(digits = it)) } }
+        }
+        if (form.type == Tool.ANIME) item {
+            ToolSwitch(R.string.organize_rename, form.renameOnMove) { update(form.copy(renameOnMove = it)) }
+        }
+        if ((rename && form.renameMode == RenameMode.PATTERN) || (form.type == Tool.ANIME && form.renameOnMove)) {
+            item {
+                PatternEditor(form.pattern, form.type == Tool.RENAME && form.scope == RenameScope.FOLDERS) {
+                    update(form.copy(pattern = it))
+                }
+            }
         }
         item {
             Button(vm::reviewTool, Modifier.fillMaxWidth(), enabled = form.ready) { Text(stringResource(R.string.preview)) }

@@ -274,6 +274,17 @@ class AppModel(private val ops: Operations) : ViewModel() {
         if (plan == null) state else state.copy(preview = plan.withLargeArchive(allow))
     }
 
+    fun sharedFolder(link: String, target: Boolean) {
+        val name = current.registry.active ?: return
+        val form = current.tool?.takeIf { it.type == Tool.CLONE } ?: return
+        work({ ops.drive(name).resolveSharedFolder(link, target) }) { folder ->
+            change { state ->
+                if (state.registry.active != name || state.tool != form) state
+                else state.copy(tool = if (target) form.copy(target = folder) else form.copy(source = folder))
+            }
+        }
+    }
+
     fun selectRename(id: String?) {
         val plan = current.preview as? SyncPlan ?: return
         change { it.copy(preview = plan.select(id)) }

@@ -142,6 +142,8 @@ private class AnimeDrive : WritableDrive {
         return get(id).copy(parents = listOf(to)).also { entries[id] = it }
     }
     override fun rename(id: String, name: String): Remote = error("Unexpected rename")
+    override fun renameAndMove(id: String, from: String, to: String, name: String): Remote =
+        move(id, from, to).copy(name = name).also { entries[id] = it }
     override fun copy(id: String, parent: String, name: String): Remote = error("Unexpected copy")
     override fun create(parent: String, name: String): Remote = error("Unexpected creation")
 }
