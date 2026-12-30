@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import java.io.InputStream
@@ -37,24 +38,52 @@ internal fun requireLocalName(name: String) {
 class LocalFiles internal constructor(private val source: LocalSource) {
     constructor(context: Context) : this(DocumentSource(context.applicationContext.contentResolver))
 
-    fun pick(uri: String, tree: Boolean): Local = reading {
+    fun pick(uri: String, tree: Boolean): Local = reading { measure(selected(uri, tree)) }
+
+    private fun selected(uri: String, tree: Boolean): Local {
+        checkInterruption()
         val root = source.pick(uri, tree)
         if (root.folder != tree) throw Problem(R.string.local_type_error)
-        measure(root)
+        requireLocalName(root.name)
+        return root
     }
 
-    fun scan(root: Local, deep: Boolean = true): Local = reading {
-        val selected = current(root)
+    fun select(uris: List<String>, tree: Boolean): UploadSelection = reading {
+        if (tree && uris.size != 1) throw Problem(R.string.local_type_error)
+        if (uris.toSet().size != uris.size) throw Problem(R.string.local_ambiguous)
+        UploadSelection.from(uris.map { uri ->
+            val picked = selected(uri, tree)
+            if (tree) scan(picked, deep = true, measureUnknown = false) { true } else picked
+        })
+    }
+
+    fun scan(selection: UploadSelection): List<Local> = reading {
+        val roots = selection.checked { root, keep -> scan(root, deep = true, measureUnknown = false, keep = keep) }
+        // Reading a document without a known length can download its entire contents.
+        // Defer that work until preview, after excluded branches have been removed.
+        if (selection.rows.none { it.item.size < 0 }) return@reading roots
+        val resolve = DeepRecursiveFunction<Local, Local> { item ->
+            if (item.folder) item.copy(children = item.children.map { callRecursive(it) })
+            else measure(item)
+        }
+        roots.map { resolve(it) }
+    }
+
+    fun scan(root: Local, deep: Boolean = true): Local = scan(root, deep, measureUnknown = true) { true }
+
+    private fun scan(root: Local, deep: Boolean, measureUnknown: Boolean, keep: (String) -> Boolean): Local = reading {
+        val selected = current(root, measureUnknown)
         if (!selected.folder) return@reading selected
         val visited = mutableSetOf(selected.uri)
         val byName = compareBy<Local, String>(Collator.getInstance()) { it.name }.thenBy { it.uri }
         val walk = DeepRecursiveFunction<Local, Local> { folder ->
             checkInterruption()
             val names = mutableSetOf<String>()
-            val children = source.children(folder).sortedWith(byName).map { child ->
+            val children = source.children(folder).sortedWith(byName).mapNotNull { child ->
                 checkInterruption()
                 if (!visited.add(child.uri) || !names.add(child.name)) throw Problem(R.string.local_ambiguous)
-                val measured = measure(child)
+                if (!keep(child.uri)) return@mapNotNull null
+                val measured = measure(child, measureUnknown)
                 if (deep && measured.folder) callRecursive(measured) else measured
             }
             folder.copy(children = children)
@@ -74,17 +103,17 @@ class LocalFiles internal constructor(private val source: LocalSource) {
         source.open(local.uri)
     }
 
-    private fun current(local: Local): Local {
+    private fun current(local: Local, measureUnknown: Boolean = true): Local {
         val item = source.metadata(local.uri)
         if (item.uri != local.uri || item.name != local.name || item.folder != local.folder) {
             throw Problem(R.string.local_changed)
         }
-        return measure(item)
+        return measure(item, measureUnknown)
     }
 
-    private fun measure(item: Local): Local {
+    private fun measure(item: Local, measureUnknown: Boolean = true): Local {
         requireLocalName(item.name)
-        if (item.folder || item.size >= 0) return item
+        if (item.folder || item.size >= 0 || !measureUnknown) return item
         val size = open(item).use { input ->
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
             var total = 0L
@@ -171,7 +200,7 @@ private class DocumentSource(private val resolver: ContentResolver) : LocalSourc
     override fun open(uri: String): InputStream = resolver.openInputStream(contentUri(uri))
         ?: throw Problem(R.string.local_read_error)
 
-    private fun contentUri(value: String): Uri = Uri.parse(value).also {
+    private fun contentUri(value: String): Uri = value.toUri().also {
         if (it.scheme != ContentResolver.SCHEME_CONTENT || it.authority.isNullOrEmpty()) {
             throw Problem(R.string.local_read_error)
         }

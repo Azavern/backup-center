@@ -1,7 +1,26 @@
 <resources>
     <string name="upload_local">Dari perangkat</string>
     <string name="upload_target">Tujuan di Drive</string>
-    <string name="upload_choose">Pilih berkas atau folder yang akan diunggah. Anda bisa memeriksa daftar isinya sebelum mengirim.</string>
+    <string name="upload_choose">Tekan lama satu berkas untuk memilih beberapa sekaligus. Jika memilih folder, Anda bisa memilah isinya sebelum mengunggah.</string>
+    <string name="upload_multiple">Berkas terpilih</string>
+    <plurals name="upload_count">
+        <item quantity="one">%1$d dari %2$d dipilih</item>
+        <item quantity="other">%1$d dari %2$d dipilih</item>
+    </plurals>
+    <string name="upload_edit">Pilah isi</string>
+    <string name="upload_others">Pilih sisanya (%1$d)</string>
+    <string name="upload_others_hint">Untuk mengirim sisanya, selesaikan unggahan ini lalu ketuk Pilih sisanya dan tentukan tujuan baru.</string>
+    <string name="upload_edit_hint">Centang berkas atau folder kosong yang ingin diunggah. Ketuk folder untuk memilih seluruh isinya. Susunan folder tetap dipertahankan.</string>
+    <string name="upload_clear">Kosongkan</string>
+    <string name="upload_all">Pilih semua</string>
+    <string name="upload_empty_folder">Folder kosong</string>
+    <string name="upload_unknown_size">Ukuran diperiksa saat pratinjau</string>
+    <plurals name="upload_done">
+        <item quantity="one">Selesai · %1$d dari %2$d dipilih</item>
+        <item quantity="other">Selesai · %1$d dari %2$d dipilih</item>
+    </plurals>
+    <string name="upload_none">Pilih setidaknya satu berkas atau folder kosong.</string>
+    <string name="upload_selection_changed">Isi sumber di perangkat berubah. Pilih ulang berkas atau folder, lalu periksa kembali pilihan Anda.</string>
     <string name="pick_file">Pilih berkas</string>
     <string name="pick_folder">Pilih folder</string>
     <string name="use_here">Pilih folder ini</string>
