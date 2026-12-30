@@ -1,8 +1,10 @@
-# Backup Center · Panduan 0.3.0-debug
+# Backup Center · Perkakas dan kuota
 
 [Indeks](README.md) · [Hasil uji](13-uji-0.3.0.md) · [Panduan unggahan](09-unggahan-dan-cache.md) · [Hasil build debug sebelumnya](11-unggahan-paralel.md)
 
 ## Versi APK
+
+Sejak [kode 8](14-perubahan-0.4.md), pengiriman paralel membutuhkan minimal 16 berkas yang memenuhi syarat. Batas 2 hingga 8 per detik bisa dipilih. Tabel berikut memakai contoh batas 8.
 
 Kode 6 dulu menampilkan 1.3.0 pada APK uji. Kode 7 memakai **0.3.0-debug** dan menyiapkan **1.0.0** untuk varian rilis. Riwayat uji tetap menggunakan nama yang benar-benar tampil saat itu. Android membandingkan [kode versi](https://developer.android.com/studio/publish/versioning) saat memeriksa pembaruan. Nama versi hanya untuk ditampilkan. Paket debug dan rilis tetap terpisah. APK debug memerlukan kunci debug yang sama untuk menimpa instalasi lama.
 
@@ -16,7 +18,7 @@ Bayangkan tiap berkas memerlukan dua detik hingga ada balasan. Dengan empat kiri
 | Setelah 8 keberhasilan | 4 | 250 ms |
 | Setelah 8 keberhasilan lagi | 8 | 125 ms |
 
-Batas kedua menjaga agar paling banyak delapan POST dimulai per detik. Aplikasi juga mengatur jarak antarawal pekerjaan. Jeda tidak menabung jatah. Berkas di bawah 1.000.000 byte memenuhi syarat ketika setidaknya dua dipilih dan **Unggah paralel** aktif. Satu kiriman kecil memakai multipart, sedangkan kiriman normal mempertahankan sesi yang bisa dilanjutkan per bagian. Ketuk ikon informasi di samping sakelar untuk melihat perinciannya.
+Batas kedua menjaga agar paling banyak delapan POST dimulai per detik. Aplikasi juga mengatur jarak antarawal pekerjaan. Jeda tidak menabung jatah. Berkas di bawah 1.000.000 byte memenuhi syarat ketika setidaknya 16 dipilih dan **Unggah paralel** aktif. Satu kiriman kecil memakai multipart, sedangkan kiriman normal mempertahankan sesi yang bisa dilanjutkan per bagian. Ketuk ikon informasi di samping sakelar untuk melihat perinciannya.
 
 ## Kuota mengikuti proyek dan pengguna
 

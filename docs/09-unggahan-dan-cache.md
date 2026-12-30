@@ -24,12 +24,12 @@ Ketukan pada satu baris folder berlaku untuk semua isinya. Tanda sebagian berart
 
 ## Memilih cara mengirim
 
-Di tab **Unggah**, opsi **Unggah paralel** aktif secara bawaan. Ikon informasi membuka penjelasan tanpa mengubah pilihan. Maksimal delapan berkas kecil bisa berjalan bersamaan dan paling banyak delapan pengiriman dimulai per detik. Jika Drive membatasi permintaan, baca [petunjuk waktu tunggu dan pemulihan](12-perkakas-dan-kuota.md#jika-google-menolak-permintaan). Pratinjau menyebut mode yang akan digunakan. Pengaturan ini hanya berlaku untuk pekerjaan di tab Unggah.
+Di tab **Unggah**, opsi **Unggah paralel** aktif secara bawaan saat pilihan memenuhi syarat. Pilih batas antara 2 dan 8 kiriman per detik. Ikon informasi membuka penjelasan tanpa mengubah pilihan. Maksimal delapan berkas kecil bisa berjalan bersamaan dan paling banyak delapan pengiriman dimulai per detik. Jika Drive membatasi permintaan, baca [petunjuk waktu tunggu dan pemulihan](12-perkakas-dan-kuota.md#jika-google-menolak-permintaan). Pratinjau menyebut mode yang akan digunakan. Pengaturan ini hanya berlaku untuk pekerjaan di tab Unggah.
 
 | Pilihan | Cara mengirim |
 | --- | --- |
-| Paralel aktif dan ada sedikitnya dua berkas di bawah 1.000.000 byte | Berkas kecil dalam kelompok yang sama dikirim sendiri-sendiri dengan multipart. Setiap kiriman memuat nama, tujuan dan isi satu berkas. Jika koneksi terputus, berkas kecil yang belum selesai bisa dikirim ulang dari awal. |
-| Berkas 1.000.000 byte atau lebih, hanya satu berkas kecil, atau paralel dimatikan | Unggahan normal dengan sesi yang bisa dilanjutkan per bagian. |
+| Paralel aktif dan ada sedikitnya 16 berkas di bawah 1.000.000 byte | Berkas kecil dalam kelompok yang sama dikirim sendiri-sendiri dengan multipart. Setiap kiriman memuat nama, tujuan dan isi satu berkas. Jika koneksi terputus, berkas kecil yang belum selesai bisa dikirim ulang dari awal. |
+| Berkas 1.000.000 byte atau lebih, kurang dari 16 berkas kecil, atau paralel dimatikan | Unggahan normal dengan sesi yang bisa dilanjutkan per bagian. |
 | Campuran berkas dan subfolder | Kelompok kecil diselesaikan sebelum beralih ke berkas besar atau subfolder. Folder kosong yang dipilih ikut diperiksa. Berkas tetap dapat dibuka satu per satu di Drive. |
 
 ## Jeda, lanjutkan, atau batalkan
@@ -59,7 +59,7 @@ Catatan pemulihan terenkripsi disimpan terpisah dari cache dan riwayat. Catatan 
 - **Drive** dan **pemilih tujuan** berbagi daftar isi setiap folder per profil. Membuka Drive saya hanya membaca tingkat teratas. Subfolder baru dibaca saat dibuka. Pencarian menyaring daftar lokal.
 - Ketuk ulang tab **Drive** saat berada di dalam folder untuk kembali ke **Drive saya**. Berpindah dari tab lain mempertahankan lokasi terakhir. Tombol kembali biasa menghapus pencarian atau naik satu tingkat.
 - Tekan **Muat ulang** untuk memperbarui kuota atau folder yang sedang dibuka. Tombol muat ulang Beranda, Drive, dan pemilih berbagi jeda lima detik. Membuka folder baru tetap bisa dilakukan. [Pembaruan nama dan foto Google](06-akses-google.md) memiliki aturan tersendiri.
-- Buka **Alat → Pengaturan → Cache** untuk melihat jumlah ringkasan, daftar folder, dan item yang tersimpan, lalu tekan **Bersihkan cache**. Penghapusan berlaku untuk semua profil. Tombol tengah membawa Anda ke **Beranda**. Tombol **Tema** menampilkan pesan *Fitur belum tersedia*.
+- Buka **Alat → Pengaturan → Cache** untuk melihat jumlah ringkasan, daftar folder, dan item yang tersimpan, lalu tekan **Bersihkan cache**. Penghapusan berlaku untuk semua profil. Tombol tengah membawa Anda ke **Beranda**. Tombol **Tema** membuka [pengaturan tampilan](14-perubahan-0.4.md#tema).
 
 Cache ini hanya berada di memori. Saat aplikasi tidak lagi terlihat, cache dibersihkan, kecuali selama rotasi dan pemilihan berkas atau folder unggahan di Android. Menghapus cache tidak menghapus data akun, berkas, sesi unggah, atau riwayat. Aktivitas transfer tidak berhenti ketika pengguna meninggalkan layar.
 

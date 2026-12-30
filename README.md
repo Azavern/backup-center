@@ -4,7 +4,7 @@ Aplikasi Android untuk mengelola beberapa akun Google Drive. Minimum Android 12 
 
 [Halaman aplikasi](https://backup.sailox.my.id/) · [Kebijakan privasi](https://backup.sailox.my.id/privasi.html) · [Panduan unggah dan pemulihan](docs/09-unggahan-dan-cache.md) · [Persiapan verifikasi OAuth](docs/08-verifikasi-oauth.md)
 
-Debug saat ini bernama **0.3.0-debug** dengan kode versi 7. Versi rilis pertama disiapkan sebagai **1.0.0**. Nomor 1.0.0 sampai 1.3.0 di laporan lama merujuk ke APK debug terdahulu. Lihat [perubahan versi, kuota, dan perkakas](docs/12-perkakas-dan-kuota.md).
+Debug saat ini bernama **0.4.0-debug** dengan kode versi 8. Versi rilis pertama disiapkan sebagai **1.0.0**. Nomor 1.0.0 sampai 1.3.0 di laporan lama merujuk ke APK debug terdahulu. Baca [panduan tema dan operasi massal](docs/14-perubahan-0.4.md) dan [panduan kuota](docs/12-perkakas-dan-kuota.md).
 
 ## Akun
 
@@ -44,7 +44,7 @@ Build debug menggunakan ID aplikasi berakhiran `.debug` sehingga dapat terpisah 
 
 Pilih satu atau beberapa berkas, atau pilih satu folder lalu tekan **Pilah isi** untuk mencentang bagian yang akan diunggah. Tentukan folder Drive tujuan. Buka pratinjau, periksa akun dan isi, lalu tekan **Terapkan**. Untuk mengirim bagian yang dikecualikan ke folder lain, tekan **Pilih sisanya** setelah pekerjaan selesai. Berkas bernama sama hanya diterima setelah ukuran dan checksum cocok. Aplikasi tidak menghapus sumber lokal.
 
-**Unggah paralel** aktif secara bawaan. Jika sedikitnya dua berkas berukuran di bawah 1 MB, aplikasi bisa mengirim hingga delapan berkas kecil sekaligus dan memulai maksimal delapan kiriman per detik. Ketuk ikon informasi untuk membaca rinciannya. Bila Drive membatasi permintaan, aplikasi menghentikan pekerjaan dan menampilkan waktu tunggu dari Google atau perkiraan aplikasi. Setiap berkas terlihat sendiri di Drive. Matikan opsi ini untuk memakai unggahan normal yang bisa dilanjutkan per bagian. Tekan **Jeda** atau **Lanjutkan** di kartu atau notifikasi.
+**Unggah paralel** aktif secara bawaan mulai 16 berkas di bawah 1 MB. Batasnya bisa dipilih dari 2 hingga 8 berkas per detik. Ketuk ikon informasi untuk membaca rinciannya. Bila Drive membatasi permintaan, aplikasi menghentikan pekerjaan dan menampilkan waktu tunggu dari Google atau perkiraan aplikasi. Setiap berkas terlihat sendiri di Drive. Matikan opsi ini untuk memakai unggahan normal yang bisa dilanjutkan per bagian. Tekan **Jeda** atau **Lanjutkan** di kartu atau notifikasi.
 
 Layanan latar depan menampilkan progres dan menyediakan pembatalan. Setelah koneksi terputus, berkas kecil yang belum selesai dikirim dengan multipart bisa dikirim ulang. Unggahan normal melanjutkan dari posisi yang diakui Drive. Jika sistem menghentikan proses, buka **Unggah → Catatan pemulihan unggahan → Tinjau dan lanjutkan**. Catatan terenkripsi dihapus otomatis setelah verifikasi tujuan berhasil. [Android membatasi durasi layanan sinkronisasi data](https://developer.android.com/develop/background-work/services/fgs/timeout). Izin notifikasi bersifat opsional. Riwayat memuat maksimal 20 pekerjaan per akun. Pada **Beranda → Riwayat**, pilih **Hapus sekarang** untuk membersihkan catatan lokal akun aktif setelah konfirmasi. **Hapus otomatis** dapat diatur ke 1, 7, 30 atau 90 hari. Bawaannya nonaktif. Umur dihitung dari waktu mulai pekerjaan. Saat menyimpan pilihan, membuka kembali aplikasi atau membaca dan memperbarui riwayat akun tersebut, catatan yang sudah mencapai batas usia dibersihkan. Tidak ada layanan tambahan yang menyala terus. Selama pekerjaan berjalan, kontrol penghapusan akun tersebut dikunci. Penghapusan tidak memengaruhi berkas, akses akun, pasangan sinkronisasi atau data untuk melanjutkan unggahan.
 
@@ -52,7 +52,7 @@ Operasi Drive memeriksa rantai folder dan menolak perubahan pada `Nihilism/BACKU
 
 ## Perkakas Drive
 
-Kuota Beranda dan isi folder yang sudah dibuka disimpan sementara di memori. Drive dan pemilih tujuan menggunakan daftar yang sama pada akun yang sama. Ketuk ulang **Drive** untuk kembali ke Drive saya. Gunakan ikon muat ulang di Beranda atau folder aktif untuk memperbarui data. Jeda antarketukan muat ulang adalah lima detik. **Alat → Pengaturan → Cache** membersihkan daftar dan kuota semua akun. Tombol **Tema** saat ini hanya menampilkan pesan ketersediaan.
+Kuota Beranda dan isi folder yang sudah dibuka disimpan sementara di memori. Drive dan pemilih tujuan menggunakan daftar yang sama pada akun yang sama. Ketuk ulang **Drive** untuk kembali ke Drive saya. Gunakan ikon muat ulang di Beranda atau folder aktif untuk memperbarui data. Jeda antarketukan muat ulang adalah lima detik. **Alat → Pengaturan → Cache** membersihkan daftar dan kuota semua akun. **Tema** mengatur gaya, musim, mode tampilan, aksen dan gambar latar.
 
 Semua tindakan menggunakan akun yang terlihat di judul layar. Telusuri folder dari Drive saya. Pencarian nama menyaring isi folder saat ini. Periksa item yang akan berubah dan item yang dilewati sebelum memilih **Terapkan**.
 
