@@ -4,6 +4,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ParallelPolicyTest {
+    @Test fun rootIsNotARenameSourceButRemainsAnUploadDestination() {
+        val root = Remote("root", "Drive", FOLDER)
+        val child = Remote("child", "Folder", FOLDER, listOf("root"))
+        val state = UiState(picker = Pick.SOURCE, tool = ToolForm(Tool.RENAME),
+            choosing = Browser(path = listOf(root)))
+        assertEquals(true, state.needsSubfolder)
+        assertEquals(true, state.copy(picker = Pick.ITEM).needsSubfolder)
+        assertEquals(false, state.copy(picker = Pick.UPLOAD).needsSubfolder)
+        assertEquals(false, state.copy(choosing = Browser(path = listOf(root, child))).needsSubfolder)
+    }
+
     @Test fun onlySixteenOrMoreEligibleFilesEnableTheSelectedRate() {
         assertEquals(2..8, parallelRates)
         for (rate in 2..8) {

@@ -38,8 +38,12 @@ fun ChooseRemote(s: UiState, vm: AppModel) {
                 refresh = vm::refreshPicker, refreshing = s.refreshing)
         }
         Button({ b.folder?.let(vm::choose) }, Modifier.fillMaxWidth(), enabled = !b.loading && b.error == null && b.folder != null &&
-            (s.picker != Pick.ITEM || b.nested)) {
-            Text(stringResource(R.string.use_here))
+            !s.needsSubfolder) {
+            Text(stringResource(when {
+                !s.needsSubfolder -> R.string.use_here
+                s.picker == Pick.ITEM -> R.string.tool_choose_item
+                else -> R.string.rename_enter_folder
+            }))
         }
     }
 }

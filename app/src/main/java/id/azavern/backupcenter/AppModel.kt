@@ -70,6 +70,10 @@ data class UiState(
     val removing: String? = null
 ) {
     val busy get() = task != null
+
+    // My Drive has no parent. It can be a destination but cannot itself be renamed.
+    val needsSubfolder get() = !choosing.nested &&
+        (picker == Pick.ITEM || picker == Pick.SOURCE && tool?.type == Tool.RENAME)
 }
 
 data class ActiveTask(
@@ -210,6 +214,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun choose(item: Remote) {
         val type = current.picker ?: return
+        if (current.needsSubfolder && item.folder) return
         chooseRequest++
         change {
             val done = it.copy(picker = null, choosing = Browser())
