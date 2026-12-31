@@ -190,14 +190,6 @@ internal fun appearanceColors(options: Appearance, dark: Boolean, system: ColorS
     )
 }
 
-private val LocalPanelColor = staticCompositionLocalOf { Color.Transparent }
-
-@Composable
-internal fun Modifier.appearancePanel(): Modifier {
-    val color = LocalPanelColor.current
-    return if (color == Color.Transparent) this else background(color, MaterialTheme.shapes.extraLarge)
-}
-
 @Composable
 internal fun Wallpaper(picture: Bitmap, shade: Float, modifier: Modifier) {
     Box(modifier) {
@@ -231,16 +223,23 @@ internal fun BackupTheme(model: AppearanceModel, content: @Composable () -> Unit
     val panel = if (picture == null) Color.Transparent else colors.surface.copy(alpha = if (dark) 0.82f else 0.92f)
     val geometry = remember(options.style) { shapes.styled(options.style) }
     MaterialTheme(colorScheme = colors, typography = typography, shapes = geometry) {
-        CompositionLocalProvider(LocalStyle provides options.style, LocalPanelColor provides panel, LocalContentColor provides colors.onSurface) {
+        CompositionLocalProvider(LocalStyle provides options.style, LocalContentColor provides colors.onSurface) {
             Box(Modifier.fillMaxSize().background(colors.background)) {
                 if (picture != null) {
                     Wallpaper(picture, options.opacity, Modifier.matchParentSize())
+                    // Protect text over photographs before drawing the chosen seasonal or style layer.
+                    Spacer(Modifier.align(androidx.compose.ui.Alignment.Center)
+                        .widthIn(max = Space.pageWidth).fillMaxSize().background(panel))
+                }
+                val phase = rememberThemePhase(options.animated)
+                when (val choice = options.choice) {
+                    is Season -> SeasonArt(choice, dark, Modifier.matchParentSize(), phase)
+                    is Style -> StyleLight(choice, phase, Modifier.matchParentSize())
+                }
+                if (picture != null) {
                     Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(panel))
                     Spacer(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth()
                         .windowInsetsBottomHeight(WindowInsets.navigationBars).background(panel))
-                } else if (options.mode != ThemeMode.AMOLED) {
-                    if (options.style == Style.GLASS) GlassLight(Modifier.matchParentSize())
-                    SeasonArt(options.season, dark, Modifier.matchParentSize())
                 }
                 content()
             }

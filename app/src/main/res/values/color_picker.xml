@@ -1,0 +1,14 @@
+<resources>
+    <string name="picker_custom">Pilih warna sendiri</string>
+    <string name="picker_title">Pilih warna</string>
+    <string name="picker_before">Semula</string>
+    <string name="picker_after">Pilihan</string>
+    <string name="picker_hex">Masukkan kode HEX</string>
+    <string name="picker_hue">Rona warna</string>
+    <string name="picker_tone">Kepekatan dan kecerahan</string>
+    <string name="picker_tone_value">Kepekatan %1$d%%, kecerahan %2$d%%</string>
+    <string name="picker_more_saturated">Lebih pekat</string>
+    <string name="picker_less_saturated">Lebih pucat</string>
+    <string name="picker_brighter">Lebih terang</string>
+    <string name="picker_darker">Lebih gelap</string>
+</resources>

@@ -30,7 +30,12 @@ internal enum class ThemeMode(val key: String, val label: Int) {
     }
 }
 
-internal enum class Style(val label: Int, val rgb: Int) {
+internal sealed interface ThemeChoice {
+    val label: Int
+    val rgb: Int
+}
+
+internal enum class Style(override val label: Int, override val rgb: Int) : ThemeChoice {
     DEFAULT(R.string.style_default, MINT_RGB),
     MINIMAL(R.string.style_minimal, 0x90ADF0),
     BRUTAL(R.string.style_brutal, 0xFFDC43),
@@ -39,17 +44,21 @@ internal enum class Style(val label: Int, val rgb: Int) {
     SKEU(R.string.style_skeu, 0xE8B576)
 }
 
-internal enum class Season(val label: Int, val rgb: Int? = null) {
-    NONE(R.string.season_none),
+internal enum class Season(override val label: Int, override val rgb: Int) : ThemeChoice {
     WINTER(R.string.season_winter, 0x91D9FF),
     SPRING(R.string.season_spring, 0xF8A8CA),
     SUMMER(R.string.season_summer, 0x48DDC8),
     FALL(R.string.season_fall, 0xFFA564)
 }
 
+// Code 8 allowed two selections. Keep the season that already determined its palette.
+internal fun restoreChoice(style: String?, season: String?): ThemeChoice =
+    Season.entries.firstOrNull { it.name == season } ?:
+    Style.entries.firstOrNull { it.name == style } ?: Style.DEFAULT
+
 internal data class Appearance(
-    val style: Style = Style.DEFAULT,
-    val season: Season = Season.NONE,
+    val choice: ThemeChoice = Style.DEFAULT,
+    val animated: Boolean = false,
     val custom: Boolean = false,
     val mode: ThemeMode = ThemeMode.DARK,
     val accent: Int = MINT_RGB,
@@ -57,7 +66,9 @@ internal data class Appearance(
     val shade: Boolean = true,
     val percent: Int = DEFAULT_SHADE,
 ) {
-    val palette get() = if (custom) accent else season.rgb ?: style.rgb
+    val style get() = choice as? Style ?: Style.DEFAULT
+    val season get() = choice as? Season
+    val palette get() = if (custom) accent else choice.rgb
     val opacity get() = if (shade) percent.coerceIn(0, 100) / 100f else 0f
 }
 
@@ -70,15 +81,12 @@ internal fun parseAccent(value: String): Int? =
 
 internal data class AppearanceState(
     val options: Appearance = Appearance(),
-    val hex: String = options.palette.hexLabel(),
     val picture: Bitmap? = null,
     val hasPicture: Boolean = false,
     val loading: Boolean = true,
     val changingPicture: Boolean = false,
     val error: Int? = null,
-) {
-    val invalidHex get() = parseAccent(hex) == null
-}
+)
 
 internal class AppearanceModel(private val repository: AppearanceRepository) : ViewModel() {
     private val mutable = MutableStateFlow(AppearanceState())
@@ -108,21 +116,14 @@ internal class AppearanceModel(private val repository: AppearanceRepository) : V
         }
     }
 
-    fun edit(options: Appearance, hex: String = if (options.palette != mutable.value.options.palette)
-        options.palette.hexLabel() else mutable.value.hex) {
+    fun edit(options: Appearance) {
         val previous = mutable.value
         if (previous.loading) return
-        mutable.value = previous.copy(options = options, hex = hex)
+        mutable.value = previous.copy(options = options)
         if (options != previous.options) saves.trySend(options)
     }
 
-    fun setAccent(rgb: Int) = edit(mutable.value.options.copy(accent = rgb, custom = true), rgb.hexLabel())
-
-    fun typeHex(text: String) {
-        val rgb = parseAccent(text)
-        val options = mutable.value.options
-        edit(if (rgb == null) options else options.copy(accent = rgb, custom = true), text.take(8))
-    }
+    fun setAccent(rgb: Int) = edit(mutable.value.options.copy(accent = rgb, custom = true))
 
     fun setPicture(uri: Uri) = changePicture { repository.replace(uri) }
 

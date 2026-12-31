@@ -5,17 +5,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.innerShadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -36,7 +33,6 @@ private object Relief {
     val depth = DpOffset(0.dp, 3.dp)
     val metal = Color(0xFF8C785C)
     val steel = Color(0xFF596D94)
-    val lilac = Color(0xFFB086FF)
 }
 
 internal fun Shapes.styled(style: Style): Shapes = when (style) {
@@ -45,21 +41,6 @@ internal fun Shapes.styled(style: Style): Shapes = when (style) {
     Style.NEU -> copy(medium = large, large = extraLarge, extraLarge = RoundedCornerShape(Space.xl))
     Style.SKEU -> copy(extraLarge = large)
     else -> this
-}
-
-@Composable
-internal fun GlassLight(modifier: Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    Spacer(modifier.drawBehind {
-        fun light(x: Float, y: Float, color: Color) {
-            val center = Offset(size.width * x, size.height * y)
-            val radius = size.minDimension * 0.64f
-            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.28f), Color.Transparent),
-                center, radius), radius, center)
-        }
-        light(0.9f, 0.14f, primary)
-        light(0.07f, 0.65f, Relief.lilac)
-    })
 }
 
 @Composable

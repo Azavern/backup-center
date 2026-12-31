@@ -37,8 +37,8 @@ internal class AppearanceRepository(context: Context) {
         val style = preferences.getString("style", null)
         val season = preferences.getString("season", null)
         return Appearance(
-            style = Style.entries.firstOrNull { it.name == style } ?: Style.DEFAULT,
-            season = Season.entries.firstOrNull { it.name == season } ?: Season.NONE,
+            choice = restoreChoice(style, season),
+            animated = preferences.getBoolean("animated", false),
             custom = preferences.getBoolean("custom", false),
             mode = ThemeMode.entries.firstOrNull { it.key == mode } ?: ThemeMode.DARK,
             accent = preferences.getInt("accent", MINT_RGB).takeIf { it in 0..0xFFFFFF } ?: MINT_RGB,
@@ -51,7 +51,8 @@ internal class AppearanceRepository(context: Context) {
     fun save(options: Appearance) {
         check(preferences.edit()
             .putString("style", options.style.name)
-            .putString("season", options.season.name)
+            .putString("season", options.season?.name)
+            .putBoolean("animated", options.animated)
             .putBoolean("custom", options.custom)
             .putString("mode", options.mode.key)
             .putInt("accent", options.accent)

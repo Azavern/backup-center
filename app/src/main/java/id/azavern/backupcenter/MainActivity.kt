@@ -88,7 +88,7 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
             contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = Space.pageWidth).fillMaxSize().appearancePanel().padding(horizontal = Space.md),
+            Column(Modifier.widthIn(max = Space.pageWidth).fillMaxSize().padding(horizontal = Space.md),
                 verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Row(Modifier.fillMaxWidth().padding(top = Space.sm).heightIn(min = Space.minTarget),
                     verticalAlignment = Alignment.CenterVertically) {

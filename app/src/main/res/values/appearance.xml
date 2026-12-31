@@ -35,7 +35,8 @@
     <string name="style_glass">Glassmorphism</string>
     <string name="style_neu">Neumorphism</string>
     <string name="style_skeu">Skeuomorphism</string>
-    <string name="season_none">Tanpa musim</string>
+    <string name="appearance_choice">Pilihan tema</string>
+    <string name="appearance_motion">Animasi tema</string>
     <string name="season_winter">Winter</string>
     <string name="season_spring">Spring</string>
     <string name="season_summer">Summer</string>

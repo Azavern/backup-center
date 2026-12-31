@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,8 +25,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
@@ -63,11 +60,9 @@ internal fun ThemeScreen(model: AppearanceModel, launchPicker: (() -> Unit) -> U
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        ThemeSection(R.string.appearance_style) {
-            StyleMenu(Style.entries, options.style, { it.label }) { model.edit(options.copy(style = it)) }
-            Text(stringResource(R.string.appearance_season), style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary)
-            StyleMenu(Season.entries, options.season, { it.label }) { model.edit(options.copy(season = it)) }
+        ThemeSection(R.string.appearance_choice) {
+            StyleMenu(options.choice) { model.edit(options.copy(choice = it)) }
+            ToolSwitch(R.string.appearance_motion, options.animated) { model.edit(options.copy(animated = it)) }
         }
         ThemeSection(R.string.appearance_mode) {
             ModePicker(options.mode) { model.edit(options.copy(mode = it)) }
@@ -76,26 +71,12 @@ internal fun ThemeScreen(model: AppearanceModel, launchPicker: (() -> Unit) -> U
             ToolSwitch(R.string.appearance_dynamic, options.dynamic) { model.edit(options.copy(dynamic = it)) }
             if (!options.dynamic) {
                 AccentPicker(options.palette, model::setAccent)
-                if (options.custom || state.invalidHex) {
-                    TextButton({
-                        val reset = options.copy(custom = false)
-                        model.edit(reset, reset.palette.hexLabel())
-                    }) { Text(stringResource(R.string.appearance_reset)) }
+                CustomColorButton(options.palette, model::setAccent)
+                if (options.custom) {
+                    TextButton({ model.edit(options.copy(custom = false)) }) {
+                        Text(stringResource(R.string.appearance_reset))
+                    }
                 }
-                OutlinedTextField(
-                    value = state.hex,
-                    onValueChange = model::typeHex,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters,
-                        autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
-                    label = { Text(stringResource(R.string.appearance_hex)) },
-                    trailingIcon = { Spacer(Modifier.size(Space.icon).background(MaterialTheme.colorScheme.primary, CircleShape)) },
-                    isError = state.invalidHex,
-                    supportingText = if (state.invalidHex) {
-                        { Text(stringResource(R.string.appearance_invalid_hex)) }
-                    } else null,
-                )
             }
         }
         ThemeSection(R.string.appearance_picture) {
@@ -111,21 +92,31 @@ internal fun ThemeScreen(model: AppearanceModel, launchPicker: (() -> Unit) -> U
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> StyleMenu(entries: List<T>, selected: T, label: (T) -> Int, choose: (T) -> Unit) {
+private fun StyleMenu(selected: ThemeChoice, choose: (ThemeChoice) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton({ expanded = true }, Modifier.fillMaxWidth().heightIn(min = Space.minTarget),
             shape = MaterialTheme.shapes.medium) {
-            Text(stringResource(label(selected)), Modifier.weight(1f))
+            Text(stringResource(selected.label), Modifier.weight(1f))
             ExposedDropdownMenuDefaults.TrailingIcon(expanded)
         }
         DropdownMenu(expanded, { expanded = false }) {
-            for (item in entries) {
-                DropdownMenuItem(text = { Text(stringResource(label(item))) },
-                    trailingIcon = { if (item == selected) Icon(painterResource(R.drawable.ic_check), null) },
-                    onClick = { expanded = false; choose(item) })
-            }
+            ThemeGroup(R.string.appearance_style, Style.entries, selected) { expanded = false; choose(it) }
+            HorizontalDivider()
+            ThemeGroup(R.string.appearance_season, Season.entries, selected) { expanded = false; choose(it) }
         }
+    }
+}
+
+@Composable
+private fun ThemeGroup(title: Int, choices: List<ThemeChoice>, selected: ThemeChoice, choose: (ThemeChoice) -> Unit) {
+    Text(stringResource(title), Modifier.padding(horizontal = Space.md, vertical = Space.xs)
+        .semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    for (item in choices) {
+        DropdownMenuItem(text = { Text(stringResource(item.label)) },
+            leadingIcon = { Spacer(Modifier.size(Space.md).background(item.rgb.accentColor(), CircleShape)) },
+            trailingIcon = { if (item == selected) Icon(painterResource(R.drawable.ic_check), null) },
+            onClick = { choose(item) })
     }
 }
 
