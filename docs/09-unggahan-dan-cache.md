@@ -59,7 +59,7 @@ Catatan pemulihan terenkripsi disimpan terpisah dari cache dan riwayat. Catatan 
 - **Drive** dan **pemilih tujuan** berbagi daftar isi setiap folder per profil. Membuka Drive saya hanya membaca tingkat teratas. Subfolder baru dibaca saat dibuka. Pencarian menyaring daftar lokal.
 - Ketuk ulang tab **Drive** saat berada di dalam folder untuk kembali ke **Drive saya**. Berpindah dari tab lain mempertahankan lokasi terakhir. Tombol kembali biasa menghapus pencarian atau naik satu tingkat.
 - Tekan **Muat ulang** untuk memperbarui kuota atau folder yang sedang dibuka. Tombol muat ulang Beranda, Drive, dan pemilih berbagi jeda lima detik. Membuka folder baru tetap bisa dilakukan. [Pembaruan nama dan foto Google](06-akses-google.md) memiliki aturan tersendiri.
-- Buka **Alat → Pengaturan → Cache** untuk melihat jumlah ringkasan, daftar folder, dan item yang tersimpan, lalu tekan **Bersihkan cache**. Penghapusan berlaku untuk semua profil. Tombol tengah membawa Anda ke **Beranda**. Tombol **Tema** membuka [pengaturan tampilan](14-perubahan-0.4.md#tema).
+- Buka **Alat → Pengaturan → Cache** untuk melihat jumlah ringkasan, daftar folder, dan item yang tersimpan, lalu tekan **Bersihkan cache**. Penghapusan berlaku untuk semua profil. Tombol tengah membawa Anda ke **Beranda**. Tombol **Tema** membuka [pengaturan tampilan](15-perubahan-0.5.md#tema).
 
 Cache ini hanya berada di memori. Saat aplikasi tidak lagi terlihat, cache dibersihkan, kecuali selama rotasi dan pemilihan berkas atau folder unggahan di Android. Menghapus cache tidak menghapus data akun, berkas, sesi unggah, atau riwayat. Aktivitas transfer tidak berhenti ketika pengguna meninggalkan layar.
 

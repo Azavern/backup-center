@@ -4,7 +4,7 @@ Aplikasi Android untuk mengelola beberapa akun Google Drive. Minimum Android 12 
 
 [Halaman aplikasi](https://backup.sailox.my.id/) · [Kebijakan privasi](https://backup.sailox.my.id/privasi.html) · [Panduan unggah dan pemulihan](docs/09-unggahan-dan-cache.md) · [Persiapan verifikasi OAuth](docs/08-verifikasi-oauth.md)
 
-Debug saat ini bernama **0.4.0-debug** dengan kode versi 8. Versi rilis pertama disiapkan sebagai **1.0.0**. Nomor 1.0.0 sampai 1.3.0 di laporan lama merujuk ke APK debug terdahulu. Baca [panduan tema dan operasi massal](docs/14-perubahan-0.4.md) dan [panduan kuota](docs/12-perkakas-dan-kuota.md).
+Debug saat ini bernama **0.5.0-debug** dengan kode versi 9. Versi rilis pertama disiapkan sebagai **1.0.0**. Nomor 1.0.0 sampai 1.3.0 di laporan lama merujuk ke APK debug terdahulu. Baca [panduan tema dan operasi massal](docs/15-perubahan-0.5.md) dan [panduan kuota](docs/12-perkakas-dan-kuota.md).
 
 ## Akun
 
@@ -52,13 +52,15 @@ Operasi Drive memeriksa rantai folder dan menolak perubahan pada `Nihilism/BACKU
 
 ## Perkakas Drive
 
-Kuota Beranda dan isi folder yang sudah dibuka disimpan sementara di memori. Drive dan pemilih tujuan menggunakan daftar yang sama pada akun yang sama. Ketuk ulang **Drive** untuk kembali ke Drive saya. Gunakan ikon muat ulang di Beranda atau folder aktif untuk memperbarui data. Jeda antarketukan muat ulang adalah lima detik. **Alat → Pengaturan → Cache** membersihkan daftar dan kuota semua akun. **Tema** mengatur gaya, musim, mode tampilan, aksen dan gambar latar.
+Kuota Beranda dan isi folder yang sudah dibuka disimpan sementara di memori. Drive dan pemilih tujuan menggunakan daftar yang sama pada akun yang sama. Ketuk ulang **Drive** untuk kembali ke Drive saya. Gunakan ikon muat ulang di Beranda atau folder aktif untuk memperbarui data. Jeda antarketukan muat ulang adalah lima detik. **Alat → Pengaturan → Cache** membersihkan daftar dan kuota semua akun. **Tema** menyediakan pilihan satu gaya atau satu musim, animasi opsional, gambar latar pribadi, serta pemilih warna dengan masukan HEX opsional.
 
 Semua tindakan menggunakan akun yang terlihat di judul layar. Telusuri folder dari Drive saya. Pencarian nama menyaring isi folder saat ini. Periksa item yang akan berubah dan item yang dilewati sebelum memilih **Terapkan**.
 
 - **Ganti nama** menerima satu berkas atau folder. Untuk banyak item, pilih **Ganti teks** atau **Pola**, jenis item dan apakah subfolder ikut diproses. Urutan angka dan huruf bisa menggantikan nama, mendahului, menyela atau mengikuti nama lama.
 - **Salin folder** menyalin isi folder dan melewati pintasan. Gunakan **Tautan sumber** dan **Tautan tujuan** untuk folder bersama. Akun aktif memerlukan izin menyalin di sumber dan menambah item di tujuan. Menjalankan ulang operasi melewati salinan yang sesuai. Nama ganda, perbedaan jenis dan asal salinan yang berbeda menghentikan operasi.
 - **Rapikan berkas** mengelompokkan menurut jenis atau ekstensi dan dapat mengganti nama saat memindahkan. Pilihan **Judul anime** mengenali pola seperti `[NEW] Alpha - Episode 01.mp4` dan `Alpha - Episode 12 [END].mp4`. Pilih folder tujuan berisi kelompok judul yang sudah ada. Nilai terbaik harus tunggal dan lebih besar dari ambang, dengan nilai bawaan 90.
+
+Pada pratinjau **Ganti nama**, **Salin folder** dan **Rapikan berkas**, aktifkan **Mode paralel** mulai 16 berkas yang perlu diproses. Pilih batas 2 sampai 8 berkas per detik. Satu aplikasi hanya menjalankan satu pekerjaan tulis Drive pada satu waktu, termasuk saat transfer dijeda. Lihat [cara aplikasi mencegah hasil ganda](docs/15-perubahan-0.5.md#pencegahan-duplikasi).
 
 ## Sinkronisasi dan ZIP
 

@@ -2,6 +2,8 @@
 
 **29–30 Desember 2026 · Redmi Note 11 · Android 12 dan pengujian lokal**
 
+**0.5.0-debug · kode 9** menambahkan [Rapikan berkas paralel, animasi dan pemilih warna](15-perubahan-0.5.md). Pengujian kode 9 dilakukan secara lokal tanpa HP atau akun Drive nyata.
+
 **0.4.0-debug · kode 8** menambahkan [progres langsung, operasi paralel dan tema](14-perubahan-0.4.md).
 
 **0.3.0-debug · kode 7** menggunakan [penomoran baru, pembatasan permintaan dan perkakas yang diperbarui](12-perkakas-dan-kuota.md). [Hasil uji kode 7](13-uji-0.3.0.md) merangkum pengujian lokal dan di HP. Target rilis pertama adalah **1.0.0**. Versi di bawah adalah nama build debug saat pengujian berlangsung.

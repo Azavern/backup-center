@@ -65,7 +65,7 @@ Untuk dua cara terakhir, pilih berkas, folder atau keduanya. Sakelar **Sertakan 
 
 Pilih dua folder terpisah. **Jenis** mengelompokkan ke folder seperti Gambar dan Video. **Ekstensi** mengelompokkan ke JPG, MP4 dan seterusnya. Folder yang perlu dibuat muncul di pratinjau. **Judul anime** tetap mengenali pola episode, kelompok angka, film, dan judul terdekat dengan skor tunggal di atas ambang. Mode ini memakai struktur koleksi yang sudah ada.
 
-Aktifkan **Ganti nama saat memindahkan** untuk memakai editor pola yang sama. Aplikasi menentukan kelompok dari nama asli, lalu mengirim nama dan tujuan baru dalam satu perubahan per berkas. Pekerjaan berjalan berurutan agar pemeriksaan bentrok dan penghentian saat ditolak tetap konsisten. Hanya berkas langsung di sumber yang dipindah. Folder dan pintasan dilewati.
+Aktifkan **Ganti nama saat memindahkan** untuk memakai editor pola yang sama. Aplikasi menentukan kelompok dari nama asli, lalu mengirim nama dan tujuan baru dalam satu perubahan per berkas. Mulai [kode 9](15-perubahan-0.5.md), pratinjau menawarkan mode paralel bila minimal 16 berkas dapat dipindahkan. Nomor dan nama ditentukan saat pratinjau, lalu pembuatan folder berjalan berurutan. Hanya berkas langsung di sumber yang dipindah. Folder dan pintasan dilewati.
 
 ## Salin folder antarakun
 
