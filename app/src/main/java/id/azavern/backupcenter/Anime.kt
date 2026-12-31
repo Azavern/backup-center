@@ -29,45 +29,55 @@ private data class Route(val directory: Remote, val group: Remote? = null) {
     fun parents(target: List<Remote>) = if (group != null) listOf(group) + target else target
 }
 
-private data class FileMove(val file: Remote, val route: Route, val next: String)
+private sealed interface OrganizerStep
+private data class PrepareFolder(val route: Route, val first: Remote) : OrganizerStep
+private data class FileMove(val file: Remote, val route: Route, val next: String) : OrganizerStep
 
 private data class OrganizerPlan(
     val request: OrganizerRequest,
     val source: List<Remote>,
     val target: List<Remote>,
     override val lines: List<PreviewLine>,
-    val moves: List<FileMove>
-) : DrivePlan {
+    val steps: List<OrganizerStep>
+) : ParallelToolPlan {
     override val account get() = request.account
     override val title get() = target.first().name
+    override val parallelFiles = steps.count { it is FileMove }
 
-    override fun apply(drive: WritableDrive): Int {
-        if (moves.isEmpty()) return 0
+    override fun execute(drive: ToolRun): Int {
+        if (steps.isEmpty()) return 0
         if (request.preview(drive) != this) changed()
-        val created = mutableMapOf<String, Remote>()
-        moves.forEachIndexed { index, (file, route, next) ->
-            if (index > 0) Thread.sleep(300)
+        // Only the owner creates folders, after all prior workers have drained.
+        // Files never race to resolve a missing route or assign a sequence number.
+        val created = mutableMapOf<Route, Remote>()
+        drive.forEach(steps, { it is PrepareFolder }, serialDelayMs = 300) { step ->
+            if (step is PrepareFolder) {
+                val route = step.route
+                val parent = target.first().id
+                if (route in created || drive.branch(step.first.id) != listOf(step.first) + source ||
+                    drive.branch(parent) != target) changed()
+                protect(listOf(route.directory) + target)
+                if (drive.children(parent).any { it.name.trim().equals(route.path, ignoreCase = true) }) changed()
+                val folder = drive.create(parent, route.path)
+                if (!folder.folder || folder.id.isBlank() || folder.name != route.path ||
+                    folder.parents != listOf(parent)) changed()
+                created[route] = folder
+                return@forEach
+            }
+            val (file, route, next) = step as FileMove
             val from = drive.branch(file.id)
             protect(from)
             if (from != listOf(file) + source) changed()
-            val destination = if (!route.create) route.directory else created.getOrPut(route.path) {
-                val parent = target.first().id
-                if (drive.branch(parent) != target) changed()
-                protect(listOf(route.directory) + target)
-                if (drive.children(parent).any { it.name.trim().equals(route.path, ignoreCase = true) }) changed()
-                drive.create(parent, route.path).also {
-                    if (!it.folder || it.name != route.path || it.parents != listOf(parent)) changed()
-                }
-            }
+            val destination = if (route.create) created.getValue(route) else route.directory
             val to = drive.branch(destination.id)
             protect(to)
             if (to != listOf(destination) + route.parents(target)) changed()
-            if (drive.children(destination.id).named(next) != null) changed()
+            if (drive.childNamed(destination.id, next) != null) changed()
             val moved = if (next == file.name) drive.move(file.id, source.first().id, destination.id)
                 else drive.renameAndMove(file.id, source.first().id, destination.id, next)
             if (moved.id != file.id || moved.name != next || moved.parents != listOf(destination.id)) changed()
         }
-        return moves.size + created.size
+        return steps.size
     }
 }
 
@@ -93,7 +103,7 @@ private data class OrganizerRequest(
             .groupBy { it.name.trim().lowercase() }
         val titles = mutableMapOf<String, List<Remote>>()
         val names = mutableMapOf<Route, MutableSet<String>>()
-        val moves = mutableListOf<FileMove>()
+        val steps = mutableListOf<OrganizerStep>()
         val lines = mutableListOf<PreviewLine>()
         var serial = 0
 
@@ -131,20 +141,23 @@ private data class OrganizerRequest(
             val next = pattern?.render(file.name, false, serial++) ?: file.name
             val reserved = names.getOrPut(route) {
                 if (route.create) {
+                    steps.add(PrepareFolder(route, file))
                     lines.add(PreviewLine(route.path, R.string.create_folder))
                     mutableSetOf()
                 } else drive.children(destination.id).mapTo(mutableSetOf()) { it.name }
             }
             if (!reserved.add(next)) return skip(R.string.anime_plan_duplicate)
-            moves.add(FileMove(file, route, next))
+            steps.add(FileMove(file, route, next))
             return if (file.name == next) PreviewLine(file.name, R.string.anime_plan_move, route.path)
                 else PreviewLine(file.name, R.string.organize_rename_move, "${route.path}/$next")
         }
 
         val children = drive.children(from.first().id)
+        val seen = mutableSetOf<String>()
+        if (children.any { !seen.add(it.id) }) throw Problem(R.string.drive_incomplete_list)
         val ordered = if (pattern == null) children else children.inNamingOrder()
         for (item in ordered) lines.add(line(item))
-        return OrganizerPlan(this, from, to, lines, moves)
+        return OrganizerPlan(this, from, to, lines, steps)
     }
 }
 

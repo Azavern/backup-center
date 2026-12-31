@@ -84,21 +84,26 @@ private fun buildClone(drive: Drive, account: String, source: String, target: St
         throw Problem(R.string.clone_nested)
     }
     val steps = mutableListOf<CloneStep>()
-    val visited = mutableSetOf<String>()
+    val visited = mutableSetOf(from.first().id)
 
     fun scan(sourceId: String, destination: Remote?, branch: List<Remote>, prefix: String) {
-        if (!visited.add(sourceId)) throw Problem(R.string.drive_bad_path)
         protect(branch)
         drive.cloneAccess?.requireFolder(sourceId, target = false)
         if (destination != null) drive.cloneAccess?.requireFolder(destination.id, target = true)
         val items = drive.children(sourceId)
         if (items.map { it.name }.toSet().size != items.size) throw Problem(R.string.clone_duplicate)
-        val matches = destination?.let { drive.children(it.id).groupBy(Remote::name) }.orEmpty()
+        val children = destination?.let { drive.children(it.id) }.orEmpty()
+        val matches = children.groupBy(Remote::name)
+        val origins = children.filter { it.cloneSource != null }.groupBy(Remote::cloneSource)
         for (item in items) {
-            if (item.parents != listOf(sourceId)) throw Problem(R.string.drive_bad_path)
+            if (!visited.add(item.id) || item.parents != listOf(sourceId)) throw Problem(R.string.drive_bad_path)
             if (item.id == to.first().id) throw Problem(R.string.clone_nested)
             val path = prefix + item.name
             val existing = if (item.shortcut) null else matches[item.name]?.named(item.name)
+            // Renaming a prior copy should never make a second copy appear on rerun.
+            if (!item.folder && !item.shortcut && origins[item.id].orEmpty().any { it.id != existing?.id }) {
+                throw Problem(R.string.clone_already_copied)
+            }
             steps += CloneStep(item, existing, path)
             if (item.folder) {
                 if (existing != null && !existing.folder) throw Problem(R.string.clone_conflict)

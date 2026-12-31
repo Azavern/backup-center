@@ -56,6 +56,11 @@ internal class ToolRun(
         }
     }
 
+    override fun children(parent: String): List<Remote> {
+        checkActive()
+        return drive.children(parent)
+    }
+
     override fun childNamed(parent: String, name: String): Remote? {
         checkActive()
         return drive.childNamed(parent, name)
@@ -94,6 +99,16 @@ internal class ToolRun(
     fun copy(id: String, parent: String, name: String): Remote {
         beforeWrite()
         return drive.copy(id, parent, name)
+    }
+
+    fun move(id: String, from: String, to: String): Remote {
+        beforeWrite()
+        return drive.move(id, from, to)
+    }
+
+    fun renameAndMove(id: String, from: String, to: String, name: String): Remote {
+        beforeWrite()
+        return drive.renameAndMove(id, from, to, name)
     }
 
     fun <T> forEach(items: List<T>, folder: (T) -> Boolean, serialDelayMs: Long = 0, action: (T) -> Unit) {

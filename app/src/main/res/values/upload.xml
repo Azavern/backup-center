@@ -32,7 +32,7 @@
     <string name="send_file">Unggah berkas</string>
     <string name="verify_file">Isi sama? Lewati. Berbeda? Hentikan.</string>
     <string name="preview_changed">Data berubah. Ulangi pratinjau.</string>
-    <string name="job_busy">Tunggu selesai atau batalkan pekerjaan.</string>
+    <string name="job_busy">Pekerjaan lain belum selesai.</string>
     <string name="job_history">Riwayat</string>
     <string name="job_empty">Belum ada pekerjaan</string>
     <string name="job_empty_body">Unggahan, sinkronisasi, dan arsip berkala.</string>

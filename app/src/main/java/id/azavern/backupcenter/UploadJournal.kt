@@ -177,12 +177,27 @@ internal class UploadRecord(
     internal val sessionKey get() = "$key.sessions"
     private val positions = items.indices.associateBy { items[it].uri }
     private val loaded = mutableMapOf<Int, Map<Int, ItemState>>()
+    // The reverse index spans every 100-file reservation and survives recovery via the journal.
+    private val owners = mutableMapOf<String, Int>()
+    private var indexed = false
     private var closed = false
+
+    private fun indexOwners() {
+        if (indexed) return
+        for (number in pages(items.size, PROGRESS_PAGE)) {
+            for ((pos, state) in page(number)) {
+                val id = state.reserved ?: state.remote?.id ?: continue
+                if (state.remote != null && state.remote.id != id || owners.getOrPut(id) { pos } != pos) changed()
+            }
+        }
+        indexed = true
+    }
 
     @Synchronized
     internal fun close() {
         closed = true
         loaded.clear()
+        owners.clear()
     }
 
     @Synchronized
@@ -198,11 +213,14 @@ internal class UploadRecord(
 
     @Synchronized
     fun reserve(ids: Map<String, String>) = journalData {
+        indexOwners()
+        if (ids.values.toSet().size != ids.size) changed()
         val changes = mutableMapOf<Int, ItemState>()
         for ((uri, reserved) in ids) {
             val pos = position(uri)
             val previous = state(pos)
             checkedDriveId(reserved)
+            if (owners[reserved]?.let { it != pos } == true) changed()
             if (previous == null) changes[pos] = ItemState(reserved)
             else if (previous.reserved != reserved) changed()
         }
@@ -215,7 +233,10 @@ internal class UploadRecord(
     fun mark(uri: String, remote: Remote) = journalData {
         val pos = position(uri)
         val local = items[pos]
+        indexOwners()
+        if (owners[remote.id]?.let { it != pos } == true) changed()
         val previous = state(pos) ?: ItemState()
+        if (previous.remote != null && previous.remote != remote) changed()
         if (local.name != remote.name || local.folder != remote.folder ||
             previous.reserved != null && previous.reserved != remote.id) changed()
         if (previous.remote != remote) {
@@ -247,5 +268,6 @@ internal class UploadRecord(
         }
         vault.write("$key.progress.$number", rows.toString())
         loaded[number] = changes
+        for ((pos, item) in changes) (item.reserved ?: item.remote?.id)?.let { owners[it] = pos }
     }
 }

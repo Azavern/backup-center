@@ -123,6 +123,27 @@ class UploadJournalTest {
         assertTrue(folder.root.listFiles()!!.isEmpty())
     }
 
+    @Test fun reservationHasOnlyOneOwnerEvenAcrossBatchesAndRestart() {
+        val files = List(130) { photo.copy(name = "shot$it.jpg", uri = "image$it") }
+        val initial = journal.open("A", target, files)
+        val id = "reservedId"
+        assertThrows(Problem::class.java) {
+            initial.reserve(mapOf(files.first().uri to id, files.last().uri to id))
+        }
+        assertNull(initial.reserved(files.first().uri))
+        initial.reserve(mapOf(files.first().uri to id))
+        val restored = UploadJournal(vault).open("A", target, files)
+        assertThrows(Problem::class.java) { restored.reserve(mapOf(files.last().uri to id)) }
+        assertThrows(Problem::class.java) {
+            restored.mark(files.last().uri, uploaded.copy(id = id, name = files.last().name))
+        }
+        assertNull(restored.reserved(files.last().uri))
+        val result = uploaded.copy(id = id, name = files.first().name)
+        restored.mark(files.first().uri, result)
+        restored.mark(files.first().uri, result)
+        assertEquals(1, restored.completedCount())
+    }
+
     @Test fun failedWriteOrConflictingReservationCannotPublishAnAcknowledgement() {
         var fail = false
         val store = UploadJournal(AccountVault({ folder.root }) { writing ->

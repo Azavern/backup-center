@@ -11,6 +11,7 @@ fun planUpload(drive: Drive, target: String, items: List<Local>): List<UploadIte
     if (!destination.first().folder) throw Problem(R.string.local_target_error)
     protect(destination)
     val localUris = mutableSetOf<String>()
+    val remoteIds = mutableSetOf<String>()
 
     fun plan(level: List<Local>, parent: Remote?, branch: List<Remote>): List<UploadItem> {
         val byName = parent?.let { drive.children(it.id).groupBy(Remote::name) }.orEmpty()
@@ -21,7 +22,7 @@ fun planUpload(drive: Drive, target: String, items: List<Local>): List<UploadIte
             val match = byName[item.name]?.named(item.name)
             if (match != null) {
                 if (match.folder != item.folder || match.shortcut) throw Problem(R.string.local_type_conflict)
-                if (match.parents != listOf(parent?.id) || branch.any { it.id == match.id }) {
+                if (!remoteIds.add(match.id) || match.parents != listOf(parent?.id) || branch.any { it.id == match.id }) {
                     throw Problem(R.string.drive_bad_path)
                 }
                 if (!item.folder && match.size != null && match.size != item.size) {

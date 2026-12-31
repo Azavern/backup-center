@@ -145,8 +145,9 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                     screen.picker != null -> ChooseRemote(screen, model)
                     screen.preview != null -> Review(screen.preview, model::approve, model::selectRename, model::allowLargeArchive) {
                         val plan = screen.preview
-                        if (plan is DrivePlan && (screen.tool?.type == Tool.CLONE ||
-                            screen.tool?.type == Tool.RENAME && screen.tool.renameMode != RenameMode.ONE)) {
+                        if (plan is ParallelToolPlan && screen.tool?.let {
+                            it.type != Tool.RENAME || it.renameMode != RenameMode.ONE
+                        } == true) {
                             ParallelChoice(false, plan.parallelFiles, screen.toolsParallel, screen.toolsRate,
                                 { explain = true }, { value -> model.change { it.copy(toolsParallel = value) } },
                                 model::setToolsRate)

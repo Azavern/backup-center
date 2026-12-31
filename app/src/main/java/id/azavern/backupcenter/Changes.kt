@@ -114,11 +114,11 @@ data class ToolForm(
 
 data class Outcome(val plan: Plan, val count: Int, val error: Int? = null, val advice: RetryAdvice? = null)
 
-fun Operations.perform(plan: DrivePlan, requestedRate: Int, report: (Int, String) -> Unit): Outcome {
+fun Operations.perform(plan: DrivePlan, requestedRate: Int, report: (Int, String) -> Unit): Outcome = writes.run {
     val rate = effectiveRate(plan.parallelFiles, requestedRate)
     val session = drive(plan.account)
     val target = if (rate > 1) GoogleDrive(plan.account, session.transport.forQueue()) else session
-    return runChanges(plan, Changes(target), rate, report)
+    runChanges(plan, Changes(target), rate, report)
 }
 
 internal fun runChanges(

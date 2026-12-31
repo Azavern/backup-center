@@ -111,7 +111,7 @@ class Transfers(context: Context, vault: AccountVault) {
     val state: StateFlow<Progress?> = mutable.asStateFlow()
     private var active: Session? = null
 
-    fun start(account: String, kind: String, displayName: String, task: (Reporter) -> Unit) {
+    internal fun start(account: String, kind: String, displayName: String, task: (Reporter) -> Unit): Job {
         if (active != null) throw Problem(R.string.job_busy)
         val initial = Progress(account, JobEntry(kind, System.currentTimeMillis(), "running"), displayName = displayName)
         val session = Session(initial)
@@ -123,7 +123,7 @@ class Transfers(context: Context, vault: AccountVault) {
         } catch (_: RuntimeException) {
             session.failure = R.string.transfer_launch
         }
-        session.worker = scope.launch {
+        val worker = scope.launch {
             val result = try {
                 session.failure?.let { throw Problem(it) }
                 withContext(Dispatchers.IO) { record(initial) }
@@ -166,6 +166,8 @@ class Transfers(context: Context, vault: AccountVault) {
             active = null
             mutable.value = final
         }
+        session.worker = worker
+        return worker
     }
 
     internal fun pending(id: String): Progress? = active?.takeIf { it.id == id }?.initial

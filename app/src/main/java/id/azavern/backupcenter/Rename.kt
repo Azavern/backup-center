@@ -100,14 +100,13 @@ private data class RenameRequest(
     private fun bulk(drive: Drive, root: List<Remote>): RenamePlan {
         val lines = mutableListOf<PreviewLine>()
         val changes = mutableListOf<RenameStep>()
-        val visited = mutableSetOf<String>()
+        val visited = mutableSetOf(root.first().id)
         val folders = ArrayDeque<List<Remote>>()
         var serial = 0
         folders.addLast(root)
         while (folders.isNotEmpty()) {
             val parents = folders.removeLast()
             val folder = parents.first()
-            if (!visited.add(folder.id)) throw Problem(R.string.drive_bad_path)
             protect(parents)
             val prefix = parents.take(parents.size - root.size).asReversed()
                 .joinToString("") { it.name + "/" }
@@ -115,7 +114,7 @@ private data class RenameRequest(
             // Never depend on another change freeing up a name at just the right time.
             val names = items.mapTo(mutableSetOf()) { it.name }
             for (item in items) {
-                if (item.parents != listOf(folder.id)) throw Problem(R.string.drive_bad_path)
+                if (!visited.add(item.id) || item.parents != listOf(folder.id)) throw Problem(R.string.drive_bad_path)
                 val eligible = !item.shortcut && when (scope) {
                     RenameScope.FILES -> !item.folder
                     RenameScope.FOLDERS -> item.folder

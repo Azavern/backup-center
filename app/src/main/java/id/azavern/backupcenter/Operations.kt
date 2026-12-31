@@ -170,6 +170,7 @@ class Operations(
     val archiveSpace: () -> Long,
     val tempArchive: () -> java.io.File
 ) {
+    internal val writes = DriveWriteGate()
     internal val resumable = Resumable(accounts, vault)
     internal val journal = UploadJournal(vault)
     val config = Mappings(vault)
@@ -202,7 +203,9 @@ class Operations(
     }
 
     fun start(plan: TransferPlan, displayName: String) {
-        transfers.start(plan.account, plan.kind, displayName) { reporter -> plan.execute(this, reporter) }
+        writes.launch {
+            transfers.start(plan.account, plan.kind, displayName) { reporter -> plan.execute(this, reporter) }
+        }
     }
 
     fun remove(name: String) {

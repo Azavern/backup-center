@@ -7,4 +7,5 @@
     <string name="clone_duplicate">Bedakan nama ganda di sumber.</string>
     <string name="clone_conflict">Nama tujuan sama, tetapi jenis atau sumbernya berbeda. Periksa folder tujuan.</string>
     <string name="clone_unverified">Salinan belum terverifikasi. Periksa tujuan.</string>
+    <string name="clone_already_copied">Salinan sebelumnya berbeda nama.</string>
 </resources>
