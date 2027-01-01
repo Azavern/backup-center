@@ -22,13 +22,15 @@ Buka **Alat → Pengaturan → Tema → Musik latar**. Ada tiga pilihan.
 | Fall | `autumn-` | Before the First Frost |
 | Netral | `general-` | From Frost to Firelight |
 
+Mulai versi 0.7, [volume musik](18-navigasi-dan-volume.md) dapat diatur terpisah dari volume media HP.
+
 Lagu diulang dari berkas lokal. Pemutar hanya aktif selama aplikasi berada di depan. Saat aktivitas dijeda, pemutar melepas sumber daya dan menyimpan posisi di memori. Jika lagu yang sama dilanjutkan dalam sesi itu, pemutar kembali ke posisi tersebut. Animasi dan musik memiliki pengaturan terpisah.
 
 ## Mengikuti tanggal
 
 Aktifkan **Musim otomatis** untuk memakai tanggal lokal HP. Tahan baris sakelar **2 detik** untuk membuka pilihan jadwal. Memilih jadwal hanya mengubah kalender. Ketuk sakelar seperti biasa untuk mengaktifkan atau mematikan pergantian otomatis.
 
-| Musim | Ikut Iklam Asli (bawaan) | Ikut Industri Anime |
+| Musim | Ikut Iklim Asli (bawaan) | Ikut Industri Anime |
 | --- | --- | --- |
 | Winter | 1 Desember – 28 atau 29 Februari | 1 Januari – 31 Maret |
 | Spring | 1 Maret – 31 Mei | 1 April – 30 Juni |
