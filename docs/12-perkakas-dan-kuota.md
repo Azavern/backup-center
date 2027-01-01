@@ -50,7 +50,7 @@ Putus koneksi tanpa balasan HTTP ditangani terpisah. Unggahan bisa menunggu jari
 
 - **Satu nama** untuk satu berkas atau nama folder itu sendiri.
 - **Ganti teks** untuk mencari teks persis dalam nama. Pengganti kosong menghapus bagian tersebut.
-- **Pola** untuk membuat urutan. Isi label `anime-`, mulai dari 1 dan panjang minimal 3. Pilih **001, 002** untuk `anime-001.mp4`, `anime-002.mp4`, atau **aaa, aab** untuk `anime-aaa.mp4`, `anime-aab.mp4`. Opsi **Teks saja** memakai label tanpa nomor.
+- **Pola** untuk membuat urutan. Isi label `film-`, mulai dari 1 dan panjang minimal 3. Pilih **001, 002** untuk `film-001.mp4`, `film-002.mp4`, atau **aaa, aab** untuk `film-aaa.mp4`, `film-aab.mp4`. Opsi **Teks saja** memakai label tanpa nomor.
 
 Untuk dua cara terakhir, pilih berkas, folder atau keduanya. Sakelar **Sertakan isi subfolder** menentukan apakah aplikasi turun ke tingkat berikutnya. Nama folder sumber tetap sama. Pola mempertahankan ekstensi berkas dan mengurutkan angka secara alami, sehingga episode 2 mendahului episode 10. Urutan berlanjut antar folder. Pratinjau menentukan nomor sebelum perubahan dijalankan. Item terdalam diganti lebih dulu agar jalur induknya masih valid. Bentrok nama menghentikan pratinjau.
 
@@ -63,7 +63,7 @@ Untuk dua cara terakhir, pilih berkas, folder atau keduanya. Sakelar **Sertakan 
 
 ## Rapikan berkas
 
-Pilih dua folder terpisah. **Jenis** mengelompokkan ke folder seperti Gambar dan Video. **Ekstensi** mengelompokkan ke JPG, MP4 dan seterusnya. Folder yang perlu dibuat muncul di pratinjau. **Judul anime** tetap mengenali pola episode, kelompok angka, film, dan judul terdekat dengan skor tunggal di atas ambang. Mode ini memakai struktur koleksi yang sudah ada.
+Pilih dua folder terpisah. **Jenis** mengelompokkan ke folder seperti Gambar dan Video. **Ekstensi** mengelompokkan ke JPG, MP4 dan seterusnya. Folder yang perlu dibuat muncul di pratinjau. **Judul film** tetap mengenali pola episode, kelompok angka, film, dan judul terdekat dengan skor tunggal di atas ambang. Mode ini memakai struktur koleksi yang sudah ada.
 
 Aktifkan **Ganti nama saat memindahkan** untuk memakai editor pola yang sama. Aplikasi menentukan kelompok dari nama asli, lalu mengirim nama dan tujuan baru dalam satu perubahan per berkas. Mulai [kode 9](15-perubahan-0.5.md), pratinjau menawarkan mode paralel bila minimal 16 berkas dapat dipindahkan. Nomor dan nama ditentukan saat pratinjau, lalu pembuatan folder berjalan berurutan. Hanya berkas langsung di sumber yang dipindah. Folder dan pintasan dilewati.
 

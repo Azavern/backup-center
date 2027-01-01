@@ -13,7 +13,7 @@ Latar belakang sekarang menyambung sampai tepi layar. Isi yang masih dapat digul
 ## Rapikan berkas
 
 1. Buka **Alat → Rapikan berkas**. Pilih dua folder terpisah.
-2. Pilih **Jenis**, **Ekstensi**, atau **Judul anime**. Bila perlu, aktifkan **Ganti nama saat memindahkan**.
+2. Pilih **Jenis**, **Ekstensi**, atau **Judul film** (sebelumnya **Judul anime**). Bila perlu, aktifkan **Ganti nama saat memindahkan**.
 3. Periksa hasil di **Pratinjau**. Untuk sedikitnya 16 berkas yang siap dipindah, aktifkan **Mode paralel** dan pilih batas 2 sampai 8 per detik.
 4. Tekan **Terapkan**. Angka progres mencakup pembuatan folder yang diperlukan.
 
