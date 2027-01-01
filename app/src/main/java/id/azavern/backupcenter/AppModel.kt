@@ -665,7 +665,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
             current.removing != null -> change { it.copy(removing = null) }
             current.discardRequest != null -> change { it.copy(discardRequest = null) }
             current.askCancel -> change { it.copy(askCancel = false) }
-            current.settings -> change { it.copy(settings = false, theme = false) }
+            current.settings -> go(Tab.HOME)
             current.editingProfile != null -> change { it.copy(editingProfile = null, profilePhoto = null) }
             current.showJobs -> {
                 change { it.copy(showJobs = false) }

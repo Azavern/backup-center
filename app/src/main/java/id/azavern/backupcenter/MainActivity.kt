@@ -1,6 +1,8 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
@@ -129,8 +131,15 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                             stringResource(screen.error ?: R.string.unavailable), R.drawable.ic_warning,
                             stringResource(R.string.retry), model::load)
                     }
-                    screen.settings && screen.theme -> ThemeScreen(appearance, model::launchPicker, model::pickerReturned)
-                    screen.settings -> CacheScreen(screen.cache, model::clearCache) { model.go(Tab.UPLOAD) }
+                    screen.settings -> SwipePages(
+                        selected = if (screen.theme) 1 else 0,
+                        count = 2,
+                        enabled = !screen.busy,
+                        select = { model.switchSettings(it == 1) },
+                    ) { page ->
+                        if (page == 0) CacheScreen(screen.cache, model::clearCache) { model.go(Tab.UPLOAD) }
+                        else ThemeScreen(appearance, model::launchPicker, model::pickerReturned)
+                    }
                     screen.editingProfile != null -> editor.SaveableStateProvider("editor") {
                         val profile = screen.registry.profiles.firstOrNull { it.name == screen.editingProfile }
                         if (profile != null) ProfileEditor(profile, model::saveProfile, model::refreshProfile,
@@ -158,22 +167,30 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                         screen.registry.profiles.find { it.name == screen.draft.reconnect }?.email,
                         model::googleAuthorized, model::googleError,
                         { draft -> model.change { it.copy(draft = draft) } }, model::saveAccount)
-                    else -> tabs.SaveableStateProvider(screen.tab.name + ":" + screen.registry.active) {
-                        when {
-                            screen.tab == Tab.ACCOUNTS -> Profiles(screen.registry,
-                                model::openImport, model::select, model::primary, model::reconnect,
-                                { name -> model.change { it.copy(removing = name) } }, screen.disconnected, model::editProfile)
-                            screen.tab == Tab.HOME -> Home(screen.registry, screen.quota, screen.quotaLoading,
-                                screen.quotaError, screen.quotaAdvice, model::refresh, screen.refreshing, model::go, model::openImport) { LatestJob(screen, model::jobs) }
-                            screen.tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup, model::openSettings,
-                                screen.registry.active != null, model::openImport)
-                            screen.registry.active == null -> Column(Modifier.pageScroll()) {
-                                EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
-                                    action = stringResource(R.string.add_account), onClick = model::openImport)
+                    else -> SwipePages(
+                        selected = screen.tab.ordinal,
+                        count = Tab.entries.size,
+                        enabled = !screen.busy,
+                        select = { model.go(Tab.entries[it]) },
+                    ) { page ->
+                        val tab = Tab.entries[page]
+                        tabs.SaveableStateProvider(tab.name + ":" + screen.registry.active) {
+                            when {
+                                tab == Tab.ACCOUNTS -> Profiles(screen.registry,
+                                    model::openImport, model::select, model::primary, model::reconnect,
+                                    { name -> model.change { it.copy(removing = name) } }, screen.disconnected, model::editProfile)
+                                tab == Tab.HOME -> Home(screen.registry, screen.quota, screen.quotaLoading,
+                                    screen.quotaError, screen.quotaAdvice, model::refresh, screen.refreshing, model::go, model::openImport) { LatestJob(screen, model::jobs) }
+                                tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup, model::openSettings,
+                                    screen.registry.active != null, model::openImport)
+                                screen.registry.active == null -> Column(Modifier.pageScroll()) {
+                                    EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
+                                        action = stringResource(R.string.add_account), onClick = model::openImport)
+                                }
+                                tab == Tab.UPLOAD -> UploadScreen(screen, model)
+                                tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search,
+                                    refresh = model::refreshDrive, refreshing = screen.refreshing)
                             }
-                            screen.tab == Tab.UPLOAD -> UploadScreen(screen, model)
-                            screen.tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search,
-                                refresh = model::refreshDrive, refreshing = screen.refreshing)
                         }
                     }
                 }
@@ -212,4 +229,30 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
         Confirm(stringResource(R.string.remove_confirm, screen.registry.display(name)), stringResource(R.string.remove_detail),
             R.string.remove_account, model::back) { model.remove(name) }
     }
+}
+
+@Composable
+private fun SwipePages(
+    selected: Int,
+    count: Int,
+    enabled: Boolean,
+    select: (Int) -> Unit,
+    content: @Composable (Int) -> Unit,
+) {
+    val pager = rememberPagerState(initialPage = selected, pageCount = { count })
+    val onSelect by rememberUpdatedState(select)
+    LaunchedEffect(pager, selected) {
+        // Only settled swipes should load Drive. A tab tap already went through the model.
+        if (pager.settledPage != selected) pager.scrollToPage(selected)
+        snapshotFlow { pager.settledPage }.collect { page ->
+            if (page != selected) onSelect(page)
+        }
+    }
+    HorizontalPager(
+        state = pager,
+        modifier = Modifier.fillMaxSize(),
+        pageSpacing = Space.md,
+        verticalAlignment = Alignment.Top,
+        userScrollEnabled = enabled,
+    ) { page -> content(page) }
 }
