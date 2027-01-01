@@ -39,6 +39,11 @@ internal class AppearanceRepository(context: Context) {
         return Appearance(
             choice = restoreChoice(style, season),
             animated = preferences.getBoolean("animated", false),
+            automatic = preferences.getBoolean("automatic", false),
+            schedule = SeasonSchedule.entries.firstOrNull { it.name == preferences.getString("schedule", null) }
+                ?: SeasonSchedule.CLIMATE,
+            music = MusicMode.entries.firstOrNull { it.name == preferences.getString("music", null) }
+                ?: MusicMode.OFF,
             custom = preferences.getBoolean("custom", false),
             mode = ThemeMode.entries.firstOrNull { it.key == mode } ?: ThemeMode.DARK,
             accent = preferences.getInt("accent", MINT_RGB).takeIf { it in 0..0xFFFFFF } ?: MINT_RGB,
@@ -53,6 +58,9 @@ internal class AppearanceRepository(context: Context) {
             .putString("style", options.style.name)
             .putString("season", options.season?.name)
             .putBoolean("animated", options.animated)
+            .putBoolean("automatic", options.automatic)
+            .putString("schedule", options.schedule.name)
+            .putString("music", options.music.name)
             .putBoolean("custom", options.custom)
             .putString("mode", options.mode.key)
             .putInt("accent", options.accent)

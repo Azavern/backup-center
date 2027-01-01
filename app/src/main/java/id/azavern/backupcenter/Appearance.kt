@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,9 @@ internal fun restoreChoice(style: String?, season: String?): ThemeChoice =
 internal data class Appearance(
     val choice: ThemeChoice = Style.DEFAULT,
     val animated: Boolean = false,
+    val automatic: Boolean = false,
+    val schedule: SeasonSchedule = SeasonSchedule.CLIMATE,
+    val music: MusicMode = MusicMode.OFF,
     val custom: Boolean = false,
     val mode: ThemeMode = ThemeMode.DARK,
     val accent: Int = MINT_RGB,
@@ -66,6 +70,9 @@ internal data class Appearance(
     val shade: Boolean = true,
     val percent: Int = DEFAULT_SHADE,
 ) {
+    fun manual(choice: ThemeChoice) = copy(choice = choice, automatic = false)
+    fun effective(date: LocalDate) = if (automatic) copy(choice = schedule.season(date)) else this
+    val track get() = music.track(season)
     val style get() = choice as? Style ?: Style.DEFAULT
     val season get() = choice as? Season
     val palette get() = if (custom) accent else choice.rgb
@@ -86,9 +93,16 @@ internal data class AppearanceState(
     val loading: Boolean = true,
     val changingPicture: Boolean = false,
     val error: Int? = null,
-)
+    val date: LocalDate = LocalDate.now(),
+) {
+    val effective get() = options.effective(date)
+}
 
-internal class AppearanceModel(private val repository: AppearanceRepository) : ViewModel() {
+internal class AppearanceModel(
+    private val repository: AppearanceRepository,
+    private val player: ThemePlayer,
+) : ViewModel() {
+    private var active = false
     private val mutable = MutableStateFlow(AppearanceState())
     val state = mutable.asStateFlow()
     private val saves = Channel<Appearance>(Channel.CONFLATED)
@@ -97,7 +111,8 @@ internal class AppearanceModel(private val repository: AppearanceRepository) : V
         viewModelScope.launch {
             try {
                 val options = withContext(Dispatchers.IO) { repository.read() }
-                mutable.value = AppearanceState(options, loading = false)
+                mutable.update { it.copy(options = options, loading = false) }
+                syncMusic()
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
                 mutable.update { it.copy(loading = false, error = R.string.appearance_read_error) }
@@ -120,7 +135,25 @@ internal class AppearanceModel(private val repository: AppearanceRepository) : V
         val previous = mutable.value
         if (previous.loading) return
         mutable.value = previous.copy(options = options)
-        if (options != previous.options) saves.trySend(options)
+        if (options != previous.options) {
+            saves.trySend(options)
+            syncMusic()
+        }
+    }
+
+    fun refreshDate() {
+        mutable.update { it.copy(date = LocalDate.now()) }
+        syncMusic()
+    }
+
+    fun setActive(value: Boolean) {
+        active = value
+        if (active) refreshDate() else syncMusic()
+    }
+
+    private fun syncMusic() {
+        val track = if (active) mutable.value.effective.track else null
+        player.select(track) { mutable.update { it.copy(error = R.string.music_error) } }
     }
 
     fun setAccent(rgb: Int) = edit(mutable.value.options.copy(accent = rgb, custom = true))
@@ -151,6 +184,7 @@ internal class AppearanceModel(private val repository: AppearanceRepository) : V
     fun dismissError() = mutable.update { it.copy(error = null) }
 
     override fun onCleared() {
+        player.close()
         // Compose may still draw the previous frame. Release the reference without recycling its pixels.
         mutable.update { it.copy(picture = null) }
     }

@@ -202,7 +202,7 @@ internal fun Wallpaper(picture: Bitmap, shade: Float, modifier: Modifier) {
 @Composable
 internal fun BackupTheme(model: AppearanceModel, content: @Composable () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
-    val options = state.options
+    val options = state.effective
     val dark = options.mode.dark(isSystemInDarkTheme())
     val context = LocalContext.current
     val colors = remember(options.mode, options.palette, options.dynamic, dark, context, LocalConfiguration.current) {

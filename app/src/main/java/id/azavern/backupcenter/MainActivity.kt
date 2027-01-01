@@ -14,6 +14,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -44,23 +49,40 @@ class MainActivity : ComponentActivity() {
     }
 
     private val appearance by viewModels<AppearanceModel> {
-        viewModelFactory { initializer { AppearanceModel(AppearanceRepository(application)) } }
+        viewModelFactory { initializer { AppearanceModel(AppearanceRepository(application), ThemePlayer(application)) } }
+    }
+
+    private val calendarChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = appearance.refreshDate()
     }
 
     override fun onStart() {
         super.onStart()
         model.onVisible()
+        val changes = IntentFilter(Intent.ACTION_DATE_CHANGED).apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(calendarChanges, changes, RECEIVER_NOT_EXPORTED)
+        else registerReceiver(calendarChanges, changes)
     }
 
     override fun onStop() {
+        unregisterReceiver(calendarChanges)
         if (!isChangingConfigurations) model.onHidden()
         super.onStop()
     }
 
     override fun onResume() {
         super.onResume()
+        appearance.setActive(true)
         model.pickerReturned()
         model.histories()
+    }
+
+    override fun onPause() {
+        appearance.setActive(false)
+        super.onPause()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

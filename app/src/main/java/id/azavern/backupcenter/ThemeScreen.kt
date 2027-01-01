@@ -59,8 +59,12 @@ internal fun ThemeScreen(model: AppearanceModel, launchPicker: (() -> Unit) -> U
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         ThemeSection(R.string.appearance_choice) {
-            StyleMenu(options.choice) { model.edit(options.copy(choice = it)) }
+            StyleMenu(state.effective.choice) { model.edit(options.manual(it)) }
+            AutomaticSeason(options, model::edit)
             ToolSwitch(R.string.appearance_motion, options.animated) { model.edit(options.copy(animated = it)) }
+        }
+        ThemeSection(R.string.music_section) {
+            MusicPicker(options.music, state.effective.track) { model.edit(options.copy(music = it)) }
         }
         ThemeSection(R.string.appearance_mode) {
             ModePicker(options.mode) { model.edit(options.copy(mode = it)) }

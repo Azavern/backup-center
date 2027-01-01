@@ -1,0 +1,19 @@
+<resources>
+    <string name="automatic_season">Musim otomatis</string>
+    <string name="schedule_choose">Jadwal musim</string>
+    <string name="schedule_climate">Ikut Iklam Asli</string>
+    <string name="schedule_climate_months">Des · Mar · Jun · Sep</string>
+    <string name="schedule_industry">Ikut Industri Anime</string>
+    <string name="schedule_industry_months">Jan · Apr · Jul · Okt</string>
+    <string name="schedule_order">Awal Winter, Spring, Summer, Fall</string>
+    <string name="music_section">Musik latar</string>
+    <string name="music_off">Mati</string>
+    <string name="music_seasonal">Musim</string>
+    <string name="music_general">Netral</string>
+    <string name="track_general">From Frost to Firelight</string>
+    <string name="track_winter">Breath on the Windowpane</string>
+    <string name="track_spring">Where Water Meets Root</string>
+    <string name="track_summer">Saltwater Afternoon</string>
+    <string name="track_autumn">Before the First Frost</string>
+    <string name="music_error">Musik gagal diputar.</string>
+</resources>
