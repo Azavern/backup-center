@@ -67,6 +67,9 @@ internal fun ThemeScreen(model: AppearanceModel, launchPicker: (() -> Unit) -> U
         }
         ThemeSection(R.string.music_section) {
             MusicPicker(options.music, state.effective.track) { model.edit(options.copy(music = it)) }
+            PercentSlider(R.string.music_volume, options.musicVolume) {
+                model.edit(options.copy(musicVolume = it))
+            }
         }
         ThemeSection(R.string.appearance_mode) {
             ModePicker(options.mode) { model.edit(options.copy(mode = it)) }
@@ -242,15 +245,7 @@ private fun PicturePicker(state: AppearanceState, pick: () -> Unit, remove: () -
         if (picture != null) {
             ToolSwitch(R.string.appearance_overlay, options.shade) { edit(options.copy(shade = it)) }
             if (options.shade) {
-                val label = stringResource(R.string.appearance_strength)
-                val percent = stringResource(R.string.appearance_percent, options.percent)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text(percent, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                }
-                Slider(value = options.percent.toFloat(), valueRange = 0f..ThemeSize.maxPercent,
-                    onValueChange = { edit(options.copy(percent = it.roundToInt())) },
-                    modifier = Modifier.semantics { contentDescription = label; stateDescription = percent })
+                PercentSlider(R.string.appearance_strength, options.percent) { edit(options.copy(percent = it)) }
             }
         }
     }
@@ -260,5 +255,23 @@ private fun PicturePicker(state: AppearanceState, pick: () -> Unit, remove: () -
             confirming = false
             remove()
         }
+    }
+}
+
+@Composable
+private fun PercentSlider(title: Int, value: Int, change: (Int) -> Unit) {
+    val label = stringResource(title)
+    val percent = stringResource(R.string.appearance_percent, value)
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(percent, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+        Slider(
+            value = value.toFloat(),
+            valueRange = 0f..ThemeSize.maxPercent,
+            onValueChange = { change(it.roundToInt()) },
+            modifier = Modifier.semantics { contentDescription = label; stateDescription = percent },
+        )
     }
 }

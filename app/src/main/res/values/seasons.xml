@@ -1,12 +1,13 @@
 <resources>
     <string name="automatic_season">Musim otomatis</string>
     <string name="schedule_choose">Jadwal musim</string>
-    <string name="schedule_climate">Ikut Iklam Asli</string>
+    <string name="schedule_climate">Ikut Iklim Asli</string>
     <string name="schedule_climate_months">Des · Mar · Jun · Sep</string>
     <string name="schedule_industry">Ikut Industri Anime</string>
     <string name="schedule_industry_months">Jan · Apr · Jul · Okt</string>
     <string name="schedule_order">Awal Winter, Spring, Summer, Fall</string>
     <string name="music_section">Musik latar</string>
+    <string name="music_volume">Volume musik</string>
     <string name="music_off">Mati</string>
     <string name="music_seasonal">Musim</string>
     <string name="music_general">Netral</string>

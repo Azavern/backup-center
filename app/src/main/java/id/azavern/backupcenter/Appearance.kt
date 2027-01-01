@@ -63,6 +63,7 @@ internal data class Appearance(
     val automatic: Boolean = false,
     val schedule: SeasonSchedule = SeasonSchedule.CLIMATE,
     val music: MusicMode = MusicMode.OFF,
+    val musicVolume: Int = DEFAULT_MUSIC_VOLUME,
     val custom: Boolean = false,
     val mode: ThemeMode = ThemeMode.DARK,
     val accent: Int = MINT_RGB,
@@ -152,8 +153,10 @@ internal class AppearanceModel(
     }
 
     private fun syncMusic() {
-        val track = if (active) mutable.value.effective.track else null
-        player.select(track) { mutable.update { it.copy(error = R.string.music_error) } }
+        val options = mutable.value.effective
+        player.select(if (active) options.track else null, options.musicVolume) {
+            mutable.update { it.copy(error = R.string.music_error) }
+        }
     }
 
     fun setAccent(rgb: Int) = edit(mutable.value.options.copy(accent = rgb, custom = true))

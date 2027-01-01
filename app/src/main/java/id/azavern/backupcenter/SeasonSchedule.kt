@@ -25,6 +25,9 @@ internal enum class SeasonSchedule(val label: Int, val months: Int) {
     }
 }
 
+internal const val DEFAULT_MUSIC_VOLUME = 25
+internal fun musicGain(percent: Int): Float = percent.coerceIn(0, 100) / 100f
+
 internal enum class MusicMode(val label: Int) {
     OFF(R.string.music_off), SEASONAL(R.string.music_seasonal), GENERAL(R.string.music_general);
 

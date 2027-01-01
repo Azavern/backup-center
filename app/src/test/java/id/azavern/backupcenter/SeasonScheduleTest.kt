@@ -40,6 +40,20 @@ class SeasonScheduleTest {
         assertTrue(auto.effective(date).custom)
     }
 
+    @Test fun volumeIsIndependentOfThemeTrackAndShade() {
+        val defaults = Appearance()
+        assertEquals(25, defaults.musicVolume)
+        assertEquals(0.25f, musicGain(defaults.musicVolume), 0f)
+        for (v in 0..100) assertEquals(v / 100f, musicGain(v), 0f)
+        assertEquals(0f, musicGain(-5), 0f)
+        assertEquals(1f, musicGain(120), 0f)
+        val seasonal = defaults.copy(musicVolume = 67, music = MusicMode.SEASONAL, automatic = true)
+        assertEquals(67, seasonal.effective(LocalDate.of(2028, 3, 1)).musicVolume)
+        assertEquals(67, seasonal.copy(music = MusicMode.GENERAL, percent = 18).musicVolume)
+        assertEquals(67, seasonal.copy(music = MusicMode.OFF).musicVolume)
+        assertEquals(DEFAULT_SHADE, seasonal.percent)
+    }
+
     @Test fun musicFollowsOnlyTheEffectiveSeasonOrTheNeutralOverride() {
         val expected = mapOf(Season.SPRING to ThemeTrack.SPRING, Season.SUMMER to ThemeTrack.SUMMER,
             Season.FALL to ThemeTrack.FALL, Season.WINTER to ThemeTrack.WINTER)

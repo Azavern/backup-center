@@ -19,6 +19,7 @@ internal class ThemePlayer(context: Context) {
         .build()
     private var handler: Handler? = null
     private var selection: ThemeTrack? = null
+    @Volatile private var gain = musicGain(DEFAULT_MUSIC_VOLUME)
     private val generation = AtomicLong()
 
     // Audio looper only. Retain a small bookmark across interruptions and rotation.
@@ -28,8 +29,27 @@ internal class ThemePlayer(context: Context) {
     private var position = 0
     private var ready = false
 
-    fun select(track: ThemeTrack?, onError: () -> Unit) {
-        if (selection == track) return
+    fun select(track: ThemeTrack?, volume: Int, onError: () -> Unit) {
+        val next = musicGain(volume)
+        val changed = next != gain
+        gain = next
+        if (selection == track) {
+            if (changed && track != null) {
+                // Coalesce rapid slider events and leave the current track and focus intact.
+                val id = generation.get()
+                handler?.post {
+                    if (id == generation.get() && ready && gain == next) {
+                        try {
+                            player?.setVolume(next, next)
+                        } catch (_: IllegalStateException) {
+                            release()
+                            onError()
+                        }
+                    }
+                }
+            }
+            return
+        }
         selection = track
         val id = generation.incrementAndGet()
         val queue = handler ?: Handler(HandlerThread("ThemeMusic").apply { start() }.looper)
@@ -60,7 +80,8 @@ internal class ThemePlayer(context: Context) {
                 ready = true
                 if (id != generation.get()) return@post
                 audio.isLooping = true
-                audio.setVolume(GAIN, GAIN)
+                val initialGain = gain
+                audio.setVolume(initialGain, initialGain)
                 if (position > 0) audio.seekTo(position)
                 val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                     .setAudioAttributes(attributes)
@@ -106,9 +127,5 @@ internal class ThemePlayer(context: Context) {
             queue.looper.quitSafely()
         }
         handler = null
-    }
-
-    private companion object {
-        const val GAIN = 0.25f
     }
 }
