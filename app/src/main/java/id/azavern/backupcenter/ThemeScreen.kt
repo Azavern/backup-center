@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,6 +30,7 @@ import kotlin.math.roundToInt
 
 private object ThemeSize {
     val ring = 2.dp
+    const val badgeTint = 0.12f
     const val previewRatio = 2.2f
     const val maxPercent = 100f
 }
@@ -99,6 +101,8 @@ private fun StyleMenu(selected: ThemeChoice, choose: (ThemeChoice) -> Unit) {
     Box {
         OutlinedButton({ expanded = true }, Modifier.fillMaxWidth().heightIn(min = Space.minTarget),
             shape = MaterialTheme.shapes.medium) {
+            ThemeIcon(selected)
+            Spacer(Modifier.width(Space.sm))
             Text(stringResource(selected.label), Modifier.weight(1f))
             ExposedDropdownMenuDefaults.TrailingIcon(expanded)
         }
@@ -111,12 +115,37 @@ private fun StyleMenu(selected: ThemeChoice, choose: (ThemeChoice) -> Unit) {
 }
 
 @Composable
+private fun ThemeIcon(choice: ThemeChoice) {
+    val resource = when (choice) {
+        Style.DEFAULT -> R.drawable.ic_theme_default
+        Style.MINIMAL -> R.drawable.ic_theme_minimal
+        Style.BRUTAL -> R.drawable.ic_theme_brutal
+        Style.GLASS -> R.drawable.ic_theme_glass
+        Style.NEU -> R.drawable.ic_theme_neu
+        Style.SKEU -> R.drawable.ic_theme_skeu
+        Season.WINTER -> R.drawable.ic_theme_winter
+        Season.SPRING -> R.drawable.ic_theme_spring
+        Season.SUMMER -> R.drawable.ic_theme_summer
+        Season.FALL -> R.drawable.ic_theme_fall
+    }
+    val color = choice.rgb.accentColor()
+    val background = color.copy(alpha = ThemeSize.badgeTint).compositeOver(MaterialTheme.colorScheme.surface)
+    val ink = remember(background, color) {
+        color.readableAgainst(background, dark = background.readableInk() == Color.White)
+    }
+    Box(Modifier.size(Space.xl).background(background, MaterialTheme.shapes.small),
+        contentAlignment = Alignment.Center) {
+        Icon(painterResource(resource), contentDescription = null, modifier = Modifier.size(Space.icon), tint = ink)
+    }
+}
+
+@Composable
 private fun ThemeGroup(title: Int, choices: List<ThemeChoice>, selected: ThemeChoice, choose: (ThemeChoice) -> Unit) {
     Text(stringResource(title), Modifier.padding(horizontal = Space.md, vertical = Space.xs)
         .semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     for (item in choices) {
         DropdownMenuItem(text = { Text(stringResource(item.label)) },
-            leadingIcon = { Spacer(Modifier.size(Space.md).background(item.rgb.accentColor(), CircleShape)) },
+            leadingIcon = { ThemeIcon(item) },
             trailingIcon = { if (item == selected) Icon(painterResource(R.drawable.ic_check), null) },
             onClick = { choose(item) })
     }

@@ -133,7 +133,7 @@ private fun Color.tint(base: Color, amount: Float) = copy(alpha = amount).compos
 
 // Keep the chosen hue as close as possible while meeting 4.5:1 even on the least
 // contrasting background behind small text. Compare after conversion to sRGB.
-private fun Color.readableAgainst(background: Color, dark: Boolean): Color {
+internal fun Color.readableAgainst(background: Color, dark: Boolean): Color {
     val ink = if (dark) Color.White else Color.Black
     val reference = background.luminance() + 0.05f
     fun fits(color: Color): Boolean {

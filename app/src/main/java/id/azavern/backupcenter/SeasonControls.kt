@@ -86,6 +86,10 @@ internal fun MusicPicker(mode: MusicMode, track: ThemeTrack?, select: (MusicMode
                 onClick = { select(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, MusicMode.entries.size),
                 modifier = Modifier.heightIn(min = Space.minTarget),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primary,
+                    activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
                 icon = {},
             ) { Text(stringResource(option.label)) }
         }
