@@ -1,7 +1,6 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.foundation.rememberScrollState
@@ -79,7 +78,7 @@ fun TargetRow(target: Remote?, label: Int = R.string.upload_target, action: () -
 fun UploadScreen(s: UiState, vm: AppModel) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var parallelDetails by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md), contentPadding = PaddingValues(bottom = Space.lg)) {
+    PageList(verticalArrangement = Arrangement.spacedBy(Space.md), contentPadding = PaddingValues(bottom = Space.lg)) {
         val running = s.progress?.job?.status == "running"
         s.progress?.let { p ->
             item { ProgressCard(p, vm::setPaused, { vm.change { it.copy(askCancel = true) } }, vm::dismissProgress) }
@@ -133,7 +132,7 @@ fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit,
     val ask = plan is TransferPlan && Build.VERSION.SDK_INT >= 33 &&
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     Column {
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        PageList(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             item { Text(stringResource(R.string.review_heading, plan.title), style = MaterialTheme.typography.titleMedium) }
             if (plan is DrivePlan) item { controls() }
             if (plan is ArchivePlan) item { ArchiveNotice(plan, allowLargeArchive) }
@@ -211,7 +210,7 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
     var clearing by rememberSaveable(account) { mutableStateOf(false) }
     val running = s.progress?.takeIf { it.job.status == "running" }
     val list = s.history.entries.filterNot { it.status == "running" }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.xs), contentPadding = PaddingValues(bottom = Space.md)) {
+    PageList(verticalArrangement = Arrangement.spacedBy(Space.xs), contentPadding = PaddingValues(bottom = Space.md)) {
         item {
             if (running == null) {
                 InfoRow(stringResource(R.string.history_auto), retentionLabel(s.history.retention),

@@ -1,7 +1,6 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -44,7 +43,7 @@ fun BackupScreen(form: BackupForm, vm: AppModel) {
     val sync = form.type == Backup.SYNC
     val config = form.type == Backup.CONFIG
     val list = config && !form.editing
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.lg)) {
+    PageList(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.lg)) {
         item { Text(stringResource(form.type.hint), style = MaterialTheme.typography.bodyMedium) }
         if (form.type == Backup.QUARTERLY) {
             item {

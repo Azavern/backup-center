@@ -2,7 +2,6 @@ package id.azavern.backupcenter
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,7 +70,7 @@ fun Home(
     history: @Composable () -> Unit,
 ) {
     val active = registry.profiles.firstOrNull { it.name == registry.active }
-    LazyColumn(
+    PageList(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(top = Space.xxs, bottom = Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.lg),

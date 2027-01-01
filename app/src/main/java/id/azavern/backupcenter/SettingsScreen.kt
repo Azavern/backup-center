@@ -1,8 +1,6 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,7 +31,7 @@ fun SettingsEntry(open: () -> Unit) {
 fun CacheScreen(summary: CacheSummary, clear: () -> Unit, uploads: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = Space.sm),
+        Modifier.fillMaxWidth().pageScroll().padding(vertical = Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         Panel(shape = MaterialTheme.shapes.extraLarge) {

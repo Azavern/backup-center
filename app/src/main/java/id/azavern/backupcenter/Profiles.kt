@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -33,7 +32,7 @@ fun Profiles(
     registry: Registry, add: () -> Unit, select: (String) -> Unit, primary: (String) -> Unit,
     reconnect: (String) -> Unit, remove: (String) -> Unit, disconnected: Set<String>, edit: (String) -> Unit
 ) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.md),
+    PageList(verticalArrangement = Arrangement.spacedBy(Space.md),
         contentPadding = PaddingValues(bottom = Space.lg)) {
         if (registry.profiles.isEmpty()) {
             item {
@@ -166,7 +165,7 @@ fun ProfileEditor(
     val changed = label.trim() != profile.displayName || selected != profile.photo
     val valid = label.trim().validProfileLabel()
     val colors = MaterialTheme.colorScheme
-    LazyColumn(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+    PageList(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.md),
         contentPadding = PaddingValues(vertical = Space.md)) {
         item { Avatar(selected, label, Space.emblem) }

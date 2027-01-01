@@ -228,18 +228,12 @@ internal fun BackupTheme(model: AppearanceModel, content: @Composable () -> Unit
                 if (picture != null) {
                     Wallpaper(picture, options.opacity, Modifier.matchParentSize())
                     // Protect text over photographs before drawing the chosen seasonal or style layer.
-                    Spacer(Modifier.align(androidx.compose.ui.Alignment.Center)
-                        .widthIn(max = Space.pageWidth).fillMaxSize().background(panel))
+                    Spacer(Modifier.matchParentSize().background(panel))
                 }
                 val phase = rememberThemePhase(options.animated)
                 when (val choice = options.choice) {
                     is Season -> SeasonArt(choice, dark, Modifier.matchParentSize(), phase)
                     is Style -> StyleLight(choice, phase, Modifier.matchParentSize())
-                }
-                if (picture != null) {
-                    Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(panel))
-                    Spacer(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth()
-                        .windowInsetsBottomHeight(WindowInsets.navigationBars).background(panel))
                 }
                 content()
             }

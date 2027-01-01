@@ -77,7 +77,7 @@ fun ImportForm(
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val compact = maxHeight < LoginSize.short && maxWidth >= LoginSize.wide
         val height = maxHeight
-        val content = Modifier.verticalScroll(rememberScrollState()).heightIn(min = height)
+        val content = Modifier.pageScroll().heightIn(min = height)
             .padding(vertical = Space.sm)
         val actions: @Composable () -> Unit = {
             LoginActions(draft, edit, error, loading, connect) { edit(draft.copy(manual = true)) }

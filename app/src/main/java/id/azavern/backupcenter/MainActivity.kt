@@ -1,8 +1,6 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
@@ -126,7 +124,7 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                 }
                 when {
                     !screen.initialized && screen.busy -> LoadingState()
-                    !screen.initialized -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                    !screen.initialized -> Column(Modifier.pageScroll()) {
                         EmptyState(stringResource(R.string.action_error),
                             stringResource(screen.error ?: R.string.unavailable), R.drawable.ic_warning,
                             stringResource(R.string.retry), model::load)
@@ -169,7 +167,7 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                                 screen.quotaError, screen.quotaAdvice, model::refresh, screen.refreshing, model::go, model::openImport) { LatestJob(screen, model::jobs) }
                             screen.tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup, model::openSettings,
                                 screen.registry.active != null, model::openImport)
-                            screen.registry.active == null -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                            screen.registry.active == null -> Column(Modifier.pageScroll()) {
                                 EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
                                     action = stringResource(R.string.add_account), onClick = model::openImport)
                             }

@@ -5,11 +5,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,7 +55,7 @@ internal fun ThemeScreen(model: AppearanceModel, launchPicker: (() -> Unit) -> U
     }
     val options = state.options
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = Space.sm),
+        Modifier.fillMaxWidth().pageScroll().padding(vertical = Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         ThemeSection(R.string.appearance_choice) {

@@ -1,7 +1,6 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,8 +10,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 data class Browser(
@@ -60,7 +57,7 @@ fun BrowserScreen(
         }
         when {
             browser.loading -> LoadingState()
-            browser.error != null -> Column(Modifier.verticalScroll(rememberScrollState())) {
+            browser.error != null -> Column(Modifier.pageScroll()) {
                 EmptyState(stringResource(R.string.action_error), serviceMessage(browser.error, browser.advice),
                     R.drawable.ic_warning, if (refreshing) null else stringResource(R.string.retry), refresh)
             }
@@ -72,7 +69,7 @@ fun BrowserScreen(
                 lists.SaveableStateProvider(browser.folder?.id ?: "root") {
                     val scroll = rememberLazyListState()
                     LaunchedEffect(browser.query) { if (browser.query.isNotEmpty()) scroll.scrollToItem(0) }
-                    LazyColumn(state = scroll, verticalArrangement = Arrangement.spacedBy(Space.xs),
+                    PageList(state = scroll, verticalArrangement = Arrangement.spacedBy(Space.xs),
                         contentPadding = PaddingValues(vertical = Space.xs)) {
                         if (browser.visible.isEmpty()) item {
                             val empty = browser.query.isBlank()

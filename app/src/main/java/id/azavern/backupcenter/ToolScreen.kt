@@ -1,7 +1,6 @@
 package id.azavern.backupcenter
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,14 +13,14 @@ import androidx.compose.ui.text.style.TextOverflow
 @Composable
 fun ToolList(open: (Tool) -> Unit, backup: (Backup) -> Unit, settings: () -> Unit,
              connected: Boolean, add: () -> Unit) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.md)) {
+    PageList(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.md)) {
         item { SettingsEntry(settings) }
         if (!connected) {
             item {
                 EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
                     action = stringResource(R.string.add_account), onClick = add)
             }
-            return@LazyColumn
+            return@PageList
         }
         items(Tool.entries, key = { it.name }) { tool ->
             InfoRow(stringResource(tool.title), stringResource(tool.subtitle), tool.icon) { open(tool) }
@@ -44,7 +43,7 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
     val pickFile = rename && form.renameMode == RenameMode.ONE
     fun update(value: ToolForm) = vm.change { it.copy(tool = value) }
     if (form.type == Tool.CLONE) SharedFolderDialog(form, vm)
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.lg)) {
+    PageList(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.lg)) {
         item { Text(stringResource(form.type.subtitle), style = MaterialTheme.typography.bodyMedium) }
         if (rename) item {
             ToolOptions(R.string.naming_method, form.renameMode, RenameMode.ONE to R.string.tool_one,
@@ -113,7 +112,7 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
 @Composable
 fun ResultScreen(result: Outcome, back: () -> Unit) {
     val skips = remember(result) { result.plan.lines.filter { it.skipped } }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+    PageList(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         item { Text(result.plan.title, style = MaterialTheme.typography.titleMedium) }
         item { Text(stringResource(if (result.error == null) R.string.tool_outcome else R.string.tool_partial, result.count), style = MaterialTheme.typography.headlineSmall) }
         result.error?.let { error ->
