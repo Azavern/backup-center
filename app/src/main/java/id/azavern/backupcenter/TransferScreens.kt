@@ -75,7 +75,7 @@ fun TargetRow(target: Remote?, label: Int = R.string.upload_target, action: () -
 }
 
 @Composable
-fun UploadScreen(s: UiState, vm: AppModel) {
+internal fun UploadScreen(s: UploadPageState, vm: AppModel) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var parallelDetails by rememberSaveable { mutableStateOf(false) }
     PageList(verticalArrangement = Arrangement.spacedBy(Space.md), contentPadding = PaddingValues(bottom = Space.lg)) {
@@ -112,7 +112,7 @@ fun UploadScreen(s: UiState, vm: AppModel) {
                 }
             }
         }
-        item { LatestJob(s, vm::jobs) }
+        item { LatestJob(s.history, s.progress, vm::jobs) }
     }
     if (parallelDetails) ParallelDetails { parallelDetails = false }
     if (editing && s.selection != null) {
@@ -193,10 +193,10 @@ private fun JobEntry.summary(statusOverride: Int? = null): String {
 }
 
 @Composable
-fun LatestJob(s: UiState, open: () -> Unit) {
-    val job = s.progress?.job ?: s.history.entries.firstOrNull()
+fun LatestJob(history: History, progress: Progress?, open: () -> Unit) {
+    val job = progress?.job ?: history.entries.firstOrNull()
     InfoRow(stringResource(R.string.job_history), if (job == null) stringResource(R.string.job_empty)
-        else stringResource(job.label) + " · " + job.summary(s.progress?.statusOverride), R.drawable.ic_history, open)
+        else stringResource(job.label) + " · " + job.summary(progress?.statusOverride), R.drawable.ic_history, open)
 }
 
 @Composable

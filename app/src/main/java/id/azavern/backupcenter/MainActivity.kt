@@ -20,6 +20,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.delay
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -41,6 +49,8 @@ class BackupApp : Application() {
         }
     }
 }
+
+private const val STARTUP_MS = 1_500L
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<AppModel> {
@@ -86,9 +96,48 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val deadline = SystemClock.uptimeMillis() + STARTUP_MS
         super.onCreate(savedInstanceState)
+        // Start the existing home data load before the first composition.
+        val home = model
         enableEdgeToEdge()
-        setContent { BackupTheme(appearance) { Shell(model, appearance) } }
+        val coldStart = savedInstanceState == null
+        setContent {
+            LaunchScreen(if (coldStart) deadline else null) {
+                BackupTheme(appearance) { Shell(home, appearance) }
+            }
+        }
+    }
+}
+
+// Some Android 12 launchers only supply a solid starting window. Draw the same
+// artwork on our first frame, then compose the pages behind it within one deadline.
+@Composable
+private fun LaunchScreen(deadline: Long?, content: @Composable () -> Unit) {
+    var showing by remember { mutableStateOf(deadline != null) }
+    var prepare by remember { mutableStateOf(!showing) }
+    if (showing) LaunchedEffect(deadline) {
+        withFrameNanos { }
+        prepare = true
+        delay(checkNotNull(deadline) - SystemClock.uptimeMillis())
+        showing = false
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (prepare) Box(if (showing) Modifier.clearAndSetSemantics { } else Modifier) { content() }
+        if (showing) {
+            Box(
+                Modifier.matchParentSize().background(colorResource(R.color.launcher_background))
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(painterResource(R.drawable.launcher_art), stringResource(R.string.app_name),
+                    Modifier.size(dimensionResource(R.dimen.launch_art)))
+            }
+        }
     }
 }
 
@@ -96,6 +145,11 @@ class MainActivity : ComponentActivity() {
 private fun Shell(model: AppModel, appearance: AppearanceModel) {
     var explain by rememberSaveable { mutableStateOf(false) }
     val observed by model.state.collectAsStateWithLifecycle()
+    // Read this projection inside the pager. Changing the selected tab should
+    // update the header and navigation without rebuilding the tab contents.
+    val pages by remember(model) {
+        derivedStateOf(structuralEqualityPolicy()) { observed.pageContent() }
+    }
     val screen = observed
     val detail = screen.draft != null || screen.picker != null || screen.showJobs || screen.preview != null ||
         screen.tool != null || screen.result != null || screen.backup != null || screen.editingProfile != null
@@ -144,6 +198,15 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                         DriveInfoButton(model::googleError)
                     } else if (!detail && !screen.settings && screen.tab == Tab.HOME && screen.registry.active != null) {
                         RefreshButton(screen.busy || screen.quotaLoading, screen.refreshing, model::refresh)
+                    } else if (screen.initialized && !detail && !screen.settings && screen.tab.hasSettingsShortcut) {
+                        val alignTitle = if (screen.registry.active != null) Modifier.offset(y = -Space.xs) else Modifier
+                        IconButton(model::openSettings, modifier = alignTitle, enabled = !screen.busy) {
+                            Icon(
+                                painterResource(R.drawable.ic_header_gear),
+                                contentDescription = stringResource(R.string.settings),
+                                tint = MaterialTheme.colorScheme.background.readableInk(),
+                            )
+                        }
                     }
                 }
                 when {
@@ -195,23 +258,26 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                         enabled = !screen.busy,
                         select = { model.go(Tab.entries[it]) },
                     ) { page ->
+                        val data = pages
                         val tab = Tab.entries[page]
-                        tabs.SaveableStateProvider(tab.name + ":" + screen.registry.active) {
+                        tabs.SaveableStateProvider(tab.name + ":" + data.registry.active) {
                             when {
-                                tab == Tab.ACCOUNTS -> Profiles(screen.registry,
+                                tab == Tab.ACCOUNTS -> Profiles(data.registry,
                                     model::openImport, model::select, model::primary, model::reconnect,
-                                    { name -> model.change { it.copy(removing = name) } }, screen.disconnected, model::editProfile)
-                                tab == Tab.HOME -> Home(screen.registry, screen.quota, screen.quotaLoading,
-                                    screen.quotaError, screen.quotaAdvice, model::refresh, screen.refreshing, model::go, model::openImport) { LatestJob(screen, model::jobs) }
+                                    { name -> model.change { it.copy(removing = name) } }, data.disconnected, model::editProfile)
+                                tab == Tab.HOME -> Home(data.registry, data.quota, data.quotaLoading,
+                                    data.quotaError, data.quotaAdvice, model::refresh, data.refreshing, model::go, model::openImport) {
+                                    LatestJob(data.upload.history, data.upload.progress, model::jobs)
+                                }
                                 tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup, model::openSettings,
-                                    screen.registry.active != null, model::openImport)
-                                screen.registry.active == null -> Column(Modifier.pageScroll()) {
+                                    data.registry.active != null, model::openImport)
+                                data.registry.active == null -> Column(Modifier.pageScroll()) {
                                     EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
                                         action = stringResource(R.string.add_account), onClick = model::openImport)
                                 }
-                                tab == Tab.UPLOAD -> UploadScreen(screen, model)
-                                tab == Tab.DRIVE -> BrowserScreen(screen.browser, model::browse, model::search,
-                                    refresh = model::refreshDrive, refreshing = screen.refreshing)
+                                tab == Tab.UPLOAD -> UploadScreen(data.upload, model)
+                                tab == Tab.DRIVE -> BrowserScreen(data.browser, model::browse, model::search,
+                                    refresh = model::refreshDrive, refreshing = data.refreshing)
                             }
                         }
                     }
@@ -270,8 +336,18 @@ private fun SwipePages(
             if (page != selected) onSelect(page)
         }
     }
+    // Only the five tabs (or two settings pages) live here. Warm their visible
+    // rows over separate frames, never start a Drive request on precomposition.
+    var prepared by remember(pager, count) { mutableIntStateOf(0) }
+    LaunchedEffect(pager, count) {
+        while (prepared < count - 1) {
+            withFrameNanos { }
+            if (!pager.isScrollInProgress) prepared++
+        }
+    }
     HorizontalPager(
         state = pager,
+        beyondViewportPageCount = prepared,
         modifier = Modifier.fillMaxSize(),
         pageSpacing = Space.md,
         verticalAlignment = Alignment.Top,

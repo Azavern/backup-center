@@ -65,7 +65,9 @@ enum class Tab(val title: Int, val outline: Int, val navLabel: Int = title) {
     DRIVE(R.string.tab_drive, R.drawable.ic_drive),
     UPLOAD(R.string.tab_upload, R.drawable.ic_upload, R.string.nav_upload),
     TOOLS(R.string.tab_tools, R.drawable.ic_tools, R.string.nav_tools),
-    ACCOUNTS(R.string.tab_accounts, R.drawable.ic_accounts),
+    ACCOUNTS(R.string.tab_accounts, R.drawable.ic_accounts);
+
+    val hasSettingsShortcut get() = this == DRIVE || this == UPLOAD || this == ACCOUNTS
 }
 
 private object Nav {

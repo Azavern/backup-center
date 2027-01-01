@@ -13,6 +13,16 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class SessionCacheTest {
+    @Test fun changingTabsDoesNotInvalidatePageContents() {
+        val home = UiState(initialized = true, quota = Quota(1, 4))
+        val pages = home.pageContent()
+        Tab.entries.forEach { assertEquals(pages, home.copy(tab = it).pageContent()) }
+        assertTrue(pages != home.copy(quota = Quota(2, 4)).pageContent())
+        assertTrue(pages != home.copy(browser = Browser(loading = true)).pageContent())
+        assertTrue(pages != home.copy(parallel = false).pageContent())
+        assertTrue(pages != home.copy(askCancel = true).pageContent())
+    }
+
     private class CountingDrive : Drive {
         val root = Remote("top", "Root", FOLDER)
         val sub = Remote("nested", "Nested", FOLDER, listOf(root.id))

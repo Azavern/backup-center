@@ -76,6 +76,35 @@ data class UiState(
         (picker == Pick.ITEM || picker == Pick.SOURCE && tool?.type == Tool.RENAME)
 }
 
+internal data class UploadPageState(
+    val progress: Progress?,
+    val pending: List<PendingUpload>,
+    val selection: UploadSelection?,
+    val destination: Remote?,
+    val parallel: Boolean,
+    val uploadRate: Int,
+    val discardRequest: PendingUpload?,
+    val askCancel: Boolean,
+    val history: History,
+)
+
+internal data class PageContent(
+    val registry: Registry,
+    val disconnected: Set<String>,
+    val quota: Quota?,
+    val quotaLoading: Boolean,
+    val quotaError: Int?,
+    val quotaAdvice: RetryAdvice?,
+    val refreshing: Boolean,
+    val browser: Browser,
+    val upload: UploadPageState,
+)
+
+internal fun UiState.pageContent() = PageContent(
+    registry, disconnected, quota, quotaLoading, quotaError, quotaAdvice, refreshing, browser,
+    UploadPageState(progress, pending, selection, destination, parallel, uploadRate, discardRequest, askCancel, history),
+)
+
 data class ActiveTask(
     val title: Int, val started: Long,
     val total: Int = 0, val completed: Int = 0, val lastName: String = "", val rate: Int = 1
