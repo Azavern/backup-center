@@ -69,8 +69,8 @@ data class ToolForm(
     val replacement: String = "",
     val threshold: String = "90",
     val movie: String = "Movie",
-    val group: String = "Anime Movie",
-    val digits: String = "Anime 0-9",
+    val group: String = DEFAULT_MOVIE_GROUP,
+    val digits: String = DEFAULT_DIGIT_GROUP,
     val sharedInput: SharedFolderInput? = null
 ) {
     val ready: Boolean get() = source != null && when (type) {

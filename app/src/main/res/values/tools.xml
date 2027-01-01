@@ -4,7 +4,7 @@
     <string name="tool_clone">Salin folder</string>
     <string name="tool_clone_hint">Lewati berkas bernama sama.</string>
     <string name="tool_anime">Rapikan berkas</string>
-    <string name="tool_anime_hint">Jenis, ekstensi, atau anime.</string>
+    <string name="tool_anime_hint">Jenis, ekstensi, atau film.</string>
     <string name="tool_one">Satu nama</string>
     <string name="tool_many">Ganti teks</string>
     <string name="tool_choose">Pilih berkas atau folder</string>

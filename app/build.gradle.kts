@@ -10,7 +10,7 @@ android {
         applicationId = namespace
         minSdk = 31
         targetSdk = 37
-        versionCode = 9
+        versionCode = 10
         versionName = "1.0.0"
     }
     buildFeatures { compose = true }
@@ -32,7 +32,7 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
-        variant.outputs.forEach { it.versionName.set("0.5.0-debug") }
+        variant.outputs.forEach { it.versionName.set("0.6.0-debug") }
     }
 }
 

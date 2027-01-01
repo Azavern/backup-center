@@ -10,6 +10,9 @@ internal fun parseSourceFileName(fileName: String): String? =
 
 internal fun cleanFolderName(folderName: String): String = folderName.replace(folderSuffix, "").trim()
 
+internal const val DEFAULT_MOVIE_GROUP = "Film Movie"
+internal const val DEFAULT_DIGIT_GROUP = "Film 0-9"
+
 internal data class AnimeGroups(val movieKeyword: String, val movieGroup: String, val digitGroup: String) {
     init {
         if (!movieKeyword.matches(Regex("[A-Za-z0-9]+"))) throw Problem(R.string.anime_plan_keyword)
@@ -21,10 +24,16 @@ internal data class AnimeGroups(val movieKeyword: String, val movieGroup: String
     // JavaScript word boundaries here use ASCII letters, digits and the underscore.
     private val movie = Regex("(^|[^A-Za-z0-9_])$movieKeyword([^A-Za-z0-9_]|$)")
 
-    fun resolve(title: String): String? {
-        if (movie.containsMatchIn(title)) return movieGroup
+    // Older collections may still use the original group names. Never alias a custom group.
+    fun resolve(title: String, legacy: Boolean = false): String? {
+        if (movie.containsMatchIn(title)) {
+            return if (legacy && movieGroup == DEFAULT_MOVIE_GROUP) "Anime Movie" else movieGroup
+        }
         val first = title.firstOrNull { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' } ?: return null
-        return if (first in '0'..'9') digitGroup else "Anime " + first.uppercaseChar()
+        if (first in '0'..'9') {
+            return if (legacy && digitGroup == DEFAULT_DIGIT_GROUP) "Anime 0-9" else digitGroup
+        }
+        return (if (legacy) "Anime " else "Film ") + first.uppercaseChar()
     }
 }
 

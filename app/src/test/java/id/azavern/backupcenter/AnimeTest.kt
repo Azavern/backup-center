@@ -31,15 +31,29 @@ class AnimeTest {
 
     @Test fun groupUsesFirstAsciiLetterOrDigitAfterExactMovieKeyword() {
         val groups = AnimeGroups("Movie", "Film", "Angka")
-        assertEquals("Anime H", groups.resolve(".hack"))
+        assertEquals("Film H", groups.resolve(".hack"))
         assertEquals("Angka", groups.resolve("!2.5-jigen"))
         assertEquals("Film", groups.resolve("2 Movie!"))
-        assertEquals("Anime A", groups.resolve("A movie"))
-        assertEquals("Anime A", groups.resolve("A Movie2"))
+        assertEquals("Film A", groups.resolve("A movie"))
+        assertEquals("Film A", groups.resolve("A Movie2"))
         assertNull(groups.resolve("映画!"))
         problem(R.string.anime_plan_keyword) { AnimeGroups("A+","Film", "Angka") }
         problem(R.string.anime_plan_group) { AnimeGroups("Movie"," ", "Angka") }
         problem(R.string.anime_plan_threshold) { preview(Double.NaN) }
+    }
+
+    @Test fun filmGroupsTakePriorityAndLegacyFoldersKeepWorking() {
+        val form = ToolForm(Tool.ANIME)
+        assertEquals("Film Movie", form.group)
+        assertEquals("Film 0-9", form.digits)
+        drive.add("one", first, "src")
+        fun plan() = planAnime(drive, "Akun", "src", "dest", 90.0, form.movie, form.group, form.digits)
+        assertEquals("Anime A/Angel Beats! (Batch)", plan().lines.single().note)
+        drive.folder("newGroup", "Film A", "dest")
+        drive.folder("newTitle", "Angel Beats!", "newGroup")
+        assertEquals("Film A/Angel Beats!", plan().lines.single().note)
+        assertEquals(1, plan().apply(drive))
+        assertEquals(listOf("newTitle"), drive.get("one").parents)
     }
 
     @Test fun similarityNormalisesLevenshteinDistanceByLongerLength() {

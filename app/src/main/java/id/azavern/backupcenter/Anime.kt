@@ -123,7 +123,9 @@ private data class OrganizerRequest(
             } else {
                 val title = parseSourceFileName(file.name) ?: return skip(R.string.anime_plan_pattern)
                 val key = groups.resolve(title) ?: return skip(R.string.anime_plan_initial)
-                val matches = folders[key.lowercase()] ?: return skip(R.string.anime_plan_no_group)
+                val matches = folders[key.lowercase()]
+                    ?: groups.resolve(title, legacy = true)?.let { folders[it.lowercase()] }
+                    ?: return skip(R.string.anime_plan_no_group)
                 val group = matches.singleOrNull() ?: throw Problem(R.string.drive_ambiguous)
                 val candidates = titles.getOrPut(group.id) { drive.children(group.id).filter { it.folder } }
                 val scores = candidates.map { it to similarity(title, cleanFolderName(it.name)) }
