@@ -1,8 +1,8 @@
 # Backup Center · Hasil uji Android dan Google Drive
 
-**29–30 Desember 2026 · Redmi Note 11 · Android 12 dan pengujian lokal**
+**29 Desember 2026 – 1 Januari 2027 · Redmi Note 11 · Android 12 dan pengujian lokal**
 
-**0.5.0-debug · kode 9** menambahkan [Rapikan berkas paralel, animasi dan pemilih warna](15-perubahan-0.5.md). Pengujian kode 9 dilakukan secara lokal tanpa HP atau akun Drive nyata.
+**0.5.0-debug · kode 9** menambahkan [gestur, Rapikan berkas paralel, animasi dan pemilih warna](15-perubahan-0.5.md). [Hasil uji HP dan Drive](16-uji-0.5.md) mencakup sepuluh tema dan pemindahan 18 berkas ke tiga subfolder.
 
 **0.4.0-debug · kode 8** menambahkan [progres langsung, operasi paralel dan tema](14-perubahan-0.4.md).
 

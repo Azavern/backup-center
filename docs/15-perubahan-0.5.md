@@ -2,6 +2,14 @@
 
 [Indeks](README.md) · [Panduan perkakas](12-perkakas-dan-kuota.md) · [Pemulihan unggahan](09-unggahan-dan-cache.md)
 
+## Navigasi
+
+Geser ke kiri untuk maju dari **Beranda → Drive → Unggah → Alat → Akun** dan ke kanan untuk kembali. Geser pendek yang tidak melewati ambang akan kembali ke halaman asal. Ketuk **Drive** saat menelusuri subfolder untuk langsung kembali ke tingkat teratas.
+
+Di **Pengaturan**, geser hanya berpindah antara **Cache** dan **Tema**. Ketuk **Beranda** di tengah bilah, panah kembali di atas, atau tekan Back Android untuk pulang. Halaman detail dan pratinjau tetap di tempat saat digeser ke samping.
+
+Latar belakang sekarang menyambung sampai tepi layar. Isi yang masih dapat digulir memudar di tepi atas atau bawah. Saat sudah mencapai awal atau akhir daftar, isi pada sisi itu terlihat utuh.
+
 ## Rapikan berkas
 
 1. Buka **Alat → Rapikan berkas**. Pilih dua folder terpisah.
@@ -46,5 +54,5 @@ Gambar pribadi tetap bisa digunakan di semua pilihan. Lapisan hitam bawaan 30% t
 - Build bersih, `assembleDebug`, `testDebugUnitTest`, dan `lintDebug` berhasil. Seluruh 193 tes JVM lulus. Lint mencatat 14 peringatan dan nol error.
 - Simulasi dengan empat pekerja memindahkan 16 berkas ke dua folder. Hanya dua folder dibuat. Uji juga memastikan nomor hasil sesuai pratinjau, penolakan 429 menghentikan antrean, dan pemanggilan ulang tidak menggandakan hasil.
 - Uji lain mencakup dua pekerjaan yang bersaing untuk menulis, pemulihan ID kiriman, salinan berganti nama, migrasi pilihan lama, kesinambungan lintasan animasi, dan 729 kombinasi warna RGB.
-- APK debug bertanda tangan berukuran 4.729.588 byte atau 4,51 MiB. Nama paket `id.azavern.backupcenter.debug`. Versi rilis tetap 1.0.0.
-- Tidak ada pengujian pada HP, emulator, atau akun Drive nyata untuk kode 9. Kelancaran gerak dan kecepatan transfer nyata belum diukur.
+- APK debug bertanda tangan dengan gestur berukuran 4.811.508 byte atau 4,59 MiB. Nama paket `id.azavern.backupcenter.debug`. Versi rilis tetap 1.0.0.
+- [Uji di HP dan Drive](16-uji-0.5.md) memeriksa gerak semua tema serta nama, lokasi dan ukuran 18 berkas sesudah dirapikan.
