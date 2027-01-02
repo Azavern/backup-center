@@ -32,4 +32,12 @@ Ganti nama, Salin folder, dan Rapikan berkas memakai batas serentak yang sama. F
 
 Untuk membandingkan waktu 15.617 tangkapan layar, gunakan pengaturan paralel, ukuran total, jaringan, serta jumlah penolakan yang sama. Catat waktu pratinjau, transfer, dan pemeriksaan akhir secara terpisah. Dokumentasi uji JVM tidak mengukur kecepatan Drive di HP.
 
+## Hasil uji 2 Januari 2027
+
+- `assembleDebug`, `testDebugUnitTest` dan `lintDebug` lulus. 261 tes JVM lulus. Lint mencatat 0 kesalahan dan 24 peringatan.
+- APK debug kode 12 berukuran 8.680.299 byte atau 8,28 MiB. Tanda tangan APK skema v2 valid.
+- Pembaruan melalui USB berhasil. Di HP, **Tambah akun** tetap di posisi awal ketika daftar digulir. Panah dan ketukan ulang tab **Akun** mengembalikan daftar ke awal. Dialog duplikat menampilkan empat sakelar dan opsi Rekomendasi. Tiga mode Pulihkan terlihat.
+- Drive tetap terbuka saat berpindah ke layar utama Android, menunggu sekitar 0,35 detik, dan kembali ke proses yang sama. Pemeriksaan ini hanya mencakup navigasi serta tampilan.
+- Skenario Cloner, Renamer, dan pintasan diperiksa di tes JVM. Uji transfer nyata dan pengukuran ulang 15.617 berkas belum dijalankan. Tidak ada berkas pengguna di Drive yang ditulis selama uji HP.
+
 [Pengiriman multipart Google Drive](https://developers.google.com/workspace/drive/api/guides/manage-uploads) · [Batas layanan Drive API](https://developers.google.com/workspace/drive/api/guides/limits)
