@@ -1,0 +1,17 @@
+<resources>
+    <string name="clone_duplicate_title">Nama berkas ganda</string>
+    <string name="clone_duplicate_groups">Kelompok nama · %1$d</string>
+    <string name="clone_duplicate_group">%1$s (%2$d)</string>
+    <string name="clone_duplicate_others">Kelompok lain · %1$d</string>
+    <string name="clone_duplicate_include">Sertakan semua berkas</string>
+    <string name="clone_duplicate_include_hint">Salinan tambahan diberi nomor.</string>
+    <string name="clone_duplicate_exclude">Kecualikan berkas tambahan</string>
+    <string name="clone_duplicate_exclude_hint">Satu berkas per nama.</string>
+    <string name="clone_copy_with_name">Salin dengan nomor</string>
+    <string name="clone_excluded_name">Nama ganda, dikecualikan</string>
+    <string name="clone_folder_name_conflict">Ada dua folder bernama sama.</string>
+    <string name="clone_same_content">Isi tujuan cocok</string>
+    <string name="clone_different_content">Isi tujuan berbeda</string>
+    <string name="clone_unknown_content">Isi tujuan belum terverifikasi</string>
+    <string name="clone_prior_unverified">Salinan sebelumnya belum terverifikasi</string>
+</resources>

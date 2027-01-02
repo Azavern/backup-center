@@ -3,7 +3,8 @@ package id.azavern.backupcenter
 enum class RenameMode { ONE, REPLACE, PATTERN }
 enum class RenameScope { FILES, FOLDERS, BOTH }
 enum class LabelOrder { NUMBER, LETTER, TEXT }
-enum class LabelPosition { WHOLE, PREFIX, INFIX, SUFFIX }
+enum class LabelPosition { WHOLE, PREFIX, INFIX, SUFFIX, MATCH }
+enum class MatchPosition { ANYWHERE, START, END }
 enum class Grouping { TYPE, EXTENSION, ANIME }
 
 data class NamePattern(
@@ -13,7 +14,9 @@ data class NamePattern(
     val width: String = "3",
     val position: LabelPosition = LabelPosition.WHOLE,
     val offset: String = "1",
-    val separator: String = ""
+    val separator: String = "",
+    val matchText: String = "",
+    val matchPosition: MatchPosition = MatchPosition.END
 ) {
     internal fun validate() {
         if (order != LabelOrder.TEXT && ((start.toLongOrNull() ?: 0L) !in 1L..999_999_999L ||
@@ -22,10 +25,23 @@ data class NamePattern(
             throw Problem(R.string.naming_position_error)
         if ((order == LabelOrder.TEXT && label.isBlank()) || label.any(Char::isISOControl) ||
             separator.any(Char::isISOControl)) throw Problem(R.string.naming_label_error)
+        if (position == LabelPosition.MATCH && (matchText.isEmpty() || matchText.any(Char::isISOControl)))
+            throw Problem(R.string.naming_match_error)
+    }
+
+    internal fun matches(original: String, folder: Boolean): Boolean {
+        if (position != LabelPosition.MATCH) return true
+        val stem = if (folder) original else original.take(stemEnd(original))
+        return when (matchPosition) {
+            MatchPosition.ANYWHERE -> stem.contains(matchText)
+            MatchPosition.START -> stem.startsWith(matchText)
+            MatchPosition.END -> stem.endsWith(matchText)
+        }
     }
 
     internal fun render(original: String, folder: Boolean, index: Int): String {
         validate()
+        if (!matches(original, folder)) return original
         val number = if (order == LabelOrder.TEXT) 0L else start.toLong() + index
         val token = label + when (order) {
             LabelOrder.NUMBER -> number.toString().padStart(width.toInt(), '0')
@@ -43,12 +59,17 @@ data class NamePattern(
                 val split = stem.offsetByCodePoints(0, point)
                 listOf(stem.take(split), token, stem.drop(split)).filter { it.isNotEmpty() }.joinToString(separator)
             }
+            LabelPosition.MATCH -> when (matchPosition) {
+                MatchPosition.ANYWHERE -> stem.replace(matchText, token)
+                MatchPosition.START -> token + stem.drop(matchText.length)
+                MatchPosition.END -> stem.dropLast(matchText.length) + token
+            }
         }
         return renamed + original.drop(end)
     }
 
-    internal fun example(original: String): String? = try {
-        render(original, false, 0)
+    internal fun example(original: String, folder: Boolean = false): String? = try {
+        render(original, folder, 0)
     } catch (_: Problem) {
         null
     }

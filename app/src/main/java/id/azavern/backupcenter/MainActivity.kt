@@ -86,7 +86,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         appearance.setActive(true)
-        model.pickerReturned()
         model.histories()
     }
 
@@ -160,7 +159,7 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
     }
     BackHandler(detail || screen.settings || screen.busy || screen.tab != Tab.HOME) { model.back() }
     Scaffold(containerColor = Color.Transparent, bottomBar = {
-        if (!detail && screen.initialized) BottomTabs(screen.tab, screen.settings, screen.theme, model::go, model::switchSettings)
+        if (!detail && screen.initialized) BottomTabs(screen.tab, screen.settings, screen.theme, model::selectTab, model::switchSettings)
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
             contentAlignment = Alignment.TopCenter) {
@@ -196,6 +195,20 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                                 color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
+                    val duplicateFeature = when {
+                        screen.settings || screen.preview != null || screen.draft != null || screen.picker != null ||
+                            screen.showJobs || screen.result != null || screen.editingProfile != null -> null
+                        screen.restore != null -> DuplicateFeature.RESTORE
+                        screen.tool != null -> screen.tool.type.duplicateFeature
+                        screen.backup?.type == Backup.SYNC -> DuplicateFeature.SYNC
+                        !detail && screen.tab == Tab.UPLOAD -> DuplicateFeature.UPLOAD
+                        else -> null
+                    }
+                    if (duplicateFeature != null && screen.registry.active != null) {
+                        IconButton({ model.openDuplicateSettings(duplicateFeature) }, enabled = !screen.busy) {
+                            Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.duplicates_title))
+                        }
+                    }
                     if (screen.draft?.manual == false) {
                         DriveInfoButton(model::googleError)
                     } else if (!detail && !screen.settings && screen.tab == Tab.HOME && screen.registry.active != null) {
@@ -225,7 +238,7 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                         select = { model.switchSettings(it == 1) },
                     ) { page ->
                         if (page == 0) CacheScreen(screen.cache, model::clearCache) { model.go(Tab.UPLOAD) }
-                        else ThemeScreen(appearance, model::launchPicker, model::pickerReturned)
+                        else ThemeScreen(appearance, model::launchPicker)
                     }
                     screen.editingProfile != null -> editor.SaveableStateProvider("editor") {
                         val profile = screen.registry.profiles.firstOrNull { it.name == screen.editingProfile }
@@ -267,7 +280,8 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                             when {
                                 tab == Tab.ACCOUNTS -> Profiles(data.registry,
                                     model::openImport, model::select, model::primary, model::reconnect,
-                                    { name -> model.change { it.copy(removing = name) } }, data.disconnected, model::editProfile)
+                                    { name -> model.change { it.copy(removing = name) } }, data.disconnected, model::editProfile,
+                                    scrollRequest = data.accountScrollRequest)
                                 tab == Tab.HOME -> Home(data.registry, data.quota, data.quotaLoading,
                                     data.quotaError, data.quotaAdvice, model::refresh, data.refreshing, model::go, model::openImport) {
                                     LatestJob(data.upload.history, data.upload.progress, model::jobs)
@@ -296,17 +310,28 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
             ActionFeedback(screen.notice, loading, model::consumeNotice)
         }
     }
+    screen.cloneChoice?.let { choice ->
+        CloneDuplicateDialog(choice, { model.change { it.copy(cloneChoice = null) } }, model::decideClone)
+    }
+    screen.duplicateSettings?.let { (feature, rules) ->
+        DuplicateDialog(feature, rules, { model.change { it.copy(duplicateSettings = null) } }) { next ->
+            model.saveDuplicateSettings(feature, next)
+        }
+    }
     if (explain) ParallelDetails(false) { explain = false }
     if (screen.initialized && screen.task != null) {
         ProgressFeedback(screen.task)
     } else if (screen.transferError != null) {
         val dismiss = { model.change { it.copy(transferError = null) } }
-        AlertDialog(onDismissRequest = {}, title = { Text(stringResource(R.string.action_failed)) },
+        AlertDialog(onDismissRequest = {}, icon = { Icon(painterResource(R.drawable.ic_warning), null) },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(stringResource(R.string.action_failed)) },
             text = { Text(screen.transferError) },
             confirmButton = { TextButton(dismiss) { Text(stringResource(R.string.close)) } })
     } else if (screen.initialized && screen.error != null) {
         val dismiss = { model.change { it.copy(error = null, advice = null) } }
-        AlertDialog(onDismissRequest = {}, title = {
+        AlertDialog(onDismissRequest = {}, icon = { Icon(painterResource(R.drawable.ic_warning), null) },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, title = {
             val invalid = screen.error == R.string.review_empty ||
                 screen.error == R.string.rename_invalid || screen.error == R.string.rename_identical ||
                 screen.error == R.string.rename_collision || screen.error == R.string.rename_target ||

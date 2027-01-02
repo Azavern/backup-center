@@ -11,6 +11,7 @@ data class CacheSummary(val folders: Int = 0, val entries: Int = 0, val quotas: 
     val empty get() = folders == 0 && quotas == 0
 }
 
+// Owned by one ViewModel session, including while its activity is in the background.
 // Accessed only on the ViewModel dispatcher. Workers return immutable snapshots.
 internal class SessionCache(private val scope: CoroutineScope) {
     private data class FolderKey(val account: String, val folder: String?)
@@ -27,12 +28,20 @@ internal class SessionCache(private val scope: CoroutineScope) {
     suspend fun quota(account: String, refresh: Boolean, fetch: () -> Quota) =
         quotas.read(account, refresh, fetch)
 
+    // Both an empty route and the resolved My Drive root denote the same page.
+    private fun Browser.key(account: String) = FolderKey(account, if (nested) folder?.id else null)
+
+    private fun Browser.show(page: Browser) = Browser(
+        path = path.dropLast(1) + checkNotNull(page.folder), query = query, items = page.items
+    )
+
+    // Check this before emitting a loading state, even for a folder with no children.
+    fun cachedFolder(account: String, target: Browser): Browser? =
+        folders.ready(target.key(account))?.let { target.show(it) }
+
     suspend fun open(account: String, target: Browser, refresh: Boolean, drive: () -> Drive): Browser {
-        // Both an empty route and the resolved My Drive root denote the same page.
-        val key = FolderKey(account, if (target.nested) target.folder?.id else null)
-        val page = folders.read(key, refresh) { target.copy(query = "").open(drive()) }
-        val parent = target.path.dropLast(1)
-        return target.copy(path = parent + checkNotNull(page.folder), items = page.items, loading = false, error = null)
+        val page = folders.read(target.key(account), refresh) { target.copy(query = "").open(drive()) }
+        return target.show(page)
     }
 
     fun clear(account: String? = null) {
@@ -43,6 +52,8 @@ internal class SessionCache(private val scope: CoroutineScope) {
     private class Requests<K, V : Any>(private val scope: CoroutineScope) {
         val saved = mutableMapOf<K, V>()
         private val pending = mutableMapOf<K, Deferred<Result<V>>>()
+
+        fun ready(key: K): V? = if (key in pending) null else saved[key]
 
         suspend fun read(key: K, refresh: Boolean, fetch: () -> V): V {
             pending[key]?.let { return it.await().getOrThrow() }

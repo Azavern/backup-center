@@ -6,7 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.CancellationException
 
-data class PreviewLine(val title: String, val label: Int, val note: String = "", val skipped: Boolean = false)
+data class PreviewLine(val title: String, val label: Int, val note: String = "", val skipped: Boolean = false,
+                       val duplicate: String? = null)
 
 interface Plan {
     val account: String
@@ -48,10 +49,11 @@ class UploadPlan(
     private val entries: List<UploadItem>,
     val parallel: Boolean,
     private val pendingId: String? = null,
-    val rate: Int = 1
+    val rate: Int = 1,
+    private val candidates: Map<String, String> = emptyMap()
 ) : TransferPlan {
     override val title = folder.name
-    override val lines = entries.describe()
+    override val lines = entries.describe().map { it.copy(duplicate = candidates[it.title]) }
     override val kind = "upload"
     override fun execute(engine: Operations, reporter: Reporter) {
         val run = UploadRun(engine.drive(account), engine.files, engine.journal, engine.resumable,
@@ -175,6 +177,7 @@ class Operations internal constructor(
     internal val resumable = Resumable(accounts, vault)
     internal val journal = UploadJournal(vault)
     internal val restores = RestoreJournal(vault)
+    internal val duplicates = DuplicatePreferences(vault)
     val config = Mappings(vault)
     fun drive(name: String) = GoogleDrive(accounts, name)
     fun connected() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
@@ -184,7 +187,8 @@ class Operations internal constructor(
         val drive = drive(name)
         val entries = planUpload(drive, target.id, files.scan(root))
         val rate = effectiveRate(entries.eligibleCount(), requestedRate)
-        return UploadPlan(name, root, target, entries, rate > 1, rate = rate)
+        return UploadPlan(name, root, target, entries, rate > 1, rate = rate,
+            candidates = uploadDuplicates(drive, target.id, entries, duplicates.get(name, DuplicateFeature.UPLOAD), files::open))
     }
 
     fun recover(name: String, pending: PendingUpload): UploadPlan {
@@ -194,8 +198,9 @@ class Operations internal constructor(
         val target = drive.get(id)
         if (target.name != pending.targetName) changed()
         val entries = planUpload(drive, id, roots)
-        val rate = effectiveRate(entries.eligibleCount(), if (pending.parallel) pending.rate else 1)
-        return UploadPlan(name, null, target, entries, pending.parallel, pending.id, rate)
+        val rate = effectiveRate(entries.eligibleCount(pending.multipartMax), if (pending.parallel) pending.rate else 1)
+        return UploadPlan(name, null, target, entries, pending.parallel, pending.id, rate,
+            uploadDuplicates(drive, id, entries, duplicates.get(name, DuplicateFeature.UPLOAD), files::open))
     }
 
     fun discard(name: String, id: String) {
@@ -217,6 +222,7 @@ class Operations internal constructor(
         config.erase(name)
         journal.eraseAccount(name)
         restores.erase(name)
+        duplicates.erase(name)
         vault.erase("uploads.v1.$name")
         accounts.remove(name)
     }

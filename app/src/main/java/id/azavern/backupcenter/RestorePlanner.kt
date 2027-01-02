@@ -17,7 +17,8 @@ internal data class RestoreStep(
     val path: List<String>,
     val action: RestoreAction,
     val existing: Local? = null,
-    val label: Int = action.label
+    val label: Int = action.label,
+    val duplicate: String? = null
 )
 
 private data class RestoreLevel(
@@ -34,6 +35,7 @@ internal fun planRestore(
     sources: List<Remote>,
     target: Local,
     contentsOnly: Boolean,
+    rules: DuplicateRules = DuplicateRules(),
     checkpoint: () -> Unit = ::checkUploadActive
 ): List<RestoreStep> {
     checkpoint()
@@ -57,10 +59,18 @@ internal fun planRestore(
     val walk = DeepRecursiveFunction<RestoreLevel, Unit> { level ->
         checkpoint()
         val counts = level.sources.groupingBy { restoreNameKey(it.name) }.eachCount()
-        val matches = level.destination?.let { storage.children(it) }.orEmpty().groupBy {
+        val children = level.destination?.let { storage.children(it) }.orEmpty()
+        val matches = children.groupBy {
             if (!seenLocal.add(it.uri)) throw Problem(R.string.local_ambiguous)
             restoreNameKey(it.name)
         }
+        val duplicates = if (rules.custom && !rules.name && children.isNotEmpty()) {
+            val downloads = level.sources.filter { item ->
+                val key = restoreNameKey(item.name)
+                !item.folder && item.restoreIssue() == null && counts[key] == 1 && key !in matches
+            }
+            restoreDuplicates(rules, downloads, children, storage, checkpoint)
+        } else null
         for (item in level.sources) {
             checkpoint()
             register(item, level.parent)
@@ -88,7 +98,9 @@ internal fun planRestore(
                     R.string.restore_plan_zip
                 else -> action.label
             }
-            steps += RestoreStep(item, path, action, local, label)
+            val duplicate = if (action == RestoreAction.DOWNLOAD) duplicates?.match(item.duplicateFile())?.name
+                else null
+            steps += RestoreStep(item.copy(modified = null), path, action, local, label, duplicate)
             if (action == RestoreAction.CREATE || action == RestoreAction.REUSE) {
                 checkpoint()
                 callRecursive(RestoreLevel(drive.children(item.id), item.id, local, path))
@@ -110,6 +122,29 @@ internal fun planRestore(
         throw Problem(R.string.restore_plan_space)
     }
     return steps
+}
+
+private fun restoreDuplicates(
+    rules: DuplicateRules, downloads: List<Remote>, children: List<Local>, storage: RestoreStorage,
+    checkpoint: () -> Unit
+): DuplicateIndex? {
+    if (downloads.isEmpty()) return null
+    val metadataRules = rules.copy(checksum = false)
+    val metadata = if (rules.checksum && metadataRules.valid)
+        DuplicateIndex(metadataRules, downloads.map(Remote::duplicateFile)) else null
+    val candidates = children.mapNotNull { child ->
+        checkpoint()
+        if (child.folder || rules.checksum && child.size < 0L) return@mapNotNull null
+        val details = child.duplicateFile(false, storage::open)
+        if (!rules.checksum) details
+        else if (metadata != null && metadata.match(details) == null) null
+        else try {
+            child.duplicateFile(true, storage::open)
+        } catch (_: Problem) {
+            null
+        }
+    }
+    return DuplicateIndex(rules, candidates)
 }
 
 private fun Remote.restoreIssue(): Int? = when {

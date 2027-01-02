@@ -18,6 +18,13 @@
     <string name="naming_prefix">Awal</string>
     <string name="naming_infix">Sisipkan</string>
     <string name="naming_suffix">Akhir</string>
+    <string name="naming_match_replace">Ganti teks cocok</string>
+    <string name="naming_match_text">Teks dicari (mis. -0)</string>
+    <string name="naming_match_where">Cari di bagian</string>
+    <string name="naming_match_end">Akhir nama</string>
+    <string name="naming_match_start">Awal nama</string>
+    <string name="naming_match_anywhere">Di mana saja</string>
+    <string name="naming_match_error">Isi teks yang dicari.</string>
     <string name="naming_offset">Sisipkan setelah berapa karakter?</string>
     <string name="naming_separator">Pemisah dari nama lama (opsional)</string>
     <string name="naming_sample">Contoh hasil</string>

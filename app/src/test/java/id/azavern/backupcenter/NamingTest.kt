@@ -47,6 +47,50 @@ class NamingTest {
         assertEquals("anime-002.mp4", drive.get("ten").name)
     }
 
+    @Test fun matchingSuffixNumbersSameNamedFilesByIdAndSkipsUnrelatedNames() {
+        drive.add("z", "Episode-0.mp4", "src")
+        drive.add("a", "Episode-0.mp4", "src")
+        drive.add("mid", "Episode-0-tambahan.mp4", "src")
+        drive.add("link", "Link-0", "src", SHORTCUT)
+        drive.add("nested", "Lain-0.jpeg", "sub")
+        val replacement = NamePattern(width = "2", position = LabelPosition.MATCH, matchText = "-0")
+        val plan = planRename(drive, "A", "src", null, pattern = replacement)
+
+        assertTrue(drive.writes.isEmpty())
+        assertEquals(listOf("Episode01.mp4", "Episode02.mp4"),
+            plan.lines.filter { it.title == "Episode-0.mp4" }.map { it.note })
+        assertEquals(R.string.rename_no_match, plan.lines.single { it.title == "Episode-0-tambahan.mp4" }.label)
+        assertEquals(3, plan.apply(drive))
+        assertEquals("Episode01.mp4", drive.get("a").name)
+        assertEquals("Episode02.mp4", drive.get("z").name)
+        assertEquals("Lain03.jpeg", drive.get("nested").name)
+        assertEquals("Episode-0-tambahan.mp4", drive.get("mid").name)
+        assertEquals("Link-0", drive.get("link").name)
+    }
+
+    @Test fun matchesLiteralTextBeforeExtensionAccordingToTheChosenPosition() {
+        val replacement = NamePattern(label = "-", width = "2", position = LabelPosition.MATCH, matchText = "[0]")
+        assertEquals("a-01.pdf", replacement.render("a[0].pdf", false, 0))
+        assertEquals("a.[0]", replacement.render("a.[0]", false, 0))
+        assertEquals("a.-01", replacement.render("a.[0]", true, 0))
+        assertEquals("-01x[0].pdf",
+            replacement.copy(matchPosition = MatchPosition.START).render("[0]x[0].pdf", false, 0))
+        assertEquals("-01x-01.pdf",
+            replacement.copy(matchPosition = MatchPosition.ANYWHERE).render("[0]x[0].pdf", false, 0))
+        assertNull(replacement.copy(matchText = "").example("a"))
+    }
+
+    @Test fun generatedMatchNameCannotOverwriteAnExistingSibling() {
+        drive.add("match", "Episode-0.mp4", "src")
+        drive.add("existing", "Episode01.mp4", "src")
+        val replacement = NamePattern(width = "2", position = LabelPosition.MATCH, matchText = "-0")
+        val failure = assertThrows(Problem::class.java) {
+            planRename(drive, "A", "src", null, pattern = replacement)
+        }
+        assertEquals(R.string.rename_collision, failure.messageId)
+        assertTrue(drive.writes.isEmpty())
+    }
+
     @Test fun textOnlyCollisionsRejectAllWrites() {
         drive.add("other", "another.mp4", "src")
         val failure = assertThrows(Problem::class.java) {

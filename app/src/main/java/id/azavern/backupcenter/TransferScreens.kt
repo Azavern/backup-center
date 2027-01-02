@@ -30,13 +30,15 @@ import java.util.Locale
 @Composable
 fun ChooseRemote(s: UiState, vm: AppModel) {
     val b = s.choosing
+    val canSelect = !b.requiresResourceKey
     Column {
         Box(Modifier.weight(1f)) {
             BrowserScreen(b, vm::choosePath, { q -> vm.change { it.copy(choosing = it.choosing.copy(query = q)) } },
-                if (s.picker == Pick.ITEM || s.picker == Pick.RESTORE && s.restore?.mode == RestoreMode.MANUAL) vm::choose else null,
+                if (canSelect && (s.picker == Pick.ITEM || s.picker == Pick.RESTORE && s.restore?.mode == RestoreMode.MANUAL)) vm::choose else null,
                 refresh = vm::refreshPicker, refreshing = s.refreshing)
         }
-        Button({ b.folder?.let(vm::choose) }, Modifier.fillMaxWidth(), enabled = !b.loading && b.error == null && b.folder != null &&
+        if (!canSelect) Text(stringResource(R.string.shortcut_read_only))
+        Button({ b.folder?.let(vm::choose) }, Modifier.fillMaxWidth(), enabled = canSelect && !b.loading && b.error == null && b.folder != null &&
             !s.needsSubfolder) {
             Text(stringResource(when {
                 s.picker == Pick.RESTORE && !s.needsSubfolder -> R.string.restore_folder
@@ -164,7 +166,10 @@ fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit,
             items(plan.lines.size, key = { it }) { i ->
                 val line = plan.lines[i]
                 val message = stringResource(line.label) + if (line.note.isEmpty()) "" else " · " + line.note
-                DetailRow(line.title, message, if (line.skipped) R.drawable.ic_more else R.drawable.ic_check)
+                val candidate = line.duplicate?.let { stringResource(R.string.duplicates_candidate, it) }
+                DetailRow(line.title, listOfNotNull(message, candidate).joinToString("\n"),
+                    if (candidate != null) R.drawable.ic_warning
+                    else if (line.skipped) R.drawable.ic_more else R.drawable.ic_check)
             }
         }
         Button({

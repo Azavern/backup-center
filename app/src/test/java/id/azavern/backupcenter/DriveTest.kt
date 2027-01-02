@@ -80,6 +80,62 @@ class DriveTest {
         problem(R.string.drive_incomplete_list) { drive.children("top") }
     }
 
+    @Test fun folderShortcutsResolveToTheOriginalIdAndKeepTheirReturnPath() {
+        val root = item("top", "Drive", null).toRemote()
+        val parent = item("parent", "Pintasan").toRemote()
+        val shortcut = item("link", "Alias", parent.id, SHORTCUT).put("shortcutDetails",
+            JSONObject().put("targetId", "destination").put("targetMimeType", FOLDER)
+                .put("targetResourceKey", "fixture-key"))
+        val entry = shortcut.toRemote()
+        assertTrue(entry.folderShortcut)
+        assertEquals(entry, shortcut.toRemote())
+        assertFalse(entry.toString().contains("fixture-key"))
+        replies.add(200 to shortcut)
+        replies.add(200 to item("destination", "Folder asli", "deepFolder"))
+        replies.add(200 to page(item("file", "A.txt", "destination", "text/plain")))
+        val opened = Browser(path = listOf(root, parent, entry)).open(drive)
+        assertEquals(listOf(root, parent), opened.path.dropLast(1))
+        assertEquals("destination", opened.folder!!.id)
+        assertEquals("Folder asli", opened.folder!!.name)
+        assertEquals(listOf("file"), opened.items.map { it.id })
+        assertTrue(opened.requiresResourceKey)
+        assertEquals(listOf("/drive/v3/files/link", "/drive/v3/files/destination", "/drive/v3/files"),
+            connections.map { it.url.path })
+        assertNull(connections.first().getRequestProperty("X-Goog-Drive-Resource-Keys"))
+        assertTrue(connections.drop(1).all {
+            it.getRequestProperty("X-Goog-Drive-Resource-Keys") == "destination/fixture-key" &&
+                !it.url.toString().contains("fixture-key")
+        })
+    }
+
+    @Test fun invalidShortcutRoutesAndFileTargetsDoNotOpenAsFolders() {
+        val root = item("top", "Drive", null).toRemote()
+        val deep = item("deep", "Subfolder").toRemote()
+        fun shortcut(target: String, mime: String) = item("link", "Alias", deep.id, SHORTCUT).put("shortcutDetails",
+            JSONObject().put("targetId", target).put("targetMimeType", mime))
+        val back = shortcut(root.id, FOLDER)
+        replies.add(200 to back)
+        problem(R.string.shortcut_loop) { Browser(path = listOf(root, deep, back.toRemote())).open(drive) }
+        val file = shortcut("document", "text/plain")
+        replies.add(200 to file)
+        problem(R.string.shortcut_unavailable) { Browser(path = listOf(root, deep, file.toRemote())).open(drive) }
+        val changed = shortcut("renamed", FOLDER)
+        replies.add(200 to changed)
+        problem(R.string.preview_changed) { Browser(path = listOf(root, deep, back.toRemote())).open(drive) }
+        assertEquals(listOf("/drive/v3/files/link"), connections.map { it.url.path }.distinct())
+    }
+
+    @Test fun modifiedTimeIsOnlyRequestedByTheScopedComparisonDrive() {
+        val dated = item("abc", "Folder").put("modifiedTime", "2026-12-30T00:00:00.123Z")
+        replies.add(200 to dated)
+        val result = drive.withDuplicateDates().get("abc")
+        assertEquals(java.time.Instant.parse("2026-12-30T00:00:00.123Z").toEpochMilli(), result.modified)
+        assertTrue(connections.last().url.query.contains("modifiedTime"))
+        replies.add(200 to item("abc", "Folder"))
+        assertNull(drive.get("abc").modified)
+        assertFalse(connections.last().url.query.contains("modifiedTime"))
+    }
+
     @Test fun malformedMetadataAndUnsafeQueriesFailBeforeUse() {
         problem(R.string.drive_bad_response) { drive.children("x' or trashed = true") }
         problem(R.string.drive_bad_response) { drive.get("../about") }

@@ -101,7 +101,7 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
         }
         if ((rename && form.renameMode == RenameMode.PATTERN) || (form.type == Tool.ANIME && form.renameOnMove)) {
             item {
-                PatternEditor(form.pattern, form.type == Tool.RENAME && form.scope == RenameScope.FOLDERS) {
+                PatternEditor(form.pattern, rename && form.scope == RenameScope.FOLDERS, allowMatchReplacement = rename) {
                     update(form.copy(pattern = it))
                 }
             }

@@ -109,18 +109,22 @@ internal class RestoreJournal(private val vault: AccountVault) {
 
 internal fun reviewRestore(
     account: String, drive: Drive, storage: RestoreStorage, request: RestoreRequest, pairs: List<Mapping>,
+    rules: DuplicateRules = DuplicateRules(),
     checkpoint: () -> Unit = ::checkUploadActive
 ): RestorePlan {
     request.validate(pairs)
+    val scoped = if (rules.custom && rules.date && !rules.name && drive is GoogleDrive)
+        drive.withDuplicateDates() else drive
     val sources = request.sources.map { selected ->
         checkpoint()
-        val fresh = drive.get(checkedDriveId(selected.id))
+        val fresh = scoped.get(checkedDriveId(selected.id))
         if (fresh.id != selected.id || fresh.name != selected.name || fresh.mime != selected.mime ||
             fresh.parents.size != 1 || (selected.parents.isNotEmpty() && fresh.parents != selected.parents)) changed()
         fresh
     }
-    val steps = planRestore(drive, storage, sources, request.target, request.mode != RestoreMode.MANUAL, checkpoint)
-    return RestorePlan(account, request.copy(sources = sources), steps)
+    val steps = planRestore(scoped, storage, sources, request.target, request.mode != RestoreMode.MANUAL, rules,
+        checkpoint)
+    return RestorePlan(account, request.copy(sources = sources.map { it.copy(modified = null) }), steps)
 }
 
 internal class RestorePlan(
@@ -143,7 +147,7 @@ internal class RestorePlan(
     override val title = request.target.name
     override val lines = steps.map { step ->
         PreviewLine(step.path.joinToString("/"), step.label, step.item.size?.let(::formatBytes).orEmpty(),
-            step.action != RestoreAction.DOWNLOAD && step.action != RestoreAction.CREATE)
+            step.action != RestoreAction.DOWNLOAD && step.action != RestoreAction.CREATE, duplicate = step.duplicate)
     }
     val downloads = steps.count { it.action == RestoreAction.DOWNLOAD }
     val identical = steps.count { it.action == RestoreAction.IDENTICAL }
@@ -166,7 +170,8 @@ internal fun runRestore(
     val current = meter.online(connected) {
         reviewRestore(plan.account, drive, storage, request, pairs) { meter.checkpoint() }
     }
-    if (current.steps != plan.steps || current.request.sources != request.sources || !plan.actionable) changed()
+    if (current.steps != plan.steps.map { it.copy(duplicate = null) } ||
+        current.request.sources != request.sources || !plan.actionable) changed()
     if (plan.finishing) {
         if (!current.finishing || journal.read(plan.account).none { it.id == request.id && it.inventory == plan.inventory })
             changed()
@@ -182,14 +187,14 @@ internal fun runRestore(
         when (step.action) {
             RestoreAction.REUSE -> folders[step.path] = step.existing ?: changed()
             RestoreAction.CREATE -> {
-                if (meter.online(connected) { drive.get(item.id) } != item) changed()
+                if (meter.online(connected) { drive.get(item.id).copy(modified = null) } != item) changed()
                 folders[step.path] = storage.mkdir(parent(), step.path.last())
             }
             RestoreAction.DOWNLOAD -> {
                 val length = item.size ?: changed()
                 val saved = meter.online(connected) {
                     meter.begin(item.name, length)
-                    if (drive.get(item.id) != item) changed()
+                    if (drive.get(item.id).copy(modified = null) != item) changed()
                     storage.write(parent(), step.path.last(), item.mime, length,
                         produce = { output -> download(item, output, meter) },
                         verify = { input -> item.restoredContentMatches(input) { meter.checkpoint() } })

@@ -8,13 +8,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.security.MessageDigest
 import javax.crypto.KeyGenerator
 
 class SyncTest {
     @get:Rule val temp = TemporaryFolder()
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
     private val vault = AccountVault({ temp.root }) { key }
-    private val drive = ToolDriveFixture()
+    private val fixture = ToolDriveFixture()
+    private val checksums = mutableMapOf<String, String>()
+    private var content = ByteArray(12)
+    private val drive = object : WritableDrive by fixture {
+        private fun Remote.withChecksum() = checksums[id]?.let { copy(size = 12, sha256 = it) } ?: this
+        override fun get(id: String) = fixture.get(id).withChecksum()
+        override fun children(parent: String) = fixture.children(parent).map { it.withChecksum() }
+        override fun childNamed(parent: String, name: String) = children(parent).named(name)
+    }
     private val root = Local("album", "Album", 0, 0, true)
     private val other = Local("books", "Books", 0, 0, true)
     private val old = Local("a", "original.txt", 12, 8_012, false)
@@ -25,7 +34,7 @@ class SyncTest {
     private val visited = mutableListOf<String>()
     private val files = LocalFiles(object : LocalSource {
         override fun pick(uri: String, tree: Boolean) = metadata(uri)
-        override fun open(uri: String) = error("A plan with known sizes should not open a stream")
+        override fun open(uri: String) = content.inputStream()
         override fun metadata(uri: String) = when (uri) {
             root.uri -> root
             other.uri -> other
@@ -52,7 +61,8 @@ class SyncTest {
             pending.map { item ->
                 val local = item.local
                 val id = "remote-" + local.uri
-                drive.add(id, local.name, parent, if (local.folder) FOLDER else "text/plain")
+                fixture.add(id, local.name, parent, if (local.folder) FOLDER else "text/plain")
+                if (!local.folder) checksums[id] = MessageDigest.getInstance("SHA-256").digest(content).toHexString()
                 drive.get(id)
             }
         }
@@ -72,7 +82,7 @@ class SyncTest {
         assertEquals(3, plan(mappings = mappings, scope = "all").lines.size)
         assertEquals(listOf("album", "books"), visited)
         assertThrows(Problem::class.java) { plan(scope = "other") }
-        assertTrue(drive.writes.isEmpty())
+        assertTrue(fixture.writes.isEmpty())
         assertNull(vault.read("indexes.v1.A"))
     }
 
@@ -87,14 +97,14 @@ class SyncTest {
         assertEquals(R.string.sync_rename_only, chosen.lines.single().label)
         assertEquals(preview.lines, chosen.select(null).lines)
         assertThrows(Problem::class.java) { preview.select("wrong") }
-        assertTrue(drive.writes.isEmpty())
+        assertTrue(fixture.writes.isEmpty())
         chosen.verify(drive, files, vault, listOf(mapping))
         chosen.applyGroups(drive, files, vault) { _, pending ->
             assertTrue(pending.isEmpty())
             emptyList()
         }
         assertEquals(renamed.name, drive.get("remote-a").name)
-        assertEquals(1, drive.writes.size)
+        assertEquals(1, fixture.writes.size)
         assertTrue(plan().candidates.isEmpty())
         items = listOf(renamed.copy(name = "third.txt"))
         assertEquals(renamed.name, plan().candidates.single().from)
@@ -107,7 +117,7 @@ class SyncTest {
         assertFalse(empty.actionable)
         assertEquals(R.string.sync_keep_remote, empty.lines.single().label)
         assertEquals(old.name, drive.get("remote-a").name)
-        assertTrue(drive.writes.isEmpty())
+        assertTrue(fixture.writes.isEmpty())
     }
 
     @Test fun indexesAreScopedToAccountMappingDestinationAndLocalSource() {
@@ -135,24 +145,36 @@ class SyncTest {
         assertTrue(plan().candidates.isEmpty())
     }
 
+    @Test fun identicalSizeAndTimestampNeedMatchingContentAndAvailableChecksum() {
+        firstSync()
+        items = listOf(renamed)
+        assertEquals(1, plan().candidates.size)
+        content = ByteArray(12) { 1 }
+        assertTrue(plan().candidates.isEmpty())
+        content = ByteArray(12)
+        checksums.clear()
+        assertTrue(plan().candidates.isEmpty())
+        assertTrue(fixture.writes.isEmpty())
+    }
+
     @Test fun changingTheTargetOrSourceInvalidatesThePreview() {
         val preview = plan()
         items = listOf(renamed)
         assertThrows(Problem::class.java) { preview.verify(drive, files, vault, listOf(mapping)) }
-        drive.add("target", "Moved", "root", FOLDER)
+        fixture.add("target", "Moved", "root", FOLDER)
         assertThrows(Problem::class.java) { plan() }
         assertThrows(Problem::class.java) { plan(mappings = listOf(mapping.copy(target = drive.get("daily")))) }
-        assertTrue(drive.writes.isEmpty())
+        assertTrue(fixture.writes.isEmpty())
     }
 
     @Test fun staleCandidateNeverRenamesAChangedRemote() {
         firstSync()
         items = listOf(renamed)
         val chosen = plan().select("remote-a")
-        drive.add("remote-a", "Other.txt", "target")
+        fixture.add("remote-a", "Other.txt", "target")
         assertThrows(Problem::class.java) {
             chosen.applyGroups(drive, files, vault) { _, _ -> error("Should not transfer") }
         }
-        assertTrue(drive.writes.isEmpty())
+        assertTrue(fixture.writes.isEmpty())
     }
 }

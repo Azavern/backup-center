@@ -114,6 +114,22 @@ class RestoreRunTest {
         assertTrue(journal.read("A").isEmpty())
     }
 
+    @Test fun dateCandidateDoesNotStopTheApprovedDownloadOrChangeTheOldFile() {
+        val day = 1_800_000_000_123L
+        val parent = disk.mkdir(target, nested.name)
+        val old = Local(parent.uri + "/other.txt", "other.txt", 4, day, false)
+        locals[old.uri] = old
+        data[old.uri] = "keep".toByteArray()
+        cloud[2] = cloud[2].copy(modified = day)
+        val plan = reviewRestore("A", drive, disk, job, listOf(pair),
+            rules = DuplicateRules(custom = true, name = false, size = false, date = true, checksum = false))
+        assertEquals("other.txt", plan.lines.single { it.title.endsWith("/one.txt") }.duplicate)
+        assertNull(plan.lines.single { it.title.endsWith("/two.txt") }.duplicate)
+        execute(plan)
+        assertEquals("keep", data.getValue(old.uri).decodeToString())
+        assertEquals(listOf("one", "two"), calls)
+    }
+
     @Test fun localConflictCreatedAfterPreviewRejectsOldApproval() {
         val plan = preview()
         disk.mkdir(target, "pantai")

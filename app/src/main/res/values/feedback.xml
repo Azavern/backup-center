@@ -31,8 +31,8 @@
     <string name="parallel_min">Minimal %1$d berkas</string>
     <string name="parallel_min_small">Minimal %1$d berkas kecil</string>
     <string name="parallel_selected">%1$d berkas memenuhi syarat</string>
-    <string name="parallel_speed">%1$d/detik</string>
-    <string name="parallel_choice">Batas kiriman per detik</string>
-    <string name="parallel_explain">Batas berlaku untuk kiriman bersamaan dan jumlah yang dimulai per detik. Folder diproses sesuai urutan. Jika Drive menolak, pekerjaan dihentikan.</string>
-    <string name="parallel_enabled">Paralel · %1$d/detik</string>
+    <string name="parallel_speed">%1$d</string>
+    <string name="parallel_choice">Berkas bersamaan</string>
+    <string name="parallel_explain">Pilih 2–16 berkas sekaligus. Folder diproses sesuai urutan. Jika Drive menolak, pekerjaan dihentikan.</string>
+    <string name="parallel_enabled">Paralel · Maks. %1$d</string>
 </resources>

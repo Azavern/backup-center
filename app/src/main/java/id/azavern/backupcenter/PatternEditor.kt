@@ -40,10 +40,41 @@ private fun NumberField(label: Int, value: String, modifier: Modifier, edit: (St
 }
 
 @Composable
-internal fun PatternEditor(pattern: NamePattern, folders: Boolean, edit: (NamePattern) -> Unit) {
-    val original = stringResource(if (folders) R.string.naming_folder_sample else R.string.naming_file_sample)
-    val example = pattern.example(original)
+internal fun PatternEditor(
+    pattern: NamePattern, folders: Boolean, allowMatchReplacement: Boolean = false, edit: (NamePattern) -> Unit
+) {
+    val matching = pattern.position == LabelPosition.MATCH
+    val sample = stringResource(if (folders) R.string.naming_folder_sample else R.string.naming_file_sample)
+    val original = if (matching) {
+        val end = if (folders) sample.length else stemEnd(sample)
+        val stem = sample.take(end)
+        val titled = when (pattern.matchPosition) {
+            MatchPosition.START -> pattern.matchText + stem
+            MatchPosition.ANYWHERE, MatchPosition.END -> stem + pattern.matchText
+        }
+        titled + sample.drop(end)
+    } else sample
+    val example = pattern.example(original, folders)
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        val positions = buildList {
+            add(LabelPosition.WHOLE to R.string.naming_whole)
+            add(LabelPosition.PREFIX to R.string.naming_prefix)
+            add(LabelPosition.INFIX to R.string.naming_infix)
+            add(LabelPosition.SUFFIX to R.string.naming_suffix)
+            if (allowMatchReplacement) add(LabelPosition.MATCH to R.string.naming_match_replace)
+        }
+        ToolOptions(R.string.naming_position, pattern.position, *positions.toTypedArray()) {
+            edit(pattern.copy(position = it))
+        }
+        if (matching) {
+            Field(R.string.naming_match_text, pattern.matchText) { edit(pattern.copy(matchText = it)) }
+            ToolOptions(R.string.naming_match_where, pattern.matchPosition,
+                MatchPosition.END to R.string.naming_match_end,
+                MatchPosition.START to R.string.naming_match_start,
+                MatchPosition.ANYWHERE to R.string.naming_match_anywhere) {
+                edit(pattern.copy(matchPosition = it))
+            }
+        }
         ToolOptions(R.string.naming_series, pattern.order, LabelOrder.NUMBER to R.string.naming_numbers,
             LabelOrder.LETTER to R.string.naming_letters, LabelOrder.TEXT to R.string.naming_text) {
             edit(pattern.copy(order = it))
@@ -55,13 +86,10 @@ internal fun PatternEditor(pattern: NamePattern, folders: Boolean, edit: (NamePa
                 NumberField(R.string.naming_width, pattern.width, Modifier.weight(1f)) { edit(pattern.copy(width = it)) }
             }
         }
-        ToolOptions(R.string.naming_position, pattern.position, LabelPosition.WHOLE to R.string.naming_whole,
-            LabelPosition.PREFIX to R.string.naming_prefix, LabelPosition.INFIX to R.string.naming_infix,
-            LabelPosition.SUFFIX to R.string.naming_suffix) { edit(pattern.copy(position = it)) }
         if (pattern.position == LabelPosition.INFIX) {
             NumberField(R.string.naming_offset, pattern.offset, Modifier.fillMaxWidth()) { edit(pattern.copy(offset = it)) }
         }
-        if (pattern.position != LabelPosition.WHOLE) {
+        if (pattern.position != LabelPosition.WHOLE && !matching) {
             Field(R.string.naming_separator, pattern.separator) { edit(pattern.copy(separator = it)) }
         }
         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,28 +25,46 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Base64
 
 @Composable
 fun Profiles(
     registry: Registry, add: () -> Unit, select: (String) -> Unit, primary: (String) -> Unit,
-    reconnect: (String) -> Unit, remove: (String) -> Unit, disconnected: Set<String>, edit: (String) -> Unit
+    reconnect: (String) -> Unit, remove: (String) -> Unit, disconnected: Set<String>, edit: (String) -> Unit,
+    scrollRequest: Int = 0
 ) {
-    PageList(verticalArrangement = Arrangement.spacedBy(Space.md),
-        contentPadding = PaddingValues(bottom = Space.lg)) {
-        if (registry.profiles.isEmpty()) {
-            item {
-                EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),
-                    action = stringResource(R.string.add_account), onClick = add)
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // Rotasi dan kunjungan ulang mempertahankan posisi tanpa mengulang ketukan tab lama.
+    var handled by remember { mutableIntStateOf(scrollRequest) }
+    LaunchedEffect(scrollRequest) {
+        if (handled != scrollRequest) {
+            handled = scrollRequest
+            list.animateScrollToItem(0)
+        }
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs),
+            verticalAlignment = Alignment.CenterVertically) {
+            Button(add, Modifier.weight(1f).heightIn(min = Space.minTarget)) {
+                ActionLabel(R.drawable.ic_plus, R.string.add_account)
             }
-        } else {
-            item {
-                Button(add, Modifier.fillMaxWidth().heightIn(min = Space.minTarget)) {
-                    Icon(painterResource(R.drawable.ic_plus), null)
-                    Spacer(Modifier.width(Space.xs))
-                    Text(stringResource(R.string.add_account))
+            if (registry.profiles.isNotEmpty()) {
+                FilledTonalIconButton(
+                    onClick = { scope.launch { list.animateScrollToItem(0) } },
+                    enabled = list.canScrollBackward,
+                    modifier = Modifier.size(Space.minTarget)
+                ) {
+                    Icon(painterResource(R.drawable.ic_scroll_top), stringResource(R.string.profile_scroll_top))
                 }
+            }
+        }
+        PageList(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(Space.md),
+            contentPadding = PaddingValues(bottom = Space.lg)) {
+            if (registry.profiles.isEmpty()) item {
+                EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc))
             }
             items(registry.profiles, key = { it.name }) { profile ->
                 val offline = profile.google && profile.name in disconnected

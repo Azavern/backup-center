@@ -1,7 +1,7 @@
 <resources>
     <string name="parallel_title">Unggah paralel</string>
     <string name="parallel_about">Cara kerja unggahan paralel</string>
-    <string name="parallel_detail">Pilih minimal 16 berkas di bawah 1 MB. Kecepatan naik bertahap hingga batas pilihan Anda.\n\nSaat dijeda, kiriman kecil diselesaikan dahulu. Jika terputus, berkas kecil diulang. Berkas besar tetap bisa dilanjutkan.</string>
+    <string name="parallel_detail">Minimal 16 berkas, masing-masing hingga 5 MB. Pilih 2–16 berkas sekaligus. Jika Drive membatasi permintaan, pekerjaan berhenti.\n\nSaat dijeda, kiriman kecil diselesaikan dahulu. Jika terputus, berkas kecil diulang. Berkas besar tetap bisa dilanjutkan.</string>
     <string name="normal_review">Satu per satu, bisa dilanjutkan.</string>
     <string name="pending_heading">Catatan pemulihan unggahan</string>
     <string name="pending_settings">Lanjutkan atau hapus catatan.</string>

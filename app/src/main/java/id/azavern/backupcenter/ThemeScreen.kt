@@ -45,10 +45,9 @@ private val accents = listOf(
 )
 
 @Composable
-internal fun ThemeScreen(model: AppearanceModel, launchPicker: (() -> Unit) -> Unit, pickerReturned: () -> Unit) {
+internal fun ThemeScreen(model: AppearanceModel, launchPicker: (() -> Unit) -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        pickerReturned()
         if (uri != null) model.setPicture(uri)
     }
     if (state.loading) {

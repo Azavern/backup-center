@@ -8,8 +8,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.URL
 import java.security.MessageDigest
 import java.security.cert.Certificate
@@ -48,6 +50,10 @@ class SmallUploadTest {
         beforePost: () -> Unit = { permits++ }
     ) = small.send(drive, local.copy(size = length), "dest", expected, "saved",
         { bytes.inputStream() }, { checkUploadActive() }, beforePost)
+
+    private fun stream(length: Int, open: () -> InputStream) =
+        small.send(drive, local.copy(size = length.toLong()), "dest", null, "saved",
+            open, ::checkUploadActive) { permits++ }
 
     private fun problem(message: Int, run: () -> Unit) =
         assertEquals(message, assertThrows(Problem::class.java) { run() }.messageId)
@@ -94,6 +100,99 @@ class SmallUploadTest {
         repeat(2) { replies.add(401 to JSONObject()) }
         assertEquals(401, assertThrows(DriveFailure::class.java) { send() }.status)
         assertEquals(4, permits)
+        assertTrue(calls.all { it.closed })
+    }
+
+    @Test fun fiveMillionBytesUseOneBoundedBufferAndOnePassEvenOnShortReads() {
+        val content = ByteArray(5_000_000) { it.toByte() }
+        begin()
+        replies.add(200 to file(content))
+        var opened = 0
+        var closed = 0
+        var buffer: ByteArray? = null
+        val remote = stream(content.size) {
+            opened++
+            object : ByteArrayInputStream(content) {
+                override fun read(bytes: ByteArray, offset: Int, size: Int): Int {
+                    if (buffer == null) buffer = bytes
+                    assertTrue(buffer === bytes)
+                    assertTrue(bytes.size <= 64 * 1024)
+                    if (pos >= bytes.size) assertTrue(posts.single().sent.size() >= bytes.size)
+                    return super.read(bytes, offset, minOf(size, 4093))
+                }
+
+                override fun close() {
+                    closed++
+                    super.close()
+                }
+            }
+        }
+        assertEquals(5_000_000L, remote.size)
+        assertEquals(1, opened)
+        assertEquals(1, closed)
+        assertEquals(posts.single().contentBytes, posts.single().sent.size())
+    }
+
+    @Test fun md5IsUsedOnlyWhenDriveOmitsSha256() {
+        val legacy = MessageDigest.getInstance("MD5").digest(data).toHexString()
+        begin()
+        replies.add(200 to file().apply { remove("sha256Checksum") }.put("md5Checksum", legacy))
+        assertEquals(legacy, send().md5)
+        begin()
+        replies.add(200 to file(data.reversedArray()).put("md5Checksum", legacy))
+        problem(R.string.resumable_conflict) { send() }
+    }
+
+    @Test fun renewalRejectsAChangedFirstBlockBeforeAnotherPost() {
+        begin()
+        replies.add(401 to JSONObject())
+        var opened = 0
+        problem(R.string.local_changed) {
+            stream(data.size) { if (opened++ == 0) data.inputStream() else data.reversedArray().inputStream() }
+        }
+        assertEquals(2, opened)
+        assertEquals(1, permits)
+        assertEquals(1, posts.size)
+        assertTrue(calls.all { it.closed })
+    }
+
+    @Test fun renewalNeverTransmitsAChangedLaterBlockOrClosesItsMultipartBody() {
+        val block = 64 * 1024
+        val original = ByteArray(block + 100) { 7 }
+        val replacement = original.copyOf().apply { this[lastIndex] = 8 }
+        begin()
+        replies.add(401 to JSONObject())
+        replies.add(200 to file(replacement))
+        var opened = 0
+        problem(R.string.local_changed) {
+            stream(original.size) { if (opened++ == 0) original.inputStream() else replacement.inputStream() }
+        }
+        assertEquals(2, permits)
+        assertEquals(2, posts.size)
+        val retry = posts.last()
+        assertTrue(retry.sent.size() < retry.contentBytes - 100)
+        assertArrayEquals(posts.first().sent.toByteArray().copyOf(retry.sent.size()), retry.sent.toByteArray())
+        assertTrue(calls.all { it.closed })
+    }
+
+    @Test fun lateSourceFailureIsNeverRetriedAsANetworkProblem() {
+        val block = 64 * 1024
+        begin()
+        replies.add(200 to file())
+        var closed = false
+        problem(R.string.local_read_error) {
+            stream(block + 1) {
+                object : ByteArrayInputStream(ByteArray(block)) {
+                    override fun read(bytes: ByteArray, offset: Int, size: Int): Int {
+                        if (pos == block) throw IOException()
+                        return super.read(bytes, offset, size)
+                    }
+                    override fun close() { closed = true }
+                }
+            }
+        }
+        assertTrue(closed)
+        assertTrue(posts.single().sent.size() < posts.single().contentBytes)
         assertTrue(calls.all { it.closed })
     }
 
@@ -155,7 +254,7 @@ class SmallUploadTest {
     }
 
     @Test fun sizeAndCancellationPreventStartingAnUpload() {
-        problem(R.string.resumable_local) { send(length = 1_000_000) }
+        problem(R.string.resumable_local) { send(length = 5_000_001) }
         problem(R.string.resumable_local) { send(length = -1) }
         problem(R.string.local_changed) { send(length = data.size + 1L) }
         problem(R.string.local_changed) { send(length = data.size - 1L) }

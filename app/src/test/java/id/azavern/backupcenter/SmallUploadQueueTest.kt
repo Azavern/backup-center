@@ -17,58 +17,25 @@ import java.util.concurrent.atomic.AtomicLong
 
 class SmallUploadQueueTest {
     private val clock = AtomicLong()
-    private val queue = SmallUploadQueue(now = clock::get, sleep = { clock.addAndGet(it) }, jitter = { 17L })
+    private val queue = SmallUploadQueue(now = clock::get, sleep = { clock.addAndGet(it) }, jitter = { 17L }, maxRate = 2)
     private val active: (Boolean) -> Boolean = { checkUploadActive(); false }
     private val items = List(24) { UploadItem(Local("uri$it", "item$it", 12L, 0L, false), null) }
 
-    @Test fun bothStartAndPostLimitsSurviveFolderBoundariesAndIdleTime() {
-        val starts = mutableListOf<Long>()
-        val posts = mutableListOf<Long>()
-        for (item in items) {
-            queue.run(listOf(item), active) { _, beforePost ->
-                starts.add(clock.get())
-                beforePost()
-                posts.add(clock.get())
+    @Test fun noSuccessDelayAndOnePoolAcrossFolderBatches() {
+        val threadIds = mutableSetOf<Thread>()
+        queue.withWorkers {
+            for (item in items) {
+                queue.run(listOf(item), active) { _, beforePost ->
+                    threadIds.add(Thread.currentThread())
+                    beforePost()
+                    beforePost()
+                    assertEquals(0L, clock.get())
+                }
             }
         }
-        val expected = List(7) { 500L } + List(8) { 250L } + List(8) { 125L }
-        assertEquals(expected, starts.zipWithNext { a, b -> b - a })
-        assertEquals(starts, posts)
-        clock.addAndGet(60_000L)
-        val idleEnd = clock.get()
-        queue.run(items.take(1), active) { _, beforePost ->
-            // A renewed bearer token needs a second permit for the same item.
-            beforePost()
-            assertEquals(idleEnd, clock.get())
-            beforePost()
-            assertEquals(idleEnd + 125L, clock.get())
-        }
-    }
-
-    @Test fun successfulTransfersCanRaiseTheWorkerLimitToEight() {
-        repeat(16) { queue.run(items.take(1), active) { _, post -> post() } }
-        val started = CountDownLatch(8)
-        val release = CountDownLatch(1)
-        val count = AtomicInteger()
-        val job = FutureTask {
-            queue.run(items, active) { _, post ->
-                post()
-                count.incrementAndGet()
-                started.countDown()
-                check(release.await(5, TimeUnit.SECONDS))
-            }
-        }
-        val owner = Thread(job).apply { start() }
-        try {
-            assertTrue(started.await(5, TimeUnit.SECONDS))
-            assertEquals(8, count.get())
-            release.countDown()
-            job.get(5, TimeUnit.SECONDS)
-            assertEquals(items.size, count.get())
-        } finally {
-            release.countDown()
-            owner.interrupt()
-        }
+        assertEquals(2, threadIds.size)
+        threadIds.forEach { it.join(5_000L) }
+        assertTrue(threadIds.none(Thread::isAlive))
     }
 
     @Test fun aServiceErrorStopsTheQueueWithoutRetryingEvenAfterTheAdvertisedTime() {
@@ -99,7 +66,7 @@ class SmallUploadQueueTest {
                     throw DriveFailure(429, true, 4000L)
                 }
                 secondStarted.countDown()
-                Thread.sleep(5000L)
+                check(CountDownLatch(1).await(5, TimeUnit.SECONDS))
                 post()
                 posted.incrementAndGet()
             }
@@ -214,19 +181,14 @@ class SmallUploadQueueTest {
         }
     }
 
-    @Test fun smallUploadQueueRespectsSelectedCeilingFrom2Through8() {
+    @Test fun smallUploadQueueReachesSelectedCeilingFrom2Through16WithoutWarmup() {
         assertThrows(IllegalArgumentException::class.java) { SmallUploadQueue(maxRate = 0) }
-        assertThrows(IllegalArgumentException::class.java) { SmallUploadQueue(maxRate = 9) }
+        assertThrows(IllegalArgumentException::class.java) { SmallUploadQueue(maxRate = 17) }
 
         val activeCheck: (Boolean) -> Boolean = { checkUploadActive(); false }
-        for (ceiling in 2..8) {
+        for (ceiling in 2..16) {
             clock.set(0L)
             val queue = SmallUploadQueue(maxRate = ceiling, now = clock::get, sleep = { clock.addAndGet(it) })
-            val warmup = List(16) { UploadItem(Local("w-$ceiling-$it", "w$it.bin", 8L, 0L, false), null) }
-            for (item in warmup) {
-                queue.run(listOf(item), activeCheck) { _, post -> post() }
-            }
-
             val batch = List(ceiling + 4) { UploadItem(Local("q-$ceiling-$it", "q$it.bin", 8L, 0L, false), null) }
             val running = AtomicInteger()
             val peak = AtomicInteger()
@@ -254,6 +216,7 @@ class SmallUploadQueueTest {
             try {
                 assertTrue(reached.await(5, TimeUnit.SECONDS))
                 assertEquals(ceiling, running.get())
+                assertEquals(0L, clock.get())
                 release.countDown()
                 task.get(5, TimeUnit.SECONDS)
                 assertEquals(ceiling, peak.get())

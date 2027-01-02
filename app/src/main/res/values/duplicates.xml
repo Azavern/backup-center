@@ -1,0 +1,20 @@
+<resources>
+    <string name="duplicates_title">Periksa duplikat</string>
+    <string name="duplicates_recommended">Rekomendasi</string>
+    <string name="duplicates_custom">Kustom</string>
+    <string name="duplicates_name">Nama lengkap</string>
+    <string name="duplicates_size">Ukuran berkas</string>
+    <string name="duplicates_date">Tanggal perubahan</string>
+    <string name="duplicates_checksum">Checksum isi</string>
+    <string name="duplicates_pick">Pilih minimal satu kriteria.</string>
+    <string name="duplicates_save">Simpan</string>
+    <string name="duplicates_load_error">Aturan duplikat tidak terbaca.</string>
+    <string name="duplicates_candidate">Mirip dengan %1$s</string>
+    <string name="duplicates_upload">Cek nama, ukuran, dan isi pada folder tujuan.</string>
+    <string name="duplicates_restore">Cek jalur, ukuran, dan isi berkas di HP.</string>
+    <string name="duplicates_sync">Cek isi pada jalur pasangan yang sama.</string>
+    <string name="duplicates_clone">Cek jalur, asal salinan, dan isi yang tersedia.</string>
+    <string name="duplicates_rename">Cek benturan nama akhir pada folder induk.</string>
+    <string name="duplicates_organize">Cek benturan nama akhir pada folder tujuan.</string>
+    <string name="duplicates_explain">Pratinjau menandai berkas bila semua kriteria cocok. Perlindungan benturan tetap aktif.</string>
+</resources>

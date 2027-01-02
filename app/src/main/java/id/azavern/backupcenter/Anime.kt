@@ -9,18 +9,20 @@ fun planAnime(
     movieKeyword: String,
     movieGroup: String,
     digitGroup: String,
-    pattern: NamePattern? = null
+    pattern: NamePattern? = null,
+    rules: DuplicateRules = DuplicateRules()
 ): DrivePlan {
     if (threshold !in 0.0..100.0) throw Problem(R.string.anime_plan_threshold)
     val groups = AnimeGroups(movieKeyword, movieGroup, digitGroup)
-    return OrganizerRequest(account, source, target, Grouping.ANIME, pattern, groups, threshold).preview(drive)
+    return OrganizerRequest(account, source, target, Grouping.ANIME, pattern, groups, threshold, rules).preview(drive)
 }
 
 internal fun planOrganize(
-    drive: Drive, account: String, source: String, target: String, grouping: Grouping, pattern: NamePattern?
+    drive: Drive, account: String, source: String, target: String, grouping: Grouping, pattern: NamePattern?,
+    rules: DuplicateRules = DuplicateRules()
 ): DrivePlan {
     require(grouping != Grouping.ANIME)
-    return OrganizerRequest(account, source, target, grouping, pattern).preview(drive)
+    return OrganizerRequest(account, source, target, grouping, pattern, rules = rules).preview(drive)
 }
 
 private data class Route(val directory: Remote, val group: Remote? = null) {
@@ -50,7 +52,7 @@ private data class OrganizerPlan(
         // Only the owner creates folders, after all prior workers have drained.
         // Files never race to resolve a missing route or assign a sequence number.
         val created = mutableMapOf<Route, Remote>()
-        drive.forEach(steps, { it is PrepareFolder }, serialDelayMs = 300) { step ->
+        drive.forEach(steps, { it is PrepareFolder }) { step ->
             if (step is PrepareFolder) {
                 val route = step.route
                 val parent = target.first().id
@@ -88,7 +90,8 @@ private data class OrganizerRequest(
     val grouping: Grouping,
     val pattern: NamePattern?,
     val groups: AnimeGroups? = null,
-    val threshold: Double = 90.0
+    val threshold: Double = 90.0,
+    val rules: DuplicateRules = DuplicateRules()
 ) {
     fun preview(drive: Drive): OrganizerPlan {
         pattern?.validate()
@@ -103,6 +106,7 @@ private data class OrganizerRequest(
             .groupBy { it.name.trim().lowercase() }
         val titles = mutableMapOf<String, List<Remote>>()
         val names = mutableMapOf<Route, MutableSet<String>>()
+        val duplicates = mutableMapOf<Route, DuplicateIndex>()
         val steps = mutableListOf<OrganizerStep>()
         val lines = mutableListOf<PreviewLine>()
         var serial = 0
@@ -141,20 +145,27 @@ private data class OrganizerRequest(
             ) throw Problem(R.string.drive_bad_path)
             protect(listOf(destination) + parents)
             val next = pattern?.render(file.name, false, serial++) ?: file.name
+            val normalized = file.copy(modified = null)
             val reserved = names.getOrPut(route) {
                 if (route.create) {
-                    steps.add(PrepareFolder(route, file))
+                    steps.add(PrepareFolder(route, normalized))
                     lines.add(PreviewLine(route.path, R.string.create_folder))
                     mutableSetOf()
-                } else drive.children(destination.id).mapTo(mutableSetOf()) { it.name }
+                } else {
+                    val children = drive.duplicateChildren(destination.id, rules)
+                    if (rules.custom) duplicates[route] = DuplicateIndex(rules,
+                        children.filterNot { it.folder || it.shortcut }.map(Remote::duplicateFile))
+                    children.mapTo(mutableSetOf()) { it.name }
+                }
             }
             if (!reserved.add(next)) return skip(R.string.anime_plan_duplicate)
-            steps.add(FileMove(file, route, next))
-            return if (file.name == next) PreviewLine(file.name, R.string.anime_plan_move, route.path)
-                else PreviewLine(file.name, R.string.organize_rename_move, "${route.path}/$next")
+            steps.add(FileMove(normalized, route, next))
+            val possible = duplicates[route]?.match(file.duplicateFile())?.name
+            return if (file.name == next) PreviewLine(file.name, R.string.anime_plan_move, route.path, duplicate = possible)
+                else PreviewLine(file.name, R.string.organize_rename_move, "${route.path}/$next", duplicate = possible)
         }
 
-        val children = drive.children(from.first().id)
+        val children = drive.duplicateChildren(from.first().id, rules)
         val seen = mutableSetOf<String>()
         if (children.any { !seen.add(it.id) }) throw Problem(R.string.drive_incomplete_list)
         val ordered = if (pattern == null) children else children.inNamingOrder()

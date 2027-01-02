@@ -32,6 +32,7 @@
 - Selalu gunakan path relatif dari root repo untuk membaca atau menulis file di dalam repo. Jangan pernah memakai atau menyebut path absolut file repo, termasuk dalam perintah, log, chat, dan dokumen. Saring keluaran alat yang dapat mencetak path absolut sebelum menampilkannya atau menyimpannya sebagai log.
 - Path absolut hanya boleh dipakai jika akses ke sesuatu di luar repo memang memerlukannya. Dalam laporan cukup sebut nama atau lokasi umumnya. Satu-satunya pengecualian dalam laporan ialah target tautan yang bisa diklik bila diperlukan agar pengguna mudah membuka file. Gunakan nama file atau path relatif sebagai teks tautan.
 - Baca **seluruh** dokumen proyek yang relevan sebelum menulis satu baris kode pertama, lalu baca ulang bagian yang berkaitan setiap kali memulai tahap baru.
+- Uji usulan desain terhadap contoh pekerjaan nyata. Jika rancangan menghambat tujuan pengguna atau membuat hasil sulit diperiksa, jelaskan temuannya, lalu pilih perilaku yang lebih cocok dalam ruang lingkup yang didelegasikan. Simpan pertanyaan dan jawaban lengkap untuk keputusan yang memengaruhi perilaku.
 - Pahami keputusan yang **terkunci** (platform, rentang versi OS, perilaku inti, batasan scope). Keputusan terkunci tidak boleh diubah oleh agent.
 - Periksa struktur proyek yang sudah ada sebelum membuat file baru. Jangan membuat duplikat file, class, atau konstanta yang sudah ada.
 

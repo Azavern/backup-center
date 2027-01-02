@@ -187,7 +187,7 @@ private fun NavigationRow(items: List<Slot>, selected: Int, onSelect: (Int) -> U
                             .onPreviewKeyEvent { event -> moveFocus(event, index, focus) },
                     ) {
                         if (!active) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        if (!active || item.label == R.string.tab_drive) onSelect(index)
+                        if (!active || item.label == R.string.tab_drive || item.label == R.string.tab_accounts) onSelect(index)
                     }
                 }
             }

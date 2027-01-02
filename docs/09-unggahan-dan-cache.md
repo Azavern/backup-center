@@ -24,12 +24,12 @@ Ketukan pada satu baris folder berlaku untuk semua isinya. Tanda sebagian berart
 
 ## Memilih cara mengirim
 
-Di tab **Unggah**, opsi **Unggah paralel** aktif secara bawaan saat pilihan memenuhi syarat. Pilih batas antara 2 dan 8 kiriman per detik. Ikon informasi membuka penjelasan tanpa mengubah pilihan. Maksimal delapan berkas kecil bisa berjalan bersamaan dan paling banyak delapan pengiriman dimulai per detik. Jika Drive membatasi permintaan, baca [petunjuk waktu tunggu dan pemulihan](12-perkakas-dan-kuota.md#jika-google-menolak-permintaan). Pratinjau menyebut mode yang akan digunakan. Pengaturan ini hanya berlaku untuk pekerjaan di tab Unggah.
+Di tab **Unggah**, opsi **Unggah paralel** aktif secara bawaan saat pilihan memenuhi syarat. Pilih 2–16 berkas aktif bersamaan. Pilihan awalnya 8. Ikon informasi membuka rinciannya. Selama koneksi dan Drive menerima permintaan, pekerja mengambil berkas berikutnya segera setelah selesai. Jika Drive membatasi permintaan, baca [petunjuk waktu tunggu dan pemulihan](12-perkakas-dan-kuota.md#jika-google-menolak-permintaan). Pratinjau menyebut mode yang akan digunakan. Pengaturan ini hanya berlaku untuk pekerjaan di tab Unggah.
 
 | Pilihan | Cara mengirim |
 | --- | --- |
-| Paralel aktif dan ada sedikitnya 16 berkas di bawah 1.000.000 byte | Berkas kecil dalam kelompok yang sama dikirim sendiri-sendiri dengan multipart. Setiap kiriman memuat nama, tujuan dan isi satu berkas. Jika koneksi terputus, berkas kecil yang belum selesai bisa dikirim ulang dari awal. |
-| Berkas 1.000.000 byte atau lebih, kurang dari 16 berkas kecil, atau paralel dimatikan | Unggahan normal dengan sesi yang bisa dilanjutkan per bagian. |
+| Paralel aktif dan ada sedikitnya 16 berkas masing-masing hingga 5.000.000 byte | Berkas kecil dalam kelompok yang sama dikirim sendiri-sendiri dengan multipart. Setiap kiriman memuat nama, tujuan dan isi satu berkas. Jika koneksi terputus, berkas kecil yang belum selesai bisa dikirim ulang dari awal. |
+| Berkas di atas 5.000.000 byte, kurang dari 16 berkas kecil, atau paralel dimatikan | Unggahan normal dengan sesi yang bisa dilanjutkan per bagian. |
 | Campuran berkas dan subfolder | Kelompok kecil diselesaikan sebelum beralih ke berkas besar atau subfolder. Folder kosong yang dipilih ikut diperiksa. Berkas tetap dapat dibuka satu per satu di Drive. |
 
 ## Jeda, lanjutkan, atau batalkan
@@ -61,6 +61,6 @@ Catatan pemulihan terenkripsi disimpan terpisah dari cache dan riwayat. Catatan 
 - Tekan **Muat ulang** untuk memperbarui kuota atau folder yang sedang dibuka. Tombol muat ulang Beranda, Drive, dan pemilih berbagi jeda lima detik. Membuka folder baru tetap bisa dilakukan. [Pembaruan nama dan foto Google](06-akses-google.md) memiliki aturan tersendiri.
 - Buka **Alat → Pengaturan → Cache** untuk melihat jumlah ringkasan, daftar folder, dan item yang tersimpan, lalu tekan **Bersihkan cache**. Penghapusan berlaku untuk semua profil. Tombol tengah membawa Anda ke **Beranda**. Tombol **Tema** membuka [pengaturan tampilan](15-perubahan-0.5.md#tema).
 
-Cache ini hanya berada di memori. Saat aplikasi tidak lagi terlihat, cache dibersihkan, kecuali selama rotasi dan pemilihan berkas atau folder unggahan di Android. Menghapus cache tidak menghapus data akun, berkas, sesi unggah, atau riwayat. Aktivitas transfer tidak berhenti ketika pengguna meninggalkan layar.
+Cache ini hanya berada di memori. Sejak kode 12, berpindah aplikasi, mengunci layar, rotasi, dan membuka pemilih berkas tidak membuang cache selama sesi masih hidup. Menutup tugas atau penghentian proses oleh Android mengakhiri sesi. Menghapus cache tidak menghapus data akun, berkas, sesi unggah, atau riwayat. Aktivitas transfer tidak berhenti ketika pengguna meninggalkan layar.
 
-Pratinjau dan pelaksanaan pekerjaan tetap memeriksa Drive secara langsung. Selama unggahan, aplikasi memeriksa konflik melalui pencarian nama di folder tujuan agar tidak perlu mengambil seluruh daftar saudara untuk setiap berkas. Ketika pekerjaan berakhir, cache akun terkait dibersihkan karena sebagian perubahan mungkin sudah diterapkan.
+Pratinjau dan pelaksanaan pekerjaan tetap memeriksa Drive secara langsung. Selama unggahan, aplikasi memeriksa konflik melalui pencarian nama di folder tujuan agar tidak perlu mengambil seluruh daftar saudara untuk setiap berkas. Ketika pekerjaan tulis Drive berakhir, cache akun terkait dibersihkan karena sebagian perubahan mungkin sudah diterapkan. Pulihkan hanya membaca Drive sehingga daftar folder dan kuota tetap tersedia.

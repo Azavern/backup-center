@@ -13,7 +13,8 @@ data class PendingUpload(
     val total: Int,
     val started: Long,
     val parallel: Boolean = true,
-    val rate: Int = if (parallel) MAX_PARALLEL_RATE else 1
+    val rate: Int = if (parallel) MAX_PARALLEL_RATE else 1,
+    val multipartMax: Long = SMALL_UPLOAD_LIMIT
 )
 
 // A snapshot is immutable. An acknowledgement only rewrites its small progress page.
@@ -39,7 +40,8 @@ internal class UploadJournal(private val vault: AccountVault) {
                 readProgress(vault, key, it).values.count { state -> state.remote != null }
             }
             PendingUpload(id, row.getString("name"), done, total, row.getLong("started"),
-                row.getBoolean("parallel"), row.optInt("rate", if (row.getBoolean("parallel")) MAX_PARALLEL_RATE else 1))
+                row.getBoolean("parallel"), row.optInt("rate", if (row.getBoolean("parallel")) DEFAULT_PARALLEL_WORKERS else 1),
+                row.optLong("multipartMax", LEGACY_MULTIPART_MAX))
         }.sortedByDescending(PendingUpload::started).toList()
     }
 
@@ -69,7 +71,7 @@ internal class UploadJournal(private val vault: AccountVault) {
             // tells a new process which unfinished writes it may safely reclaim.
             val row = JSONObject().put("target", target.id).put("name", target.name)
                 .put("fingerprint", fingerprint).put("total", items.size).put("parallel", parallel).put("rate", rate)
-                .put("started", System.currentTimeMillis()).put("pending", true)
+                .put("multipartMax", SMALL_UPLOAD_LIMIT).put("started", System.currentTimeMillis()).put("pending", true)
             index.put(id, row)
             save(account, index)
             snapshot.forEachIndexed { number, content -> vault.write("$key.source.$number", content) }
@@ -78,7 +80,8 @@ internal class UploadJournal(private val vault: AccountVault) {
         }
         val row = index.getJSONObject(id)
         handles[key]?.get() ?: UploadRecord(
-            id, row.getString("name"), row.getBoolean("parallel"), vault, key, items
+            id, row.getString("name"), row.getBoolean("parallel"), vault, key, items,
+            row.optLong("multipartMax", LEGACY_MULTIPART_MAX)
         ).also { handles[key] = WeakReference(it) }
     }
 
@@ -172,7 +175,8 @@ internal class UploadRecord(
     val parallel: Boolean,
     private val vault: AccountVault,
     private val key: String,
-    private val items: List<Local>
+    private val items: List<Local>,
+    val multipartMax: Long = SMALL_UPLOAD_LIMIT
 ) {
     internal val sessionKey get() = "$key.sessions"
     private val positions = items.indices.associateBy { items[it].uri }

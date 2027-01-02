@@ -18,7 +18,6 @@ import androidx.core.net.toUri
 internal fun RestoreScreen(form: RestoreForm, model: AppModel) {
     var discard by rememberSaveable { mutableStateOf<String?>(null) }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        model.pickerReturned()
         if (uri != null) model.restoreTarget(uri.toString())
     }
     val paired = form.mode == RestoreMode.PAIR

@@ -9,10 +9,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 
 class ToolRunTest {
-    private val clock = AtomicLong()
     private val progress = mutableListOf<Pair<Int, String>>()
     private val fixture = ToolDriveFixture().apply { add("tree", "Tree", "root", FOLDER) }
 
@@ -26,33 +24,21 @@ class ToolRunTest {
         @Synchronized override fun copy(id: String, parent: String, name: String) = fixture.copy(id, parent, name)
     }
 
-    private fun runWithClock(drive: WritableDrive, files: Int, rate: Int) =
-        ToolRun(drive, files, rate, clock::get) { clock.addAndGet(it) }
+    private fun perform(plan: DrivePlan, remote: WritableDrive = drive, rate: Int = 8): Outcome =
+        runChanges(plan, remote, rate) { done, name -> progress.add(done to name) }
 
-    private fun perform(plan: DrivePlan, remote: WritableDrive = drive, rate: Int = 8): Outcome {
-        val timed = object : DrivePlan by plan {
-            override fun apply(drive: WritableDrive, rate: Int) =
-                (plan as ParallelToolPlan).execute(runWithClock(drive, parallelFiles, rate))
+    @Test fun sixteenWorkersCanStartTogetherAndFinishBeforeFolderBarrier() {
+        val run = ToolRun(drive, 16, 16)
+        val entered = CyclicBarrier(16)
+        val finished = AtomicInteger()
+        run.forEach((1..17).toList(), { it == 17 }) { item ->
+            if (item == 17) {
+                assertEquals(16, finished.get())
+            } else {
+                entered.await(5, TimeUnit.SECONDS)
+                finished.incrementAndGet()
+            }
         }
-        return runChanges(timed, remote, rate) { done, name -> progress.add(done to name) }
-    }
-
-    @Test fun startsAndWritesArePacedSeparatelyWithoutSavingIdleTime() {
-        val run = runWithClock(drive, 16, 3)
-        val interval = TimeUnit.MILLISECONDS.toNanos(334)
-        run.forEach((1..16).toList(), { false }) {}
-        assertEquals(15 * interval, clock.get())
-        assertEquals("Sub", run.get("sub").name)
-        run.rename("sub", "Changed")
-        assertEquals(15 * interval, clock.get())
-        assertEquals("Changed", run.get("sub").name)
-        val folder = run.create("target", "New")
-        assertEquals(16 * interval, clock.get())
-        val afterIdle = clock.addAndGet(TimeUnit.MINUTES.toNanos(1))
-        run.copy("srcfile", folder.id, "One")
-        assertEquals(afterIdle, clock.get())
-        run.copy("subfile", folder.id, "Two")
-        assertEquals(afterIdle + interval, clock.get())
     }
 
     @Test fun removingSalinanAndItsSpacePreservesSixFoldersAndAll182FileIds() {
@@ -81,7 +67,7 @@ class ToolRunTest {
         assertFalse(form.plan(drive, "A").actionable)
     }
 
-    @Test fun fifteenRenamesKeepSerialDelayAndFinishBeforeRenamingTheirFolder() {
+    @Test fun fifteenRenamesFinishBeforeRenamingTheirFolder() {
         fixture.add("part", "Salinan Bagian", "tree", FOLDER)
         repeat(15) { fixture.add("f$it", "Salinan $it.txt", "part") }
         fixture.add("keep", "SalinanTanpaSpasi.txt", "part")
@@ -91,7 +77,6 @@ class ToolRunTest {
         val result = perform(plan)
         assertNull(result.error)
         assertEquals(16, result.count)
-        assertEquals(TimeUnit.MILLISECONDS.toNanos(15 * 300L), clock.get())
         assertEquals("part", fixture.writes.last().id)
         assertEquals("SalinanTanpaSpasi.txt", drive.get("keep").name)
         assertEquals("Salinan Link", drive.get("link").name)

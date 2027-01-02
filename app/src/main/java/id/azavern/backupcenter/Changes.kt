@@ -71,7 +71,8 @@ data class ToolForm(
     val movie: String = "Movie",
     val group: String = DEFAULT_MOVIE_GROUP,
     val digits: String = DEFAULT_DIGIT_GROUP,
-    val sharedInput: SharedFolderInput? = null
+    val sharedInput: SharedFolderInput? = null,
+    val cloneDuplicates: CloneDuplicateMode? = null
 ) {
     val ready: Boolean get() = source != null && when (type) {
         Tool.RENAME -> when (renameMode) {
@@ -89,24 +90,24 @@ data class ToolForm(
         return copy(renameMode = mode, source = next, name = if (next == null) "" else name)
     }
 
-    fun plan(drive: Drive, account: String): DrivePlan {
+    fun plan(drive: Drive, account: String, rules: DuplicateRules = DuplicateRules()): DrivePlan {
         val origin = source ?: changed()
         if (type != Tool.CLONE && (drive.get(origin.id) != origin || target?.let { drive.get(it.id) != it } == true)) changed()
         return when (type) {
             Tool.RENAME -> when (renameMode) {
-                RenameMode.ONE -> planRename(drive, account, origin.id, name)
-                RenameMode.REPLACE -> planRename(drive, account, origin.id, null, find, replacement, recursive, scope)
+                RenameMode.ONE -> planRename(drive, account, origin.id, name, rules = rules)
+                RenameMode.REPLACE -> planRename(drive, account, origin.id, null, find, replacement, recursive, scope, rules = rules)
                 RenameMode.PATTERN -> planRename(drive, account, origin.id, null,
-                    recursive = recursive, scope = scope, pattern = pattern)
+                    recursive = recursive, scope = scope, pattern = pattern, rules = rules)
             }
-            Tool.CLONE -> planClone(drive, account, origin, target ?: changed())
+            Tool.CLONE -> planClone(drive, account, origin, target ?: changed(), cloneDuplicates, rules)
             Tool.ANIME -> {
                 val destination = target?.id ?: changed()
                 val naming = pattern.takeIf { renameOnMove }
                 if (grouping == Grouping.ANIME) planAnime(drive, account, origin.id, destination,
                     threshold.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..100.0 }
-                        ?: throw Problem(R.string.tool_score_error), movie, group, digits, naming)
-                else planOrganize(drive, account, origin.id, destination, grouping, naming)
+                        ?: throw Problem(R.string.tool_score_error), movie, group, digits, naming, rules)
+                else planOrganize(drive, account, origin.id, destination, grouping, naming, rules)
             }
         }
     }

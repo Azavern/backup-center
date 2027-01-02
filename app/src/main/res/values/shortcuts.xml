@@ -1,0 +1,7 @@
+<resources>
+    <string name="shortcut_folder">Pintasan folder</string>
+    <string name="shortcut_file">Pintasan berkas · buka di Drive</string>
+    <string name="shortcut_unavailable">Tujuan pintasan tidak tersedia.</string>
+    <string name="shortcut_loop">Folder sudah ada di jalur ini.</string>
+    <string name="shortcut_read_only">Folder ini hanya bisa ditelusuri.</string>
+</resources>

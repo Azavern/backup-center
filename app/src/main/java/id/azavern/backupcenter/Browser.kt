@@ -22,17 +22,37 @@ data class Browser(
 ) {
     val folder get() = path.lastOrNull()
     val nested get() = path.size > 1
+    val requiresResourceKey get() = path.any { it.sharedLink?.key != null }
     val visible = if (query.isBlank()) items else items.filter { it.name.contains(query.trim(), true) }
 
     fun open(drive: Drive): Browser {
-        val target = drive.get(folder?.id ?: "root")
-        if (!target.folder) throw Problem(R.string.drive_missing)
-        val ordered = drive.children(target.id).sortedWith(
-            compareByDescending<Remote> { it.folder }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.id }
-        )
-        return copy(path = path.dropLast(1.coerceAtMost(path.size)) + target, items = ordered, loading = false, error = null)
+        val ancestors = path.dropLast(1)
+        val selected = folder
+        val inheritedLinks = ancestors.mapNotNull { it.sharedLink }
+        val shortcut = if (selected?.shortcut == true) drive.browsing(inheritedLinks) {
+            val live = drive.get(selected.id)
+            if (!live.folderShortcut || live.parents != selected.parents || live.name != selected.name) {
+                throw Problem(R.string.shortcut_unavailable)
+            }
+            if (live.shortcutDetails != selected.shortcutDetails) changed()
+            checkNotNull(live.shortcutDetails)
+        } else null
+        val link = shortcut?.link ?: selected?.sharedLink
+        val targetId = shortcut?.id ?: selected?.id ?: "root"
+        if (ancestors.any { it.id == targetId }) throw Problem(R.string.shortcut_loop)
+        return drive.browsing(inheritedLinks + listOfNotNull(link)) {
+            val target = drive.get(targetId)
+            if (!target.folder || shortcut != null && target.id != targetId) throw Problem(R.string.shortcut_unavailable)
+            val ordered = drive.children(target.id).sortedWith(compareByDescending<Remote> { it.folder || it.folderShortcut }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.id })
+            copy(path = ancestors + target.copy(sharedLink = link), items = ordered,
+                loading = false, error = null, advice = null)
+        }
     }
 }
+
+private fun <T> Drive.browsing(links: List<SharedFolderLink>, open: () -> T): T =
+    if (links.isEmpty()) open() else cloneAccess?.withLinks(links, open) ?: open()
 
 @Composable
 fun BrowserScreen(
@@ -80,15 +100,17 @@ fun BrowserScreen(
                         items(browser.visible, key = { it.id }) { entry ->
                             val label = when {
                                 entry.folder -> stringResource(R.string.folder_kind)
-                                entry.shortcut -> stringResource(R.string.shortcut)
+                                entry.folderShortcut -> stringResource(R.string.shortcut_folder)
+                                entry.shortcut -> stringResource(R.string.shortcut_file)
                                 else -> entry.size?.let(::formatBytes) ?: stringResource(R.string.file_kind)
                             }
+                            val folder = entry.folder || entry.folderShortcut
                             val click: (() -> Unit)? = when {
-                                entry.folder -> { { navigate(browser.path + entry) } }
+                                folder -> { { navigate(browser.path + entry) } }
                                 !entry.shortcut && fileAction != null -> { { fileAction(entry) } }
                                 else -> null
                             }
-                            InfoRow(entry.name, label, if (entry.folder) R.drawable.ic_folder else R.drawable.ic_file, click)
+                            InfoRow(entry.name, label, if (folder) R.drawable.ic_folder else R.drawable.ic_file, click)
                         }
                     }
                 }

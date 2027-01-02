@@ -31,6 +31,7 @@ data class UiState(
     val registry: Registry = Registry(),
     val initialized: Boolean = false,
     val tab: Tab = Tab.HOME,
+    val accountScrollRequest: Int = 0,
     val quota: Quota? = null,
     val quotaError: Int? = null,
     val quotaAdvice: RetryAdvice? = null,
@@ -40,9 +41,9 @@ data class UiState(
     val choosing: Browser = Browser(),
     val selection: UploadSelection? = null,
     val parallel: Boolean = true,
-    val uploadRate: Int = MAX_PARALLEL_RATE,
+    val uploadRate: Int = DEFAULT_PARALLEL_WORKERS,
     val toolsParallel: Boolean = false,
-    val toolsRate: Int = MAX_PARALLEL_RATE,
+    val toolsRate: Int = DEFAULT_PARALLEL_WORKERS,
     val theme: Boolean = false,
     val pending: List<PendingUpload> = emptyList(),
     val discardRequest: PendingUpload? = null,
@@ -55,6 +56,8 @@ data class UiState(
     val destination: Remote? = null,
     val preview: Plan? = null,
     val tool: ToolForm? = null,
+    val cloneChoice: CloneDuplicateChoice? = null,
+    val duplicateSettings: Pair<DuplicateFeature, DuplicateRules>? = null,
     val result: Outcome? = null,
     val backup: BackupForm? = null,
     val restore: RestoreForm? = null,
@@ -99,11 +102,12 @@ internal data class PageContent(
     val refreshing: Boolean,
     val browser: Browser,
     val upload: UploadPageState,
+    val accountScrollRequest: Int,
 )
 
 internal fun UiState.pageContent() = PageContent(
     registry, disconnected, quota, quotaLoading, quotaError, quotaAdvice, refreshing, browser,
-    UploadPageState(progress, pending, selection, destination, parallel, uploadRate, discardRequest, askCancel, history),
+    UploadPageState(progress, pending, selection, destination, parallel, uploadRate, discardRequest, askCancel, history), accountScrollRequest,
 )
 
 data class ActiveTask(
@@ -164,7 +168,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 }
                 pause = latest?.pause ?: PauseState.ACTIVE
                 if (before != null && before != running) {
-                    invalidate(before)
+                    if (latest?.job?.kind != "restore") invalidate(before)
                     if (before == current.registry.active) {
                         histories()
                         refreshPending()
@@ -244,14 +248,14 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun choose(item: Remote) {
         val type = current.picker ?: return
-        if (current.needsSubfolder && item.folder) return
+        if (current.choosing.requiresResourceKey || current.needsSubfolder && item.folder) return
         chooseRequest++
         change {
             val done = it.copy(picker = null, choosing = Browser())
             when (type) {
                 Pick.RESTORE -> done.copy(restore = it.restore?.select(item))
                 Pick.UPLOAD -> done.copy(destination = item)
-                Pick.SOURCE, Pick.ITEM -> done.copy(tool = it.tool?.copy(source = item, name = item.name))
+                Pick.SOURCE, Pick.ITEM -> done.copy(tool = it.tool?.copy(source = item, name = item.name, cloneDuplicates = null))
                 Pick.TARGET -> done.copy(tool = it.tool?.copy(target = item))
                 Pick.BACKUP, Pick.ARCHIVE -> done.copy(backup = it.backup?.copy(target = item))
             }
@@ -355,7 +359,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
         val form = current.restore ?: return
         if (form.ready) preview({
             reviewRestore(account, ops.drive(account).forRestore(), ops.restoreStorage, form.request(),
-                ops.config.read(account).entries)
+                ops.config.read(account).entries, rules = ops.duplicates.get(account, DuplicateFeature.RESTORE))
         }) { plan ->
             change { it.copy(preview = plan) }
         }
@@ -415,10 +419,34 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun openTool(type: Tool) = change { it.copy(tool = ToolForm(type)) }
 
-    fun reviewTool() {
-        val form = current.tool ?: return
+    fun openDuplicateSettings(feature: DuplicateFeature) {
         val account = current.registry.active ?: return
-        if (form.ready) preview({ form.plan(ops.drive(account), account) }) { plan ->
+        work({ ops.duplicates.get(account, feature) }, success = null) { rules ->
+            change { it.copy(duplicateSettings = feature to rules) }
+        }
+    }
+
+    fun saveDuplicateSettings(feature: DuplicateFeature, rules: DuplicateRules) {
+        val account = current.registry.active ?: return
+        work({ ops.duplicates.save(account, feature, rules) }, success = R.string.action_saved) {
+            change { it.copy(duplicateSettings = null, preview = null) }
+        }
+    }
+
+    fun decideClone(mode: CloneDuplicateMode) {
+        change { it.copy(cloneChoice = null, tool = it.tool?.copy(cloneDuplicates = mode)) }
+        reviewTool(mode)
+    }
+
+    fun reviewTool() = reviewTool(null)
+
+    private fun reviewTool(mode: CloneDuplicateMode?) {
+        val form = current.tool?.copy(cloneDuplicates = mode) ?: return
+        val account = current.registry.active ?: return
+        if (form.ready) preview({
+            val rules = ops.duplicates.get(account, form.type.duplicateFeature)
+            form.plan(ops.drive(account), account, rules)
+        }) { plan ->
             change { it.copy(preview = plan) }
         }
     }
@@ -514,10 +542,18 @@ class AppModel(private val ops: Operations) : ViewModel() {
 
     fun googleAuthorized(token: String) {
         val draft = current.draft ?: return
-        if (!draft.manual) updateAccount { accounts.connectGoogle(token, draft.primary, draft.reconnect) }
+        if (!draft.manual) updateAccount(after = { draft.reconnect?.let(::invalidate) }) {
+            accounts.connectGoogle(token, draft.primary, draft.reconnect)
+        }
     }
 
     fun googleError(message: Int) = change { it.copy(error = message) }
+
+    fun selectTab(tab: Tab) {
+        if (!current.busy && !current.settings && tab == Tab.ACCOUNTS && current.tab == tab) {
+            change { it.copy(accountScrollRequest = it.accountScrollRequest + 1) }
+        } else go(tab)
+    }
 
     fun go(tab: Tab) {
         if (current.busy) return
@@ -558,23 +594,16 @@ class AppModel(private val ops: Operations) : ViewModel() {
         } else change { it.copy(cache = cache.summary()) }
     }
 
-    private var choosingDocuments = false
-
     fun launchPicker(launch: () -> Unit) {
         try {
-            choosingDocuments = true
             launch()
         } catch (_: android.content.ActivityNotFoundException) {
-            choosingDocuments = false
             change { it.copy(error = R.string.storage_denied) }
         }
     }
 
-    fun pickerReturned() { choosingDocuments = false }
-
     fun onHidden() {
         visible = false
-        if (!choosingDocuments) invalidate(null)
     }
 
     fun onVisible() {
@@ -588,9 +617,12 @@ class AppModel(private val ops: Operations) : ViewModel() {
         if (!visible || s.registry.active == null || s.settings || s.showJobs || s.draft != null ||
             s.editingProfile != null || s.preview != null || s.result != null) return
         when {
-            s.picker != null -> openFolder(s.choosing.path, picking = true, keepQuery = true)
-            s.tab == Tab.HOME -> loadQuota()
-            s.tab == Tab.DRIVE -> openFolder(s.browser.path, picking = false, keepQuery = true)
+            s.picker != null -> if (!s.choosing.loading && s.choosing.folder == null && s.choosing.error == null)
+                openFolder(s.choosing.path, picking = true, keepQuery = true)
+            s.tab == Tab.HOME && s.quota == null && s.quotaError == null -> loadQuota()
+            s.tab == Tab.DRIVE && !s.browser.loading && s.browser.error == null &&
+                cache.cachedFolder(s.registry.active, s.browser) == null ->
+                openFolder(s.browser.path, picking = false, keepQuery = true)
         }
     }
 
@@ -647,6 +679,10 @@ class AppModel(private val ops: Operations) : ViewModel() {
             if (picking) it.copy(choosing = page, cache = cache.summary())
             else it.copy(browser = page, cache = cache.summary())
         }
+        if (!force) cache.cachedFolder(name, target)?.let { page ->
+            display(page)
+            return
+        }
         viewModelScope.launch {
             display(target)
             val result = try {
@@ -691,6 +727,8 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 change { it.copy(task = null) }
                 done(result)
                 if (success != null && current.error == null) notifySuccess(success)
+            } catch (e: CloneDuplicateChoice) {
+                change { it.copy(task = null, cloneChoice = e) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -702,7 +740,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
     fun load() = updateAccount(success = null) {}
     fun select(name: String) {
         var quota: Quota? = null
-        updateAccount(after = { if (visible) quota?.let { cache.rememberQuota(name, it) } }) {
+        updateAccount(after = { quota?.let { cache.rememberQuota(name, it) } }) {
             quota = accounts.select(name)
         }
     }

@@ -2,10 +2,25 @@ package id.azavern.backupcenter
 
 import org.json.JSONObject
 import java.text.Collator
+import java.time.Instant
+import java.time.format.DateTimeParseException
 
 const val FOLDER = "application/vnd.google-apps.folder"
 const val SHORTCUT = "application/vnd.google-apps.shortcut"
 internal const val DRIVE_FIELDS = "id,name,mimeType,parents,trashed,size,sha256Checksum,md5Checksum,appProperties"
+private const val SHORTCUT_FIELDS = "shortcutDetails(targetId,targetMimeType,targetResourceKey)"
+private val RESOURCE_KEY = Regex("[A-Za-z0-9_-]{1,256}")
+
+@ConsistentCopyVisibility
+data class ShortcutDetails internal constructor(
+    val id: String,
+    val mime: String,
+    private val resourceKey: String? = null
+) {
+    internal val link get() = resourceKey?.let { SharedFolderLink(id, it) }
+    // The resource key stays inside the live route and out of display text.
+    override fun toString() = "ShortcutDetails(id=$id, mime=$mime)"
+}
 
 data class Remote(
     val id: String,
@@ -17,28 +32,42 @@ data class Remote(
     val md5: String? = null,
     val cloneSource: String? = null,
     val sharedLink: SharedFolderLink? = null,
-    val canDownload: Boolean? = null
+    val canDownload: Boolean? = null,
+    val shortcutDetails: ShortcutDetails? = null,
+    val modified: Long? = null
 ) {
     val folder: Boolean get() = mime == FOLDER
     val shortcut: Boolean get() = mime == SHORTCUT
+    val folderShortcut: Boolean get() = shortcut && shortcutDetails?.mime == FOLDER
 }
 
 interface Drive {
     val cloneAccess: CloneAccess? get() = null
     fun get(id: String): Remote
     fun children(parent: String): List<Remote>
+    fun datedChildren(parent: String): List<Remote> = children(parent)
     fun childNamed(parent: String, name: String): Remote? = children(parent).named(name)
 }
 
 class GoogleDrive internal constructor(
     val account: String,
     internal val transport: DriveTransport,
-    private val restoring: Boolean = false
+    private val restoring: Boolean = false,
+    private val duplicateDates: Boolean = false
 ) : Drive {
     override val cloneAccess = CloneAccess()
-    private val fields get() = if (restoring) "$DRIVE_FIELDS,capabilities(canDownload)" else cloneAccess.fields
+    private val fields get() = buildString {
+        append(if (restoring) "$DRIVE_FIELDS,capabilities(canDownload)" else cloneAccess.fields)
+        append(",")
+        append(SHORTCUT_FIELDS)
+        if (duplicateDates) append(",modifiedTime")
+    }
 
-    internal fun forRestore() = if (restoring) this else GoogleDrive(account, transport, restoring = true)
+    internal fun forRestore() = if (restoring) this else GoogleDrive(account, transport, restoring = true,
+        duplicateDates = duplicateDates)
+
+    internal fun withDuplicateDates() = if (duplicateDates) this else
+        GoogleDrive(account, transport, restoring = restoring, duplicateDates = true)
 
     constructor(accounts: Accounts, account: String) : this(
         account, DriveTransport(token = { force -> accounts.access(account, force) }, gate = accounts.gateFor(account))
@@ -60,6 +89,8 @@ class GoogleDrive internal constructor(
         val collation = Collator.getInstance()
         return listChildren(parent, null).sortedWith(compareBy<Remote, String>(collation) { it.name }.thenBy { it.id })
     }
+
+    override fun datedChildren(parent: String): List<Remote> = withDuplicateDates().children(parent)
 
     override fun childNamed(parent: String, name: String) = listChildren(parent, name).named(name)
 
@@ -164,7 +195,15 @@ internal fun JSONObject.toRemote(): Remote = driveData {
         sha256 = checksum("sha256Checksum", 64),
         md5 = checksum("md5Checksum", 32),
         cloneSource = origin,
-        canDownload = optJSONObject("capabilities")?.opt("canDownload") as? Boolean
+        canDownload = optJSONObject("capabilities")?.opt("canDownload") as? Boolean,
+        shortcutDetails = optJSONObject("shortcutDetails")?.let { target ->
+            val id = checkedDriveId(target.getString("targetId")).also { require(it != "root") }
+            val mime = target.getString("targetMimeType").also { require(it.isNotBlank()) }
+            val key = (target.opt("targetResourceKey") as? String)?.takeIf { it.isNotEmpty() }
+                ?.also { require(RESOURCE_KEY.matches(it)) }
+            ShortcutDetails(id, mime, key)
+        },
+        modified = (opt("modifiedTime") as? String)?.let { Instant.parse(it).toEpochMilli() }
     )
 }
 
@@ -184,5 +223,9 @@ internal inline fun <T> driveData(block: () -> T): T = try {
 } catch (_: ClassCastException) {
     throw Problem(R.string.drive_bad_response)
 } catch (_: IllegalArgumentException) {
+    throw Problem(R.string.drive_bad_response)
+} catch (_: DateTimeParseException) {
+    throw Problem(R.string.drive_bad_response)
+} catch (_: ArithmeticException) {
     throw Problem(R.string.drive_bad_response)
 }

@@ -6,11 +6,9 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 
 class OrganizerParallelTest {
     private val fixture = ToolDriveFixture().apply { add("tree", "Inbox", "root", FOLDER) }
-    private val clock = AtomicLong()
     private val progress = mutableListOf<Int>()
 
     private val drive = object : WritableDrive by fixture {
@@ -23,13 +21,8 @@ class OrganizerParallelTest {
             fixture.renameAndMove(id, from, to, name)
     }
 
-    private fun perform(plan: DrivePlan, remote: WritableDrive = drive, rate: Int = 8): Outcome {
-        val timed = object : DrivePlan by plan {
-            override fun apply(drive: WritableDrive, rate: Int) = (plan as ParallelToolPlan).execute(
-                ToolRun(drive, parallelFiles, rate, clock::get) { clock.addAndGet(it) })
-        }
-        return runChanges(timed, remote, rate) { done, _ -> progress.add(done) }
-    }
+    private fun perform(plan: DrivePlan, remote: WritableDrive = drive, rate: Int = 8): Outcome =
+        runChanges(plan, remote, rate) { done, _ -> progress.add(done) }
 
     @Test fun prepareEachFolderOnceAndNumberByPreviewRegardlessOfWorkerOrder() {
         for (i in 16 downTo 1) {
@@ -78,7 +71,6 @@ class OrganizerParallelTest {
         assertEquals(15, plan.parallelFiles)
         assertEquals(3, plan.lines.count { it.skipped })
         assertEquals(16, perform(plan).count)
-        assertEquals(TimeUnit.MILLISECONDS.toNanos(15 * 300L), clock.get())
         val folder = drive.children("target").single()
         assertEquals("JPG", folder.name)
         assertEquals(15, drive.children(folder.id).distinctBy { it.name }.size)

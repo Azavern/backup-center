@@ -6,6 +6,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -61,6 +62,61 @@ class SessionCacheTest {
         assertEquals(root, cache.open("A", Browser(), false) { error("root evicted") })
         assertEquals(6, drive.requests.size)
         assertEquals(CacheSummary(2, 2, 0), cache.summary())
+    }
+
+    @Test fun returningToSameSessionKeepsQuotaFolderAndFilterWithoutLoading() = runBlocking {
+        val cache = SessionCache(this)
+        val drive = CountingDrive()
+        val quota = cache.quota("A", false) { Quota(2, 10) }
+        val root = cache.open("A", Browser(), false) { drive }
+        val target = Browser(path = root.path + drive.sub, query = "old", loading = true)
+        val page = cache.open("A", target, false) { drive }
+        drive.text = "new.txt"
+        repeat(5) {
+            assertEquals(quota, cache.quota("A", false) { error("duplicate") })
+            assertEquals(root, cache.cachedFolder("A", Browser()))
+            assertEquals(root, cache.cachedFolder("A", Browser(path = root.path)))
+            val cached = checkNotNull(cache.cachedFolder("A", target))
+            assertEquals(page, cached)
+            assertFalse(cached.loading)
+            assertEquals("old.txt", cached.visible.single().name)
+        }
+        assertEquals(4, drive.requests.size)
+        assertNull(cache.cachedFolder("B", target))
+        assertNull(SessionCache(this).cachedFolder("A", target))
+        assertEquals("new.txt", cache.open("A", target, true) { drive }.items.single().name)
+        assertTrue(checkNotNull(cache.cachedFolder("A", target)).visible.isEmpty())
+        cache.clear("A")
+        assertNull(cache.cachedFolder("A", target))
+        assertTrue(cache.summary().empty)
+    }
+
+    @Test fun emptyFolderIsReadyExceptDuringAnExplicitRefresh() = runBlocking {
+        val cache = SessionCache(this)
+        val drive = CountingDrive()
+        val started = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        var refreshing = false
+        val source = object : Drive by drive {
+            override fun children(parent: String): List<Remote> {
+                if (!refreshing) return emptyList()
+                started.complete(Unit)
+                check(release.await(5, TimeUnit.SECONDS))
+                return listOf(drive.sub)
+            }
+        }
+        val root = cache.open("A", Browser(), false) { source }
+        assertEquals(root, cache.cachedFolder("A", Browser(loading = true)))
+        refreshing = true
+        val update = async { cache.open("A", Browser(), true) { source } }
+        started.await()
+        assertNull(cache.cachedFolder("A", Browser()))
+        val picker = async(start = CoroutineStart.UNDISPATCHED) {
+            cache.open("A", Browser(path = root.path), false) { error("duplicate") }
+        }
+        release.countDown()
+        assertEquals(update.await(), picker.await())
+        assertEquals(listOf(drive.sub), checkNotNull(cache.cachedFolder("A", Browser())).items)
     }
 
     @Test fun accountsAndQuotaStayIsolatedEvenForMatchingFolderIds() = runBlocking {

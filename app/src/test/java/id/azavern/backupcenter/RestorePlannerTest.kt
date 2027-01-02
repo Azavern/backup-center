@@ -92,6 +92,23 @@ class RestorePlannerTest {
         assertTrue(queried.isEmpty())
     }
 
+    @Test fun customMatchingReadsOnlyComparableSiblingsAndLeavesActionsUnchanged() {
+        val compatible = Local("copy", "Lama.png", 3, 0, false)
+        val larger = Local("larger", "Video.mp4", 45, 0, false)
+        disk[target.uri] = listOf(larger, compatible)
+        data[compatible.uri] = "abc"
+        val rules = DuplicateRules(custom = true, name = false, size = true, date = false, checksum = true)
+        val custom = planRestore(drive, storage, listOf(image), target, false, rules).single()
+        assertEquals("Lama.png", custom.duplicate)
+        assertEquals(listOf("copy"), opened)
+        assertEquals(plan(image).single(), custom.copy(duplicate = null))
+        disk[target.uri] = listOf(larger, compatible.copy(name = image.name))
+        data[compatible.uri] = "xyz"
+        val conflict = planRestore(drive, storage, listOf(image), target, false, rules.copy(checksum = false)).single()
+        assertEquals(RestoreAction.CONFLICT, conflict.action)
+        assertEquals(null, conflict.duplicate)
+    }
+
     @Test fun skipUnsupportedEntriesWithoutReadingBytesOrFollowingShortcuts() {
         val skip = listOf(image.copy(mime = SHORTCUT), image.copy(mime = "application/vnd.google-apps.document"),
             image.copy(canDownload = false), image.copy(canDownload = null), image.copy(size = null),

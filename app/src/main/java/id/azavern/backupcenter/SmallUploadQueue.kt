@@ -4,12 +4,31 @@ import java.io.IOException
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorCompletionService
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.random.Random
 
-/** One instance per job. Both pacing clocks survive moving to another folder. */
+/** Keep a single bounded pool for all folders in one job, and drain it before releasing the job. */
+internal fun <T> withDriveWorkers(count: Int, run: (ExecutorService) -> T): T {
+    val pool = Executors.newFixedThreadPool(count)
+    try {
+        return run(pool)
+    } finally {
+        pool.shutdownNow()
+        var interrupted = false
+        while (!pool.isTerminated) {
+            try {
+                pool.awaitTermination(1, TimeUnit.SECONDS)
+            } catch (_: InterruptedException) {
+                interrupted = true
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt()
+    }
+}
+
 internal class SmallUploadQueue(
     private val connected: () -> Boolean = { true },
     private val onWaiting: (Boolean) -> Unit = {},
@@ -22,41 +41,27 @@ internal class SmallUploadQueue(
     private class DeferredPost : Exception()
 
     init { require(maxRate in 1..MAX_PARALLEL_RATE) }
-    private var level = 1
-    private val rate get() = minOf(maxRate, 1 shl level)
-    private var successes = 0
-    private var lastStart: Long? = null
-    private var lastPost: Long? = null
-    private var blockedUntil = Long.MIN_VALUE
+    private var workers: ExecutorService? = null
+    @Volatile private var blockedUntil = Long.MIN_VALUE
 
-    // Both starts and active workers respect the selected ceiling at every level.
-    // Charge each permit at use, never accumulate credits while idle or paused.
-    @Synchronized
-    private fun permit(post: Boolean, active: Int = 0): Long? {
-        if (!post && active >= rate) return null
-        val current = now()
-        // Recheck the destination after a shared cooldown instead of holding
-        // already-read bytes and acting on stale folder metadata.
-        if (post && current < blockedUntil) throw DeferredPost()
-        val last = if (post) lastPost else lastStart
-        val earliest = maxOf(blockedUntil, last?.plus(startIntervalMillis(rate)) ?: current)
-        if (earliest > current) return earliest - current
-        if (post) lastPost = current else lastStart = current
-        return 0L
+    fun <T> withWorkers(block: () -> T): T = withDriveWorkers(maxRate) { pool ->
+        check(workers == null)
+        workers = pool
+        try {
+            block()
+        } finally {
+            workers = null
+        }
     }
 
-    @Synchronized
-    private fun success() {
-        if (level < MAX_LEVEL && now() >= blockedUntil && ++successes >= 8) {
-            successes = 0
-            level++
-        }
+    private fun retryWait(): Long {
+        val deadline = blockedUntil
+        if (deadline == Long.MIN_VALUE) return 0L
+        return (deadline - now()).coerceAtLeast(0L)
     }
 
     @Synchronized
     private fun backOff(attempt: Int) {
-        level = maxOf(0, level - 1)
-        successes = 0
         val delay = (1_000L shl attempt) + jitter()
         val current = now()
         blockedUntil = maxOf(blockedUntil, current + minOf(delay, Long.MAX_VALUE - maxOf(0L, current)))
@@ -67,9 +72,9 @@ internal class SmallUploadQueue(
         task: (UploadItem, beforePost: () -> Unit) -> Unit
     ) {
         if (items.isEmpty()) return
-        val workers = Executors.newFixedThreadPool(minOf(items.size, maxRate))
-        val done = ExecutorCompletionService<Attempt?>(workers)
-        val group = Group(task)
+        val pool = workers ?: return withWorkers { run(items, checkpoint, task) }
+        val done = ExecutorCompletionService<Attempt?>(pool)
+        val group = Group(checkpoint, task)
         val retry = ArrayDeque<Attempt>()
         var index = 0
         var active = 0
@@ -88,21 +93,19 @@ internal class SmallUploadQueue(
                     // Only the owner may publish PAUSED, after all in-flight writes drain.
                     if (active == 0) {
                         checkpoint(true)
-                        if (group.offline) group.awaitNetwork(checkpoint)
+                        if (group.offline) group.awaitNetwork()
                         continue
                     }
-                } else if (index < items.size || retry.isNotEmpty()) {
-                    val delay = permit(post = false, active = active)
-                    if (delay != null) {
-                        if (delay > 0L) {
-                            sleep(minOf(delay, POLL_MS))
-                        } else {
-                            val next = retry.removeFirstOrNull() ?: Attempt(items[index++])
-                            done.submit { group.execute(next) }
-                            active++
-                        }
-                        continue
+                } else if (active < maxRate && (index < items.size || retry.isNotEmpty())) {
+                    val delay = retryWait()
+                    if (delay > 0L) {
+                        sleep(minOf(delay, POLL_MS))
+                    } else {
+                        val next = retry.removeFirstOrNull() ?: Attempt(items[index++])
+                        done.submit { group.execute(next) }
+                        active++
                     }
+                    continue
                 }
                 collectResult(POLL_MS)
             }
@@ -112,27 +115,18 @@ internal class SmallUploadQueue(
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             throw CancellationException()
-        } finally {
-            workers.shutdownNow()
-            // Never let a cancelled worker write to the journal of a later job.
-            var interrupted = false
-            while (!workers.isTerminated) {
-                try {
-                    workers.awaitTermination(1, TimeUnit.SECONDS)
-                } catch (_: InterruptedException) {
-                    interrupted = true
-                }
-            }
-            if (interrupted) Thread.currentThread().interrupt()
         }
     }
 
-    private inner class Group(private val task: (UploadItem, () -> Unit) -> Unit) {
+    private inner class Group(
+        private val checkpoint: (Boolean) -> Boolean,
+        private val task: (UploadItem, () -> Unit) -> Unit
+    ) {
         val failure = AtomicReference<Throwable?>()
         @Volatile var paused = false
         @Volatile var offline = false
 
-        fun awaitNetwork(checkpoint: (Boolean) -> Boolean) {
+        fun awaitNetwork() {
             onWaiting(true)
             try {
                 while (!connected()) {
@@ -146,20 +140,16 @@ internal class SmallUploadQueue(
         }
 
         private fun beforePost() {
-            while (true) {
-                checkUploadActive()
-                if (paused || offline || failure.get() != null) throw DeferredPost()
-                val delay = requireNotNull(permit(post = true))
-                if (delay == 0L) return
-                sleep(minOf(delay, POLL_MS))
-            }
+            checkUploadActive()
+            failure.get()?.let { throw it }
+            // Never wait with stale folder metadata or a file buffer held by a worker.
+            if (paused || offline || checkpoint(false) || retryWait() > 0L) throw DeferredPost()
         }
 
         fun execute(next: Attempt): Attempt? {
-            if (paused || offline || failure.get() != null) return next
             try {
+                beforePost()
                 task(next.item, ::beforePost)
-                success()
                 return null
             } catch (_: DeferredPost) {
                 return next
@@ -182,7 +172,6 @@ internal class SmallUploadQueue(
 
     private companion object {
         const val POLL_MS = 100L
-        const val MAX_LEVEL = 3
         const val MAX_RETRIES = 4
     }
 }

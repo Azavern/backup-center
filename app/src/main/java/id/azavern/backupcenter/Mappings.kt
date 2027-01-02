@@ -146,7 +146,8 @@ fun Operations.reviewBackup(account: String, form: BackupForm): Plan {
     return when (form.type) {
         Backup.CONFIG -> config.preview(account, form.settings, Edit.SET,
             Mapping(form.key.trim(), form.scope, form.local ?: changed(), form.target ?: changed())).also(::validateConfig)
-        Backup.SYNC -> planSync(drive(account), account, files, vault, form.settings.entries, form.scope)
+        Backup.SYNC -> planSync(drive(account), account, files, vault, form.settings.entries, form.scope,
+            rules = duplicates.get(account, DuplicateFeature.SYNC))
         Backup.QUARTERLY -> {
             val folder = form.target ?: changed()
             validateFolder(account, folder)

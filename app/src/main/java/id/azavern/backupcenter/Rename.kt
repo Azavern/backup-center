@@ -9,7 +9,8 @@ fun planRename(
     replace: String = "",
     recursive: Boolean = true,
     scope: RenameScope = RenameScope.FILES,
-    pattern: NamePattern? = null
+    pattern: NamePattern? = null,
+    rules: DuplicateRules = DuplicateRules()
 ): DrivePlan {
     if (pattern != null) {
         if (name != null || find.isNotEmpty() || replace.isNotEmpty()) throw Problem(R.string.rename_modes)
@@ -22,7 +23,7 @@ fun planRename(
         if (replace.hasControl()) throw Problem(R.string.rename_invalid)
         if (find == replace) throw Problem(R.string.rename_identical)
     }
-    return RenameRequest(account, target, name, find, replace, recursive, scope, pattern).preview(drive)
+    return RenameRequest(account, target, name, find, replace, recursive, scope, pattern, rules).preview(drive)
 }
 
 private fun String.hasControl() = any { it.code < 32 || it.code == 127 }
@@ -52,7 +53,7 @@ private data class RenamePlan(
     override fun execute(drive: ToolRun): Int {
         if (changes.isEmpty()) return 0
         if (request.preview(drive) != this) changed()
-        drive.forEach(changes, { it.item.folder }, serialDelayMs = 300) { step ->
+        drive.forEach(changes, { it.item.folder }) { step ->
             val branch = drive.branch(step.item.id)
             protect(branch)
             if (branch.first() != step.item || branch.drop(1) != step.parents) changed()
@@ -72,7 +73,8 @@ private data class RenameRequest(
     val replace: String,
     val recursive: Boolean,
     val scope: RenameScope,
-    val pattern: NamePattern?
+    val pattern: NamePattern?,
+    val rules: DuplicateRules
 ) {
     fun preview(drive: Drive): RenamePlan {
         val branch = drive.branch(target)
@@ -93,7 +95,11 @@ private data class RenameRequest(
             return RenamePlan(this, parent.name, listOf(line), emptyList())
         }
         val step = RenameStep(item, parents, name)
-        val line = PreviewLine(item.name, R.string.rename_to, name)
+        val possible = if (rules.custom && !item.folder) {
+            val siblings = drive.duplicateChildren(parent.id, rules).fileMetadata()
+            siblings[item.id]?.let { DuplicateIndex(rules, siblings.values.toList()).match(it)?.name }
+        } else null
+        val line = PreviewLine(item.name, R.string.rename_to, name, duplicate = possible)
         return RenamePlan(this, parent.name, listOf(line), listOf(step))
     }
 
@@ -110,7 +116,9 @@ private data class RenameRequest(
             protect(parents)
             val prefix = parents.take(parents.size - root.size).asReversed()
                 .joinToString("") { it.name + "/" }
-            val items = drive.children(folder.id).inNamingOrder()
+            val items = drive.duplicateChildren(folder.id, rules).inNamingOrder()
+            val metadata = if (rules.custom) items.fileMetadata() else emptyMap()
+            val duplicates = if (rules.custom) DuplicateIndex(rules, metadata.values.toList()) else null
             // Never depend on another change freeing up a name at just the right time.
             val names = items.mapTo(mutableSetOf()) { it.name }
             for (item in items) {
@@ -120,8 +128,9 @@ private data class RenameRequest(
                     RenameScope.FOLDERS -> item.folder
                     RenameScope.BOTH -> true
                 }
+                val matching = pattern?.matches(item.name, item.folder) != false
                 val next = when {
-                    !eligible -> item.name
+                    !eligible || !matching -> item.name
                     pattern == null -> item.name.replace(find, replace)
                     else -> pattern.render(item.name, item.folder, serial++)
                 }
@@ -130,13 +139,15 @@ private data class RenameRequest(
                     requireRenameText(next)
                     if (item.folder) validateFolderName(item, parents, next)
                     if (!names.add(next)) throw Problem(R.string.rename_collision)
-                    changes.add(RenameStep(item, parents, next))
-                    lines.add(PreviewLine(path, R.string.rename_to, next))
+                    changes.add(RenameStep(item.copy(modified = null), parents, next))
+                    val possible = metadata[item.id]?.let { duplicates?.match(it)?.name }
+                    lines.add(PreviewLine(path, R.string.rename_to, next, duplicate = possible))
                 } else {
                     val reason = when {
                         item.shortcut -> R.string.rename_skip_shortcut
                         !eligible && item.folder && recursive -> R.string.rename_skip_folder
                         !eligible -> R.string.naming_skipped_type
+                        !matching -> R.string.rename_no_match
                         pattern != null -> R.string.rename_unchanged
                         else -> R.string.rename_no_match
                     }
@@ -144,10 +155,13 @@ private data class RenameRequest(
                 }
             }
             if (recursive) for (item in items.asReversed()) {
-                if (item.folder) folders.addLast(listOf(item) + parents)
+                if (item.folder) folders.addLast(listOf(item.copy(modified = null)) + parents)
             }
         }
         // Rename descendants first so every parent path still matches the preview at execution.
         return RenamePlan(this, root.first().name, lines, changes.sortedByDescending { it.parents.size })
     }
+
+    private fun List<Remote>.fileMetadata() =
+        filterNot { it.folder || it.shortcut }.associate { it.id to it.duplicateFile() }
 }

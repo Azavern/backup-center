@@ -53,7 +53,8 @@ internal data class SyncGroup(
     val destination: List<Remote>,
     val items: List<UploadItem>,
     val candidates: List<RenameCandidate>,
-    val absent: List<String>
+    val absent: List<String>,
+    val duplicates: Map<String, String> = emptyMap()
 ) {
     fun chosen(id: String?) = candidates.singleOrNull { it.id == id }
 
@@ -66,7 +67,9 @@ internal data class SyncGroup(
         val prefix = mapping.key + " → " + destination.first().name + "/"
         val choice = chosen(id)
         if (choice != null) add(PreviewLine(prefix + choice.from, R.string.sync_rename_only, choice.to))
-        addAll(pending(id).describe(prefix))
+        addAll(pending(id).describe().map { line ->
+            line.copy(title = prefix + line.title, duplicate = duplicates[line.title])
+        })
         for (name in absent) {
             if (name != choice?.from) add(PreviewLine(prefix + name, R.string.sync_keep_remote, skipped = true))
         }
@@ -82,7 +85,8 @@ fun planSync(
     files: LocalFiles,
     vault: AccountVault,
     mappings: List<Mapping>,
-    scope: String
+    scope: String,
+    rules: DuplicateRules = DuplicateRules()
 ): SyncPlan {
     val selected = when (scope) {
         "main", "other" -> mappings.filter { it.scope == scope }
@@ -98,25 +102,47 @@ fun planSync(
             if (!path.first().folder || !mapping.local.folder) throw Problem(R.string.local_type_error)
             if (mapping.target.id != path.first().id || mapping.target.name != path.first().name) changed()
             val children = files.scan(mapping.local, deep = false).children
-            val items = planUpload(drive, path.first().id, children)
+            val target = path.first().id
+            var destinationItems: List<Remote>? = null
+            val scan = object : Drive by drive {
+                override fun children(parent: String): List<Remote> {
+                    if (parent != target) return drive.children(parent)
+                    return destinationItems ?: drive.children(parent).also { destinationItems = it }
+                }
+            }
+            val items = planUpload(scan, target, children)
             val prior = index.read(mapping)
             val oldNames = prior.mapTo(hashSetOf()) { it.name }
             val localNames = children.mapTo(hashSetOf()) { it.name }
             val absent = prior.filterNot { it.name in localNames }
             val missing = absent.groupBy { it.fingerprint }
-            val possible = items.mapNotNull { item ->
+            val potential = items.mapNotNull { item ->
                 val local = item.local
-                if (item.existing != null || local.name in oldNames || local.modified <= 0L) return@mapNotNull null
+                if (item.existing != null || local.name in oldNames || local.modified <= 0L || local.folder)
+                    return@mapNotNull null
                 val priorItem = missing[local.fingerprint()]?.singleOrNull() ?: return@mapNotNull null
+                priorItem to local
+            }
+            val contents = if (potential.isEmpty()) emptyMap() else destinationItems.orEmpty().groupBy(Remote::id)
+            val possible = potential.groupBy { it.first.id }.values.mapNotNull { options ->
+                val (priorItem, local) = options.singleOrNull() ?: return@mapNotNull null
+                val remote = contents[priorItem.id]?.singleOrNull() ?: return@mapNotNull null
+                if (remote.name != priorItem.name || remote.parents != listOf(target) || !remote.matchesLocal(local, files))
+                    return@mapNotNull null
                 RenameCandidate(priorItem.id, priorItem.name, local.name)
             }
-            SyncGroup(mapping, path, items, possible, absent.map { it.name })
+            val duplicates = if (rules.custom) uploadDuplicates(scan, target, items, rules, files::open) else emptyMap()
+            SyncGroup(mapping, path, items, possible, absent.map { it.name }, duplicates)
         }
     } catch (_: JSONException) {
         throw Problem(R.string.sync_index_error)
     }
     return SyncPlan(account, scope, groups, null)
 }
+
+private fun Remote.matchesLocal(local: Local, files: LocalFiles): Boolean =
+    !folder && !shortcut && !local.folder && size == local.size && (sha256 != null || md5 != null) &&
+        files.open(local).use { restoredContentMatches(it) }
 
 class SyncPlan internal constructor(
     override val account: String,
@@ -146,7 +172,8 @@ class SyncPlan internal constructor(
     }
 
     internal fun verify(drive: Drive, files: LocalFiles, vault: AccountVault, mappings: List<Mapping>) {
-        if (planSync(drive, account, files, vault, mappings, scope).groups != groups) changed()
+        if (planSync(drive, account, files, vault, mappings, scope).groups !=
+            groups.map { it.copy(duplicates = emptyMap()) }) changed()
     }
 
     internal fun applyGroups(
@@ -168,7 +195,7 @@ class SyncPlan internal constructor(
                 protect(listOf(current.copy(name = choice.to)) + group.destination)
                 files.verify(local)
                 if (current.name != choice.from || branch.drop(1) != group.destination ||
-                    current.folder != local.folder || current.shortcut || drive.children(target).named(choice.to) != null
+                    !current.matchesLocal(local, files) || drive.children(target).named(choice.to) != null
                 ) changed()
                 val plan = planRename(drive, account, choice.id, choice.to)
                 if (drive.branch(choice.id) != branch) changed()
