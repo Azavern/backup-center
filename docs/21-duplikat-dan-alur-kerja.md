@@ -4,7 +4,7 @@
 
 ## Periksa duplikat
 
-Ketuk ikon dua lembar di judul Unggah, Pulihkan, Sinkronisasi, Salin folder, Ganti nama, atau Rapikan berkas. Setelan disimpan per akun dan per fitur.
+Di Unggah, ketuk ikon dua lembar di samping ikon info pada baris Dari perangkat. Di Pulihkan, Sinkronisasi, Salin folder, Ganti nama, dan Rapikan berkas, ikon tersebut berada di judul layar. Setelan disimpan per akun dan per fitur.
 
 - **Rekomendasi** memilih pemeriksaan yang sesuai tugas. Unggah dan Pulihkan memeriksa isi pada jalur tujuan. Salin folder memeriksa asal salinan serta checksum yang dapat dibandingkan. Ganti nama dan Rapikan memeriksa benturan nama akhir.
 - **Kustom** menandai kandidat jika semua kriteria yang aktif cocok. Pilih nama lengkap, ukuran, tanggal perubahan, dan checksum isi. Tanggal dibandingkan per hari pada zona waktu perangkat. Nilai yang tidak tersedia tidak dianggap cocok. Pratinjau menampilkan kandidat agar pengguna dapat meninjau, kembali, dan menyesuaikan pilihan.

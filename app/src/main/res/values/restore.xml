@@ -24,7 +24,7 @@
     <string name="restore_discard">Hapus catatan</string>
     <string name="restore_discard_body">Petunjuk melanjutkan pemulihan akan hilang. Berkas di HP dan Drive tetap ada.</string>
     <string name="restore_amount">Berkas %1$d · Folder %2$d · %3$s</string>
-    <string name="restore_counts">Identik %1$d · Dilewati %2$d</string>
+    <string name="restore_identical_count">Identik %1$d</string>
     <string name="restore_keep">Tanpa menimpa berkas lokal</string>
     <string name="restore_pair_changed">Pasangan berubah. Pilih ulang.</string>
     <string name="restore_finish">Verifikasi dan selesaikan</string>

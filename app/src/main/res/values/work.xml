@@ -15,7 +15,6 @@
     <string name="work_archive_device">Ruang di HP</string>
     <string name="work_archive_drive">Ruang di Drive</string>
     <string name="work_unknown">Belum diketahui</string>
-    <string name="work_notifications">Notifikasi progres</string>
     <string name="work_choose_source">Pilih dari perangkat</string>
     <string name="work_backup_help">Tentang menu ini</string>
     <string name="work_history_count">Catatan %1$d</string>

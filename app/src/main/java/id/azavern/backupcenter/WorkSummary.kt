@@ -17,7 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 @Composable
 internal fun WorkSummary(
     title: String, caption: String, icon: Int, warning: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit = {}
+    details: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     Panel(Modifier.fillMaxWidth(), outline = true) {
@@ -36,6 +36,9 @@ internal fun WorkSummary(
                     }
                     Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2,
                         overflow = TextOverflow.Ellipsis)
+                }
+                if (details != null) IconButton(details) {
+                    Icon(painterResource(R.drawable.ic_profile_info), stringResource(R.string.work_details))
                 }
             }
             content()

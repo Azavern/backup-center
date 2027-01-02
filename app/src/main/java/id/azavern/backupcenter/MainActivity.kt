@@ -201,7 +201,6 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                         screen.restore != null -> DuplicateFeature.RESTORE
                         screen.tool != null -> screen.tool.type.duplicateFeature
                         screen.backup?.type == Backup.SYNC -> DuplicateFeature.SYNC
-                        !detail && screen.tab == Tab.UPLOAD -> DuplicateFeature.UPLOAD
                         else -> null
                     }
                     if (duplicateFeature != null && screen.registry.active != null) {

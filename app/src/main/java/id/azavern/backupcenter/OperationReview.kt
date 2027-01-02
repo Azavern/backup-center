@@ -97,14 +97,12 @@ private fun ReviewSummary(plan: Plan, actions: Int?, skipped: Int, warnings: Int
         else -> R.drawable.ic_folder
     }
     val caption = if (plan is RestorePlan) R.string.restore_target else R.string.work_destination
-    WorkSummary(plan.title, stringResource(caption), icon) {
+    WorkSummary(plan.title, stringResource(caption), icon, details = { info = true }) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs),
             verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             if (plan is RestorePlan) {
                 WorkBadge(stringResource(R.string.restore_amount, plan.downloads, plan.created, formatBytes(plan.bytes)))
-                if (plan.identical > 0 || plan.skipped > 0) {
-                    WorkBadge(stringResource(R.string.restore_counts, plan.identical, plan.skipped))
-                }
+                if (plan.identical > 0) WorkBadge(stringResource(R.string.restore_identical_count, plan.identical))
             } else if (actions != null) {
                 if (actions > 0) WorkBadge(stringResource(R.string.work_review_changes, actions))
                 if (skipped > 0) WorkBadge(stringResource(R.string.work_review_skipped, skipped))
@@ -117,12 +115,10 @@ private fun ReviewSummary(plan: Plan, actions: Int?, skipped: Int, warnings: Int
         }
         if (!plan.actionable && plan !is ArchivePlan) Text(stringResource(R.string.review_empty),
             style = MaterialTheme.typography.bodyMedium)
-        if (ask || plan is RestorePlan) TextButton({ info = true }) {
-            Text(stringResource(if (ask && plan !is RestorePlan) R.string.work_notifications else R.string.work_details))
-        }
     }
     if (info) {
         val messages = buildList {
+            add(stringResource(R.string.review_heading, plan.title))
             if (plan is RestorePlan) {
                 add(stringResource(R.string.work_restore_source, plan.request.sources.joinToString { it.name }))
                 add(stringResource(R.string.restore_keep))

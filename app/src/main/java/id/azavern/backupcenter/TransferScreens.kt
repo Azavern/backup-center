@@ -101,6 +101,9 @@ internal fun UploadScreen(s: UploadPageState, vm: AppModel) {
                             IconButton({ pickHelp = true }) {
                                 Icon(painterResource(R.drawable.ic_profile_info), stringResource(R.string.work_choose_source))
                             }
+                            IconButton({ vm.openDuplicateSettings(DuplicateFeature.UPLOAD) }) {
+                                Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.duplicates_title))
+                            }
                         }
                         s.selection?.let { UploadSummary(it, { editing = true }, vm::invertUpload) }
                         UploadPicker(vm::launchPicker, vm::local)
