@@ -16,6 +16,18 @@ Proyek rilis berstatus **External · In production**. Drive API aktif tanpa akun
 
 APK debug tetap terhubung ke proyek **Testing**. Mengubah status proyek rilis tidak mengubah masa berlaku izin akun pada APK debug. Untuk menguji login produksi, klien Android perlu didaftarkan menggunakan sertifikat rilis. Pengguna yang memilih **Impor berkas** tetap menggunakan proyek yang menerbitkan kredensial masing-masing.
 
+## Status pada 2 Januari 2027
+
+Google memverifikasi merek **Backup Center** di proyek **Backup Center Production**. Merek diterbitkan dengan persetujuan pemilik dan layar Branding mengonfirmasi bahwa merek ditampilkan kepada pengguna.
+
+Di **Verification Center**, tombol **Prepare for verification** sudah membuka formulir akses data. Izin `https://www.googleapis.com/auth/drive` masih belum diverifikasi. Google meminta alasan pemakaian izin, tujuan penggunaan data dan tautan demo YouTube. Video harus memperlihatkan klien OAuth yang terdaftar pada proyek. Saat diperiksa, proyek produksi belum memiliki klien OAuth Android. Daftarkan paket `id.azavern.backupcenter` menggunakan SHA-1 sertifikat rilis pemilik. Sidik jari publik ini bisa diambil dari keystore sebelum membuat APK.
+
+Halaman aplikasi dan kebijakan privasi publik merespons melalui HTTPS. Konten privasi yang tayang masih lebih lama daripada versi di repo yang menjelaskan Pulihkan. Cocokkan kebijakan privat yang dipublikasikan dengan fitur APK yang akan ditunjukkan sebelum mengirim pengajuan izin Drive.
+
+## Pembaruan logo pada 3 Januari 2027
+
+Pemilik menambahkan logo dan memverifikasi ulang draf merek. Versi berlogo kemudian diterbitkan. Google Auth Platform mengonfirmasi merek baru sudah ditampilkan kepada pengguna. Pada saat yang sama, menu **Clients** masih kosong dan **Verification Center** menunjukkan izin Drive masih belum diverifikasi.
+
 ## Yang perlu disiapkan
 
 1. Ikuti [kebijakan pemisahan proyek Google](https://developers.google.com/identity/protocols/oauth2/policies). Pertahankan klien debug di proyek pengujian. Untuk produksi, gunakan proyek rilis dengan Drive API aktif dan klien Android untuk paket `id.azavern.backupcenter`.
@@ -51,7 +63,7 @@ Untuk memeriksa pembaruan, cocokkan isi respons HTTPS dengan empat berkas `index
 
 ## Draf alasan izin untuk peninjau Google
 
-> Backup Center is an Android app for backing up local folders to Google Drive and organizing existing Drive files. Users browse their existing Drive hierarchy, select a destination, compare file metadata to avoid duplicate uploads, and preview changes before applying them. They can also copy existing folder trees, rename existing files and move them into existing folders. The drive.file scope does not grant access to all pre-existing descendants needed for these operations. The app calls Google Drive directly from the device. No developer-operated server receives users’ Drive files or OAuth tokens.
+> Backup Center is an Android app for backing up local folders to Google Drive, restoring selected backups to Android, and organizing existing Drive files. Users choose the source and destination and review operations before applying changes. The app checks existing folders and file contents to avoid duplicate transfers. It also copies existing folder trees, renames files, and moves them into existing folders. The drive.file scope cannot list and manage all pre-existing descendants of a chosen backup folder, including files created outside the app. The Android app calls Google Drive directly. The developer-operated website serves the app information and privacy policy and receives no Drive files or OAuth tokens.
 
 ## Urutan rekaman demo
 
@@ -59,6 +71,6 @@ Gunakan akun demonstrasi dengan data buatan. Hindari menampilkan daftar akun pri
 
 1. Tampilkan **Akun → Tambah akun**, buka ikon informasi untuk menjelaskan izinnya, lalu pilih **Lanjutkan dengan Google**. Buka persetujuan Google dalam bahasa Inggris dan tunjukkan seluruh alur pemberian izin.
 2. Tunjukkan folder yang sudah ada di Drive sebelum aplikasi digunakan. Pilih folder tersebut dari aplikasi dan buka subfolder yang sudah berisi berkas.
-3. Pilih satu folder lokal berisi data contoh, buka pratinjau, konfirmasikan tujuan, jalankan unggahan, lalu periksa hasilnya di Drive. Jalankan pekerjaan satu per satu.
+3. Pilih satu folder lokal berisi data contoh, buka pratinjau, konfirmasikan tujuan, jalankan unggahan, lalu periksa hasilnya di Drive. Pulihkan folder contoh tersebut ke tujuan lokal yang kosong dan buka dua hasilnya. Jalankan pekerjaan satu per satu.
 4. Peragakan penyalinan folder bertingkat, penggantian nama, dan pemindahan pada data contoh di dalam folder uji. Tunjukkan kondisi awal, pratinjau, dan hasilnya.
 5. Tunjukkan cara membersihkan riwayat, menghapus profil lokal, dan menemukan pengaturan pencabutan izin di akun Google. Jelaskan bahwa menghapus profil lokal tidak menghapus cadangan di Drive.

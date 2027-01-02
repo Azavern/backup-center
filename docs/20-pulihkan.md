@@ -40,4 +40,19 @@ Pada 2 Januari 2027, 236 tes JVM lulus, termasuk 37 tes baru untuk pemulihan. Ko
 | RestoreStorageTest | 10 | batas folder, konflik saat publikasi, kegagalan menulis |
 | RestoreRunTest | 6 | proses terputus, catatan lintas profil, pasangan berubah, pemeriksaan ulang |
 
-Uji fisik masih perlu memeriksa perilaku pemilih folder, izin persisten, penggantian nama oleh penyedia lokal, jeda jaringan, rotasi dan restart. Gunakan folder contoh berisi data buatan. Pada folder sangat padat, pemeriksaan ulang nama lokal per berkas bisa memperpanjang waktu pemulihan. Angka JVM tidak mengukur kecepatan Drive di HP.
+Uji fisik dasar tercatat di bawah. Uji jeda jaringan, rotasi dan restart saat transfer masih perlu dilakukan dengan berkas buatan yang cukup besar. Pada folder sangat padat, pemeriksaan ulang nama lokal per berkas bisa memperpanjang waktu pemulihan. Angka JVM tidak mengukur kecepatan Drive di HP.
+
+## Uji langsung di Redmi Note 11
+
+Pada 2 Januari 2027, APK `0.8.0-debug` kode 12 memulihkan folder contoh `04-Mix` di dalam `BCQA-1229`. Sumber sudah ada di Drive, sehingga pengujian ini tidak mengubah isi Drive. Mode **Cerdas** menyalin isi langsung ke subfolder uji baru `Download/BCQA-Restore-270102` melalui pemilih folder Android.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Pratinjau awal | Dua berkas, satu subfolder, 65 byte. |
+| Pemulihan | Status **Selesai**. `04-Akar.txt` 36 byte, `Sub/04-Unggah.txt` 29 byte. |
+| Pratinjau ulang ke lokasi yang sama | **Identik 2**, nol unduhan, tombol **Terapkan** nonaktif. |
+| Pemeriksaan direktori lewat ADB | Tetap dua berkas. Kedua berkas hasil uji dibiarkan di subfolder uji untuk diperiksa. |
+
+Penyamaan isi pada pratinjau ulang memeriksa ukuran dan checksum. Kasus lanjut ulang setelah proses mati, kontrol jeda saat transfer, dan ketiga mode telah tercakup pada pengujian lokal sesuai matriks di atas. Uji langsung ini berfokus pada alur Cerdas dan pemeriksaan duplikat.
+
+Selama navigasi ke data uji, pencarian pada Drive Saya tidak menemukan nama folder yang berada di dalam subfolder. Kolom yang ada menyaring folder aktif. Pencarian seluruh Drive tetap tercatat sebagai pekerjaan lanjutan.
