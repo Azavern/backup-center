@@ -1,0 +1,5 @@
+<resources>
+    <string name="restore_network_format">Format ini perlu diekspor.</string>
+    <string name="restore_network_denied">Unduhan tidak diizinkan.</string>
+    <string name="restore_network_size">Ukuran unduhan tidak sesuai.</string>
+</resources>

@@ -43,7 +43,7 @@ class BackupApp : Application() {
     val vault by lazy { AccountVault(this) }
     val transfers by lazy { Transfers(this, vault) }
     val operations by lazy {
-        Operations(accounts, vault, LocalFiles(this), transfers,
+        Operations(accounts, vault, LocalFiles(this), transfers, AndroidRestoreStorage(this),
             checkNotNull(getSystemService(android.net.ConnectivityManager::class.java)), { cacheDir.usableSpace }) {
             java.io.File.createTempFile("quarterly-", ".zip", cacheDir)
         }
@@ -152,7 +152,7 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
     }
     val screen = observed
     val detail = screen.draft != null || screen.picker != null || screen.showJobs || screen.preview != null ||
-        screen.tool != null || screen.result != null || screen.backup != null || screen.editingProfile != null
+        screen.tool != null || screen.result != null || screen.backup != null || screen.restore != null || screen.editingProfile != null
     val tabs = rememberSaveableStateHolder()
     val editor = rememberSaveableStateHolder()
     LaunchedEffect(screen.editingProfile) {
@@ -178,11 +178,13 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                         screen.draft?.reconnect != null -> R.string.google_again
                         screen.draft != null -> R.string.add_account
                         screen.showJobs -> R.string.job_history
+                        screen.picker == Pick.RESTORE -> R.string.restore_source
                         screen.picker == Pick.ITEM -> R.string.tool_choose
                         screen.picker != null -> R.string.choose_target
                         screen.preview != null -> R.string.preview
                         screen.result != null -> R.string.report
                         screen.tool != null -> screen.tool.type.title
+                        screen.restore != null -> R.string.restore_title
                         screen.backup != null -> screen.backup.type.title
                         screen.tab == Tab.HOME -> R.string.app_name
                         else -> screen.tab.title
@@ -246,6 +248,7 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                         }
                     }
                     screen.result != null -> ResultScreen(screen.result, model::back)
+                    screen.restore != null -> RestoreScreen(screen.restore, model)
                     screen.backup != null -> BackupScreen(screen.backup, model)
                     screen.tool != null -> ToolScreen(screen.tool, model)
                     screen.draft != null -> ImportForm(screen.draft,
@@ -269,7 +272,7 @@ private fun Shell(model: AppModel, appearance: AppearanceModel) {
                                     data.quotaError, data.quotaAdvice, model::refresh, data.refreshing, model::go, model::openImport) {
                                     LatestJob(data.upload.history, data.upload.progress, model::jobs)
                                 }
-                                tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup, model::openSettings,
+                                tab == Tab.TOOLS -> ToolList(model::openTool, model::openBackup, model::openSettings, model::openRestore,
                                     data.registry.active != null, model::openImport)
                                 data.registry.active == null -> Column(Modifier.pageScroll()) {
                                     EmptyState(stringResource(R.string.connect), stringResource(R.string.connect_desc),

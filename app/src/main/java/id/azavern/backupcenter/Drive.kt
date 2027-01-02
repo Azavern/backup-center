@@ -16,7 +16,8 @@ data class Remote(
     val sha256: String? = null,
     val md5: String? = null,
     val cloneSource: String? = null,
-    val sharedLink: SharedFolderLink? = null
+    val sharedLink: SharedFolderLink? = null,
+    val canDownload: Boolean? = null
 ) {
     val folder: Boolean get() = mime == FOLDER
     val shortcut: Boolean get() = mime == SHORTCUT
@@ -29,8 +30,15 @@ interface Drive {
     fun childNamed(parent: String, name: String): Remote? = children(parent).named(name)
 }
 
-class GoogleDrive internal constructor(val account: String, internal val transport: DriveTransport) : Drive {
+class GoogleDrive internal constructor(
+    val account: String,
+    internal val transport: DriveTransport,
+    private val restoring: Boolean = false
+) : Drive {
     override val cloneAccess = CloneAccess()
+    private val fields get() = if (restoring) "$DRIVE_FIELDS,capabilities(canDownload)" else cloneAccess.fields
+
+    internal fun forRestore() = if (restoring) this else GoogleDrive(account, transport, restoring = true)
 
     constructor(accounts: Accounts, account: String) : this(
         account, DriveTransport(token = { force -> accounts.access(account, force) }, gate = accounts.gateFor(account))
@@ -39,7 +47,7 @@ class GoogleDrive internal constructor(val account: String, internal val transpo
     override fun get(id: String): Remote {
         val item = transport.json(
             "files/" + checkedDriveId(id),
-            mapOf("fields" to cloneAccess.fields, "supportsAllDrives" to "true"),
+            mapOf("fields" to fields, "supportsAllDrives" to "true"),
             configure = cloneAccess.header(id)
         ).let(cloneAccess::read)
         if (id == "root") {
@@ -63,7 +71,7 @@ class GoogleDrive internal constructor(val account: String, internal val transpo
         }.orEmpty()
         val query = mutableMapOf(
             "q" to "'$folderId' in parents and trashed = false$filter",
-            "fields" to "nextPageToken,incompleteSearch,files(${cloneAccess.fields})",
+            "fields" to "nextPageToken,incompleteSearch,files($fields)",
             "pageSize" to "1000",
             "spaces" to "drive",
             "supportsAllDrives" to "true",
@@ -155,7 +163,8 @@ internal fun JSONObject.toRemote(): Remote = driveData {
         size = if (has("size")) get("size").toString().toLong().also { require(it >= 0) } else null,
         sha256 = checksum("sha256Checksum", 64),
         md5 = checksum("md5Checksum", 32),
-        cloneSource = origin
+        cloneSource = origin,
+        canDownload = optJSONObject("capabilities")?.opt("canDownload") as? Boolean
     )
 }
 

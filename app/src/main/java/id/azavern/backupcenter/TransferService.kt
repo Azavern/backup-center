@@ -101,6 +101,7 @@ class TransferService : Service() {
             ).build()
         }
         val title = when (progress.job.kind) {
+            "restore" -> R.string.transfer_restore
             "sync" -> R.string.transfer_sync
             "quarterly" -> R.string.transfer_quarterly
             else -> R.string.transfer_upload
@@ -117,7 +118,7 @@ class TransferService : Service() {
             else -> getString(R.string.transfer_progress, progress.file, percent)
         }
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_upload)
+            .setSmallIcon(if (progress.job.kind == "restore") R.drawable.ic_restore else R.drawable.ic_upload)
             .setContentTitle(getString(title, progress.displayName))
             .setContentText(text)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))

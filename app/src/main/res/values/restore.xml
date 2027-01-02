@@ -1,0 +1,31 @@
+<resources>
+    <string name="restore_title">Pulihkan</string>
+    <string name="restore_hint">Dari Drive ke HP</string>
+    <string name="restore_smart">Cerdas</string>
+    <string name="restore_smart_hint">Gabungkan isi satu folder</string>
+    <string name="restore_manual">Manual</string>
+    <string name="restore_manual_hint">Pertahankan nama folder pilihan</string>
+    <string name="restore_pair">Pasangan</string>
+    <string name="restore_pair_hint">Balik arah pasangan tersimpan</string>
+    <string name="restore_wrong_pair">Pilih folder HP pasangannya.</string>
+    <string name="restore_record_error">Catatan pemulihan tidak terbaca.</string>
+    <string name="restore_job">Pemulihan</string>
+    <string name="transfer_restore">Memulihkan · %1$s</string>
+    <string name="restore_cancel">Berkas tersimpan tetap di HP. Lanjutkan melalui Alat → Pulihkan.</string>
+    <string name="restore_source">Pilih dari Drive</string>
+    <string name="restore_folder">Pilih folder ini</string>
+    <string name="restore_target">Folder tujuan di HP</string>
+    <string name="restore_authorize">Izinkan folder · %1$s</string>
+    <string name="restore_none">Belum ada pasangan folder.</string>
+    <string name="restore_remove">Keluarkan dari pilihan</string>
+    <string name="restore_pending">Pemulihan tertunda</string>
+    <string name="restore_resume">Tinjau kembali</string>
+    <string name="restore_temp">Periksa ruang kosong. Berkas sementara mungkin tersisa setelah aplikasi terhenti.</string>
+    <string name="restore_discard">Hapus catatan</string>
+    <string name="restore_discard_body">Petunjuk melanjutkan pemulihan akan hilang. Berkas di HP dan Drive tetap ada.</string>
+    <string name="restore_amount">Berkas %1$d · Folder %2$d · %3$s</string>
+    <string name="restore_counts">Identik %1$d · Dilewati %2$d</string>
+    <string name="restore_keep">Tanpa menimpa berkas lokal</string>
+    <string name="restore_pair_changed">Pasangan berubah. Pilih ulang.</string>
+    <string name="restore_finish">Verifikasi dan selesaikan</string>
+</resources>

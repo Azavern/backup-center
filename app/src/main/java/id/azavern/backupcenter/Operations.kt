@@ -161,11 +161,12 @@ class Meter(private val reporter: Reporter, var total: Long) {
     }
 }
 
-class Operations(
+class Operations internal constructor(
     val accounts: Accounts,
     val vault: AccountVault,
     val files: LocalFiles,
     val transfers: Transfers,
+    internal val restoreStorage: RestoreStorage,
     private val connectivity: ConnectivityManager,
     val archiveSpace: () -> Long,
     val tempArchive: () -> java.io.File
@@ -173,6 +174,7 @@ class Operations(
     internal val writes = DriveWriteGate()
     internal val resumable = Resumable(accounts, vault)
     internal val journal = UploadJournal(vault)
+    internal val restores = RestoreJournal(vault)
     val config = Mappings(vault)
     fun drive(name: String) = GoogleDrive(accounts, name)
     fun connected() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
@@ -214,6 +216,7 @@ class Operations(
         transfers.erase(name)
         config.erase(name)
         journal.eraseAccount(name)
+        restores.erase(name)
         vault.erase("uploads.v1.$name")
         accounts.remove(name)
     }

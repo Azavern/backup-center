@@ -11,7 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
-fun ToolList(open: (Tool) -> Unit, backup: (Backup) -> Unit, settings: () -> Unit,
+fun ToolList(open: (Tool) -> Unit, backup: (Backup) -> Unit, settings: () -> Unit, restore: () -> Unit,
              connected: Boolean, add: () -> Unit) {
     PageList(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.md)) {
         item { SettingsEntry(settings) }
@@ -21,6 +21,9 @@ fun ToolList(open: (Tool) -> Unit, backup: (Backup) -> Unit, settings: () -> Uni
                     action = stringResource(R.string.add_account), onClick = add)
             }
             return@PageList
+        }
+        item {
+            InfoRow(stringResource(R.string.restore_title), stringResource(R.string.restore_hint), R.drawable.ic_restore, restore)
         }
         items(Tool.entries, key = { it.name }) { tool ->
             InfoRow(stringResource(tool.title), stringResource(tool.subtitle), tool.icon) { open(tool) }

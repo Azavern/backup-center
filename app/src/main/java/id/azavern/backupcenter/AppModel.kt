@@ -25,7 +25,7 @@ data class ImportDraft(
         client != null && token != null && !duplicateDocument
 }
 
-enum class Pick { UPLOAD, ITEM, SOURCE, TARGET, BACKUP, ARCHIVE }
+enum class Pick { UPLOAD, ITEM, SOURCE, TARGET, BACKUP, ARCHIVE, RESTORE }
 
 data class UiState(
     val registry: Registry = Registry(),
@@ -57,6 +57,7 @@ data class UiState(
     val tool: ToolForm? = null,
     val result: Outcome? = null,
     val backup: BackupForm? = null,
+    val restore: RestoreForm? = null,
     val history: History = History(),
     val showJobs: Boolean = false,
     val progress: Progress? = null,
@@ -73,7 +74,7 @@ data class UiState(
 
     // My Drive has no parent. It can be a destination but cannot itself be renamed.
     val needsSubfolder get() = !choosing.nested &&
-        (picker == Pick.ITEM || picker == Pick.SOURCE && tool?.type == Tool.RENAME)
+        (picker == Pick.ITEM || picker == Pick.RESTORE || picker == Pick.SOURCE && tool?.type == Tool.RENAME)
 }
 
 internal data class UploadPageState(
@@ -248,6 +249,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
         change {
             val done = it.copy(picker = null, choosing = Browser())
             when (type) {
+                Pick.RESTORE -> done.copy(restore = it.restore?.select(item))
                 Pick.UPLOAD -> done.copy(destination = item)
                 Pick.SOURCE, Pick.ITEM -> done.copy(tool = it.tool?.copy(source = item, name = item.name))
                 Pick.TARGET -> done.copy(tool = it.tool?.copy(target = item))
@@ -306,6 +308,56 @@ class AppModel(private val ops: Operations) : ViewModel() {
         pendingRequest++
         work({ ops.discard(name, pending.id) }) {
             change { it.copy(pending = it.pending.filterNot { row -> row.id == pending.id }) }
+        }
+    }
+
+    fun openRestore() {
+        val account = current.registry.active ?: return
+        work({ RestoreForm(ops.config.read(account).entries, ops.restores.read(account)) }, success = null) { form ->
+            change { it.copy(restore = form) }
+        }
+    }
+
+    fun editRestore(form: RestoreForm) = change { it.copy(restore = form) }
+
+    fun restoreTarget(uri: String) {
+        val form = current.restore ?: return
+        work({
+            if (form.mode == RestoreMode.PAIR && form.pair == null) throw Problem(R.string.restore_pair_changed)
+            ops.restoreStorage.pick(uri, form.pair?.local)
+        }, success = R.string.action_selected) { picked ->
+            editRestore(form.copy(target = picked, resumeId = form.resumeId.takeIf { picked.uri == form.target?.uri }))
+        }
+    }
+
+    fun resumeRestore(job: RestoreRequest) {
+        val form = current.restore ?: return
+        try {
+            if (ops.transfers.state.value?.job?.status == "running") throw Problem(R.string.job_busy)
+            editRestore(form.resume(job))
+        } catch (error: Problem) {
+            change { it.copy(error = error.messageId) }
+        }
+    }
+
+    fun discardRestore(id: String) {
+        val account = current.registry.active ?: return
+        val form = current.restore ?: return
+        work({
+            if (ops.transfers.state.value?.job?.status == "running") throw Problem(R.string.job_busy)
+            ops.restores.discard(account, id)
+            ops.restores.read(account)
+        }) { records -> editRestore(RestoreForm(form.pairs, records)) }
+    }
+
+    fun previewRestore() {
+        val account = current.registry.active ?: return
+        val form = current.restore ?: return
+        if (form.ready) preview({
+            reviewRestore(account, ops.drive(account).forRestore(), ops.restoreStorage, form.request(),
+                ops.config.read(account).entries)
+        }) { plan ->
+            change { it.copy(preview = plan) }
         }
     }
 
@@ -402,7 +454,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
                 }
             } else if (plan is TransferPlan) {
                 ops.start(plan, current.registry.display(plan.account))
-                change { it.copy(preview = null, backup = null, tab = Tab.UPLOAD, progress = ops.transfers.state.value,
+                change { it.copy(preview = null, backup = null, restore = null, tab = Tab.UPLOAD, progress = ops.transfers.state.value,
                     notice = Notice(R.string.action_started)) }
             }
         } catch (e: Exception) {
@@ -716,6 +768,7 @@ class AppModel(private val ops: Operations) : ViewModel() {
             }
             current.result != null -> change { it.copy(result = null, tool = null) }
             current.tool != null -> change { it.copy(tool = null) }
+            current.restore != null -> change { it.copy(restore = null) }
             current.backup != null -> change {
                 val form = it.backup
                 it.copy(backup = if (form?.editing == true)

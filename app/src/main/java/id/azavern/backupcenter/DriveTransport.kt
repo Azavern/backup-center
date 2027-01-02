@@ -79,7 +79,24 @@ internal class DriveTransport(
         path: String,
         query: Map<String, String>,
         configure: ((HttpsURLConnection) -> Unit)? = null
-    ): JSONObject {
+    ): JSONObject = request(path, query, configure) { connection, _ ->
+        val text = connection.inputStream.use { it.boundedText(8 * 1024 * 1024) }
+        driveData { JSONObject(text) }
+    }
+
+    internal fun <T> media(id: String, offset: Long, read: (HttpsURLConnection, Int) -> T): T =
+        request("files/" + checkedDriveId(id), mapOf("alt" to "media", "supportsAllDrives" to "true"), {
+            it.setRequestProperty("Accept", "*/*")
+            it.setRequestProperty("Accept-Encoding", "identity")
+            if (offset > 0) it.setRequestProperty("Range", "bytes=$offset-")
+        }, read)
+
+    private fun <T> request(
+        path: String,
+        query: Map<String, String>,
+        configure: ((HttpsURLConnection) -> Unit)?,
+        read: (HttpsURLConnection, Int) -> T
+    ): T {
         if (!PATH.matches(path)) throw Problem(R.string.drive_bad_path)
         val params = query.entries.joinToString("&") { (name, value) ->
             URLEncoder.encode(name, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
@@ -92,7 +109,7 @@ internal class DriveTransport(
             if (Thread.currentThread().isInterrupted) throw CancellationException()
             checkService()
             try {
-                return exchange(url, bearer, configure)
+                return exchange(url, bearer, configure, read)
             } catch (error: DriveFailure) {
                 if (error.status == 401 && !refreshed) {
                     refreshed = true
@@ -101,6 +118,7 @@ internal class DriveTransport(
                 }
                 reject(error)
             } catch (_: IOException) {
+                if (Thread.currentThread().isInterrupted) throw CancellationException()
                 if (queued || configure != null || retries >= 2) throw Problem(R.string.drive_network_error)
             }
             try {
@@ -112,11 +130,12 @@ internal class DriveTransport(
         }
     }
 
-    private fun exchange(
+    private fun <T> exchange(
         url: URL,
         bearer: String,
-        configure: ((HttpsURLConnection) -> Unit)?
-    ): JSONObject {
+        configure: ((HttpsURLConnection) -> Unit)?,
+        read: (HttpsURLConnection, Int) -> T
+    ): T {
         if (bearer.isBlank() || bearer.any { it !in '!'..'~' }) throw Problem(R.string.account_refresh_error)
         val connection = connect(url)
         try {
@@ -131,8 +150,7 @@ internal class DriveTransport(
             if (status !in 200..299) {
                 throw connection.driveFailure(status)
             }
-            val text = connection.inputStream.use { it.boundedText(8 * 1024 * 1024) }
-            return driveData { JSONObject(text) }
+            return read(connection, status)
         } finally {
             connection.disconnect()
         }

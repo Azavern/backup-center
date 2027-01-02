@@ -4,7 +4,7 @@ Aplikasi Android untuk mengelola beberapa akun Google Drive. Minimum Android 12 
 
 [Halaman aplikasi](https://backup.sailox.my.id/) · [Kebijakan privasi](https://backup.sailox.my.id/privasi.html) · [Panduan unggah dan pemulihan](docs/09-unggahan-dan-cache.md) · [Persiapan verifikasi OAuth](docs/08-verifikasi-oauth.md)
 
-Debug saat ini bernama **0.5.0-debug** dengan kode versi 9. Versi rilis pertama disiapkan sebagai **1.0.0**. Nomor 1.0.0 sampai 1.3.0 di laporan lama merujuk ke APK debug terdahulu. Baca [panduan tema dan operasi massal](docs/15-perubahan-0.5.md) dan [panduan kuota](docs/12-perkakas-dan-kuota.md).
+Debug saat ini **0.8.0-debug**, kode 12. Varian rilis disiapkan sebagai **0.8.0-beta.1** sebelum versi stabil 1.0.0. Nomor 1.0.0 sampai 1.3.0 di laporan lama merujuk ke APK debug terdahulu. Baca [panduan tema dan operasi massal](docs/15-perubahan-0.5.md) dan [panduan kuota](docs/12-perkakas-dan-kuota.md).
 
 ## Akun
 
@@ -40,6 +40,10 @@ Versi dependensi dikunci di `gradle/libs.versions.toml`. Untuk regresi, kembalik
 
 Build debug menggunakan ID aplikasi berakhiran `.debug` sehingga dapat terpisah dari rilis. R8 memangkas kelas dan resource tak terpakai. DEX dikompresi di APK untuk mengurangi ukuran unduhan. Varian debug tetap dapat diperiksa dengan debugger sehingga optimasi penuh dan pengaburan kode hanya berjalan pada rilis.
 
+## Pulihkan dari Drive
+
+Buka **Alat → Pulihkan** untuk mengunduh ke folder di HP. Pilih Cerdas untuk menggabungkan isi satu folder, Manual untuk memilih berkas atau folder, atau Pasangan untuk membalik arah pasangan yang tersimpan. Tinjau hasil pemeriksaan sebelum menerapkan. Lihat [panduan dan batasan pemulihan](docs/20-pulihkan.md).
+
 ## Unggahan
 
 Pilih satu atau beberapa berkas, atau pilih satu folder lalu tekan **Pilah isi** untuk mencentang bagian yang akan diunggah. Tentukan folder Drive tujuan. Buka pratinjau, periksa akun dan isi, lalu tekan **Terapkan**. Untuk mengirim bagian yang dikecualikan ke folder lain, tekan **Pilih sisanya** setelah pekerjaan selesai. Berkas bernama sama hanya diterima setelah ukuran dan checksum cocok. Aplikasi tidak menghapus sumber lokal.
@@ -58,7 +62,7 @@ Semua tindakan menggunakan akun yang terlihat di judul layar. Telusuri folder da
 
 - **Ganti nama** menerima satu berkas atau folder. Untuk banyak item, pilih **Ganti teks** atau **Pola**, jenis item dan apakah subfolder ikut diproses. Urutan angka dan huruf bisa menggantikan nama, mendahului, menyela atau mengikuti nama lama.
 - **Salin folder** menyalin isi folder dan melewati pintasan. Gunakan **Tautan sumber** dan **Tautan tujuan** untuk folder bersama. Akun aktif memerlukan izin menyalin di sumber dan menambah item di tujuan. Menjalankan ulang operasi melewati salinan yang sesuai. Nama ganda, perbedaan jenis dan asal salinan yang berbeda menghentikan operasi.
-- **Rapikan berkas** mengelompokkan menurut jenis atau ekstensi dan dapat mengganti nama saat memindahkan. Pilihan **Judul anime** mengenali pola seperti `[NEW] Alpha - Episode 01.mp4` dan `Alpha - Episode 12 [END].mp4`. Pilih folder tujuan berisi kelompok judul yang sudah ada. Nilai terbaik harus tunggal dan lebih besar dari ambang, dengan nilai bawaan 90.
+- **Rapikan berkas** mengelompokkan menurut jenis atau ekstensi dan dapat mengganti nama saat memindahkan. Pilihan **Judul film** mengenali pola seperti `[NEW] Alpha - Episode 01.mp4` dan `Alpha - Episode 12 [END].mp4`. Pilih folder tujuan berisi kelompok judul yang sudah ada. Nilai terbaik harus tunggal dan lebih besar dari ambang, dengan nilai bawaan 90.
 
 Pada pratinjau **Ganti nama**, **Salin folder** dan **Rapikan berkas**, aktifkan **Mode paralel** mulai 16 berkas yang perlu diproses. Pilih batas 2 sampai 8 berkas per detik. Satu aplikasi hanya menjalankan satu pekerjaan tulis Drive pada satu waktu, termasuk saat transfer dijeda. Lihat [cara aplikasi mencegah hasil ganda](docs/15-perubahan-0.5.md#pencegahan-duplikasi).
 

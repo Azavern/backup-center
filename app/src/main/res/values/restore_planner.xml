@@ -1,0 +1,14 @@
+<resources>
+    <string name="restore_plan_download">Unduh ke perangkat</string>
+    <string name="restore_plan_zip">Unduh ZIP tanpa ekstraksi</string>
+    <string name="restore_plan_identical">Isi sama, dilewati</string>
+    <string name="restore_plan_conflict">Benturan nama, dilewati</string>
+    <string name="restore_plan_different">Nama sama, isi berbeda</string>
+    <string name="restore_plan_unsupported">Tidak didukung</string>
+    <string name="restore_plan_name">Nama tidak didukung perangkat</string>
+    <string name="restore_plan_shortcut">Pintasan dilewati</string>
+    <string name="restore_plan_unverified">Isi tidak bisa diverifikasi</string>
+    <string name="restore_plan_selection">Pilih sumber pemulihan yang sesuai.</string>
+    <string name="restore_plan_overlap">Pilih sumber tanpa tumpang tindih.</string>
+    <string name="restore_plan_space">Ruang perangkat tidak cukup.</string>
+</resources>

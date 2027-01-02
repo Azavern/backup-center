@@ -1,0 +1,7 @@
+<resources>
+    <string name="restore_storage_local">Pilih subfolder penyimpanan perangkat.</string>
+    <string name="restore_storage_name">Nama tidak didukung perangkat.</string>
+    <string name="restore_storage_full">Ruang perangkat tidak cukup.</string>
+    <string name="restore_storage_checksum">Isi unduhan berbeda. Coba lagi.</string>
+    <string name="restore_storage_failed">Periksa ruang dan izin folder.</string>
+</resources>

@@ -33,14 +33,15 @@ fun ChooseRemote(s: UiState, vm: AppModel) {
     Column {
         Box(Modifier.weight(1f)) {
             BrowserScreen(b, vm::choosePath, { q -> vm.change { it.copy(choosing = it.choosing.copy(query = q)) } },
-                if (s.picker == Pick.ITEM) vm::choose else null,
+                if (s.picker == Pick.ITEM || s.picker == Pick.RESTORE && s.restore?.mode == RestoreMode.MANUAL) vm::choose else null,
                 refresh = vm::refreshPicker, refreshing = s.refreshing)
         }
         Button({ b.folder?.let(vm::choose) }, Modifier.fillMaxWidth(), enabled = !b.loading && b.error == null && b.folder != null &&
             !s.needsSubfolder) {
             Text(stringResource(when {
+                s.picker == Pick.RESTORE && !s.needsSubfolder -> R.string.restore_folder
                 !s.needsSubfolder -> R.string.use_here
-                s.picker == Pick.ITEM -> R.string.tool_choose_item
+                s.picker == Pick.ITEM || s.picker == Pick.RESTORE && s.restore?.mode == RestoreMode.MANUAL -> R.string.tool_choose_item
                 else -> R.string.rename_enter_folder
             }))
         }
@@ -120,7 +121,11 @@ internal fun UploadScreen(s: UploadPageState, vm: AppModel) {
     }
     s.discardRequest?.let { DiscardWarning(it, vm::back, vm::discardPending) }
     if (s.askCancel) Confirm(stringResource(R.string.job_cancel_title),
-        stringResource(if (s.progress?.job?.kind == "upload") R.string.pending_cancel else R.string.job_cancel_body),
+        stringResource(when (s.progress?.job?.kind) {
+            "restore" -> R.string.restore_cancel
+            "upload" -> R.string.pending_cancel
+            else -> R.string.job_cancel_body
+        }),
         R.string.job_cancel, vm::back, vm::cancel)
 }
 
@@ -134,6 +139,7 @@ fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit,
     Column {
         PageList(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             item { Text(stringResource(R.string.review_heading, plan.title), style = MaterialTheme.typography.titleMedium) }
+            if (plan is RestorePlan) item { RestoreSummary(plan) }
             if (plan is DrivePlan) item { controls() }
             if (plan is ArchivePlan) item { ArchiveNotice(plan, allowLargeArchive) }
             if (plan is UploadPlan) item {
@@ -165,13 +171,17 @@ fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit,
             if (Build.VERSION.SDK_INT >= 33 && ask) notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
             else approve()
         }, Modifier.fillMaxWidth(), enabled = plan.actionable) {
-            Text(stringResource(if (plan is ConfigPlan && plan.edit == Edit.REMOVE)
-                R.string.config_remove else R.string.apply))
+            Text(stringResource(when {
+                plan is ConfigPlan && plan.edit == Edit.REMOVE -> R.string.config_remove
+                plan is RestorePlan && plan.finishing -> R.string.restore_finish
+                else -> R.string.apply
+            }))
         }
     }
 }
 
 private val JobEntry.label get() = when (kind) {
+    "restore" -> R.string.restore_job
     "quarterly" -> R.string.job_archive
     "sync" -> R.string.job_sync
     else -> R.string.job_upload
