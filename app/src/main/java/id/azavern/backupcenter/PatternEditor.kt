@@ -4,17 +4,24 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
-internal fun <T> ToolOptions(title: Int, value: T, vararg choices: Pair<T, Int>, choose: (T) -> Unit) {
+internal fun <T> ToolOptions(title: Int, value: T, vararg choices: Pair<T, Int>,
+                              help: (() -> Unit)? = null, choose: (T) -> Unit) {
     Column {
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+        if (help == null) Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+        else Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            IconButton(help) { Icon(painterResource(R.drawable.ic_profile_info), stringResource(R.string.work_details)) }
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             for ((option, label) in choices) {
                 FilterChip(selected = value == option, onClick = { choose(option) },
@@ -55,6 +62,7 @@ internal fun PatternEditor(
         titled + sample.drop(end)
     } else sample
     val example = pattern.example(original, folders)
+    var showHelp by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         val positions = buildList {
             add(LabelPosition.WHOLE to R.string.naming_whole)
@@ -63,7 +71,7 @@ internal fun PatternEditor(
             add(LabelPosition.SUFFIX to R.string.naming_suffix)
             if (allowMatchReplacement) add(LabelPosition.MATCH to R.string.naming_match_replace)
         }
-        ToolOptions(R.string.naming_position, pattern.position, *positions.toTypedArray()) {
+        ToolOptions(R.string.naming_position, pattern.position, *positions.toTypedArray(), help = { showHelp = true }) {
             edit(pattern.copy(position = it))
         }
         if (matching) {
@@ -98,8 +106,11 @@ internal fun PatternEditor(
                 if (example == null) Text(stringResource(R.string.naming_incomplete), color = MaterialTheme.colorScheme.error)
                 else Text(stringResource(R.string.naming_change, original, example), style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary)
-                Text(stringResource(R.string.naming_hint), style = MaterialTheme.typography.bodySmall)
+
             }
         }
+    }
+    if (showHelp) WorkDetails(stringResource(R.string.naming_pattern), stringResource(R.string.naming_hint)) {
+        showHelp = false
     }
 }

@@ -10,10 +10,7 @@
     <string name="archive_monthly">Bulanan</string>
     <string name="archive_quarterly">Triwulan / kuartal</string>
     <string name="archive_half_year">Semester</string>
-    <string name="archive_estimate">Perkiraan ZIP · %1$s</string>
     <string name="archive_total">%1$,d byte · isi %2$s</string>
-    <string name="archive_device_free">Ruang kosong perangkat · %1$s</string>
-    <string name="archive_drive_free">Sisa penyimpanan Google · %1$s</string>
     <string name="archive_drive_unknown">Periksa sendiri sisa kuota Drive.</string>
     <string name="archive_limits">Normal 5 GB, maksimum 15 GB</string>
     <string name="archive_device_full">Ruang perangkat tak cukup.</string>

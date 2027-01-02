@@ -17,8 +17,6 @@ class SharedFolderInput(val target: Boolean, val value: String = "")
 fun SharedFolderFields(form: ToolForm, vm: AppModel) {
     fun update(input: SharedFolderInput?) = vm.change { it.copy(tool = form.copy(sharedInput = input)) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Text(stringResource(R.string.clone_shared_hint), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             OutlinedButton({ update(SharedFolderInput(false)) }, Modifier.heightIn(min = Space.minTarget)) {
                 Text(stringResource(R.string.clone_link_source))
@@ -41,6 +39,7 @@ internal fun SharedFolderDialog(form: ToolForm, vm: AppModel) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Text(stringResource(if (input.target) R.string.clone_target_hint else R.string.clone_source_hint))
+                Text(stringResource(R.string.clone_shared_hint), style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(
                     input.value, { update(SharedFolderInput(input.target, it)) }, Modifier.fillMaxWidth(),
                     singleLine = true, label = { Text(stringResource(R.string.clone_link_field)) },

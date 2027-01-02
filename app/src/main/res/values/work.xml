@@ -1,0 +1,30 @@
+<resources>
+    <string name="work_details">Rincian</string>
+    <string name="work_item_details">Rincian item</string>
+    <string name="work_review_changes">Tindakan %1$d</string>
+    <string name="work_review_skipped">Dilewati %1$d</string>
+    <string name="work_review_possible">Kemungkinan duplikat</string>
+    <plurals name="work_result_changed">
+        <item quantity="one">%1$d tindakan selesai</item>
+        <item quantity="other">%1$d tindakan selesai</item>
+    </plurals>
+    <string name="work_result_partial">Pekerjaan terhenti</string>
+    <string name="work_result_error">Lihat penyebab</string>
+    <string name="work_transfer_details">Rincian transfer</string>
+    <string name="work_archive_title">Perkiraan ZIP</string>
+    <string name="work_archive_device">Ruang di HP</string>
+    <string name="work_archive_drive">Ruang di Drive</string>
+    <string name="work_unknown">Belum diketahui</string>
+    <string name="work_notifications">Notifikasi progres</string>
+    <string name="work_choose_source">Pilih dari perangkat</string>
+    <string name="work_backup_help">Tentang menu ini</string>
+    <string name="work_history_count">Catatan %1$d</string>
+    <string name="work_parallel_count">Siap paralel %1$d</string>
+    <string name="work_destination">Tujuan</string>
+    <string name="work_restore_source">Sumber: %1$s</string>
+    <string name="work_suggestions">Saran %1$d</string>
+    <string name="work_status_note">%1$s · %2$s</string>
+    <string name="work_hide_details">Sembunyikan rincian</string>
+    <string name="work_empty_replacement">Kosongkan untuk menghapus</string>
+    <string name="work_review_warnings">Perlu dicek %1$d</string>
+</resources>

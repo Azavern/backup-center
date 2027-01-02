@@ -93,14 +93,3 @@ internal fun RestoreScreen(form: RestoreForm, model: AppModel) {
         }
     }
 }
-
-@Composable
-internal fun RestoreSummary(plan: RestorePlan) {
-    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Text(stringResource(R.string.restore_hint), color = MaterialTheme.colorScheme.primary)
-        Text(plan.request.sources.joinToString { it.name })
-        Text(stringResource(R.string.restore_amount, plan.downloads, plan.created, formatBytes(plan.bytes)))
-        Text(stringResource(R.string.restore_counts, plan.identical, plan.skipped))
-        Text(stringResource(R.string.restore_keep), style = MaterialTheme.typography.bodySmall)
-    }
-}

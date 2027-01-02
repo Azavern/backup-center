@@ -709,9 +709,9 @@ class AppModel(private val ops: Operations) : ViewModel() {
     }
 
     private fun <T : Plan> preview(task: () -> T, done: (T) -> Unit) =
-        work(task, R.string.action_preview, R.string.action_preview_ready) { plan ->
+        work(task, R.string.action_preview, success = null) { plan ->
             done(plan)
-            if (!plan.actionable && plan !is ArchivePlan) change { it.copy(error = R.string.review_empty) }
+            if (plan.actionable) notifySuccess(R.string.action_preview_ready)
         }
 
     private fun <T> work(

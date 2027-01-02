@@ -2,11 +2,11 @@
     <string name="parallel_title">Unggah paralel</string>
     <string name="parallel_about">Cara kerja unggahan paralel</string>
     <string name="parallel_detail">Minimal 16 berkas, masing-masing hingga 5 MB. Pilih 2–16 berkas sekaligus. Jika Drive membatasi permintaan, pekerjaan berhenti.\n\nSaat dijeda, kiriman kecil diselesaikan dahulu. Jika terputus, berkas kecil diulang. Berkas besar tetap bisa dilanjutkan.</string>
-    <string name="normal_review">Satu per satu, bisa dilanjutkan.</string>
-    <string name="pending_heading">Catatan pemulihan unggahan</string>
+    <string name="normal_review">Satu per satu</string>
+    <string name="pending_heading">Unggahan tertunda</string>
     <string name="pending_settings">Lanjutkan atau hapus catatan.</string>
     <string name="pending_cancel">Berkas terkirim tetap di Drive. Catatan pemulihan tetap tersimpan.</string>
-    <string name="pending_count">%1$d dari %2$d item tercatat.</string>
+    <string name="pending_count">%1$d dari %2$d tercatat</string>
     <string name="pending_resume">Tinjau dan lanjutkan</string>
     <string name="pending_forget">Hapus catatan</string>
     <string name="pending_warning_title">Unggahan belum terverifikasi!</string>

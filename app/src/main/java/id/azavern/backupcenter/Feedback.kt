@@ -68,7 +68,7 @@ internal fun ProgressFeedback(task: ActiveTask) {
                         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
                 }
                 if (task.completed == 0) LinearProgressIndicator(Modifier.fillMaxWidth())
-                else LinearProgressIndicator(progress = { task.completed.toFloat() / task.total.coerceAtLeast(1) },
+                else LinearProgressIndicator(progress = { (task.completed.toFloat() / task.total.coerceAtLeast(1)).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth())
                 if (task.total > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -77,9 +77,10 @@ internal fun ProgressFeedback(task: ActiveTask) {
                         if (task.rate > 1) Text(stringResource(R.string.parallel_speed, task.rate),
                             color = MaterialTheme.colorScheme.primary)
                     }
-                    Text(stringResource(if (task.completed == 0) R.string.action_checking else R.string.action_last),
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (task.lastName.isNotBlank()) Text(task.lastName, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (task.lastName.isNotBlank()) {
+                        Text(task.lastName, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

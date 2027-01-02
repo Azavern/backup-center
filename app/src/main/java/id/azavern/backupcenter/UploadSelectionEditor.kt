@@ -32,7 +32,6 @@ internal fun UploadSummary(selection: UploadSelection, edit: () -> Unit, invert:
         pluralStringResource(R.plurals.upload_count, selection.count, selection.count, selection.total),
         if (item?.folder == true) R.drawable.ic_folder else R.drawable.ic_file, edit)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-        TextButton(edit) { Text(stringResource(R.string.upload_edit)) }
         if (selection.count in 1 until selection.total) {
             TextButton(invert) {
                 Text(stringResource(R.string.upload_others, selection.total - selection.count))
@@ -42,9 +41,6 @@ internal fun UploadSummary(selection: UploadSelection, edit: () -> Unit, invert:
     if (!selection.ready) {
         Text(stringResource(R.string.upload_none), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error)
-    } else if (selection.count < selection.total) {
-        Text(stringResource(R.string.upload_others_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -70,11 +66,6 @@ internal fun UploadSelectionEditor(
                     }
                 }
                 LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = Space.xs)) {
-                    item {
-                        Text(stringResource(R.string.upload_edit_hint), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(Space.sm))
-                    }
                     items(selection.rows, key = { it.item.uri }) { row ->
                         val checked = when {
                             selection.complete(row) -> ToggleableState.On

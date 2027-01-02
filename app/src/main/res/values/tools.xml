@@ -2,7 +2,7 @@
     <string name="tool_rename">Ganti nama</string>
     <string name="tool_rename_hint">Nama, teks, atau pola.</string>
     <string name="tool_clone">Salin folder</string>
-    <string name="tool_clone_hint">Lewati berkas bernama sama.</string>
+    <string name="tool_clone_hint">Periksa salinan dan benturan.</string>
     <string name="tool_anime">Rapikan berkas</string>
     <string name="tool_anime_hint">Jenis, ekstensi, atau film.</string>
     <string name="tool_one">Satu nama</string>
@@ -11,16 +11,12 @@
     <string name="tool_src">Sumber di Drive</string>
     <string name="tool_input">Nama baru</string>
     <string name="tool_find">Teks yang dicari</string>
-    <string name="tool_replacement">Pengganti, kosongkan untuk menghapus</string>
+    <string name="tool_replacement">Teks pengganti</string>
     <string name="tool_threshold">Ambang kemiripan (%)</string>
     <string name="tool_threshold_hint">Skor seri dilewati.</string>
     <string name="tool_movie">Kata kunci film</string>
     <string name="tool_films">Kelompok film</string>
     <string name="tool_numbers">Kelompok angka</string>
     <string name="tool_score_error">Masukkan ambang kemiripan 0–100.</string>
-    <string name="tool_outcome">Perubahan berhasil · %1$d</string>
-    <string name="tool_partial">Selesai sebelum terhenti · %1$d</string>
-    <string name="tool_stopped">Operasi berhenti. %1$s</string>
-    <string name="tool_skips">Dilewati · %1$d</string>
     <string name="tool_done">Selesai</string>
 </resources>

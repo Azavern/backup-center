@@ -2,7 +2,7 @@
 
 **29 Desember 2026 – 1 Januari 2027 · Redmi Note 11 · Android 12 dan pengujian lokal**
 
-**0.8.0-debug · kode 12** menambahkan [Pulihkan dari Drive ke HP](20-pulihkan.md). Baca [duplikat, pintasan, dan kerja paralel](21-duplikat-dan-alur-kerja.md) serta [pertanyaan dan jawaban lengkap untuk keputusan implementasi](19-keputusan-implementasi.md).
+**0.8.0-debug · kode 12** menambahkan [Pulihkan dari Drive ke HP](20-pulihkan.md). Baca [duplikat, pintasan, dan kerja paralel](21-duplikat-dan-alur-kerja.md), [tampilan pratinjau dan hasil](22-tampilan-operasi.md), serta [pertanyaan dan jawaban lengkap untuk keputusan implementasi](19-keputusan-implementasi.md).
 
 **0.7.0-debug · kode 11** menambahkan [volume musik, pintasan Pengaturan dan layar pembuka](18-navigasi-dan-volume.md).
 

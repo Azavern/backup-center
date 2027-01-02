@@ -13,11 +13,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -81,41 +78,54 @@ fun TargetRow(target: Remote?, label: Int = R.string.upload_target, action: () -
 internal fun UploadScreen(s: UploadPageState, vm: AppModel) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var parallelDetails by rememberSaveable { mutableStateOf(false) }
-    PageList(verticalArrangement = Arrangement.spacedBy(Space.md), contentPadding = PaddingValues(bottom = Space.lg)) {
-        val running = s.progress?.job?.status == "running"
-        s.progress?.let { p ->
-            item { ProgressCard(p, vm::setPaused, { vm.change { it.copy(askCancel = true) } }, vm::dismissProgress) }
+    var pickHelp by rememberSaveable { mutableStateOf(false) }
+    val running = s.progress?.job?.status == "running"
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        PageList(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm),
+            contentPadding = PaddingValues(bottom = Space.sm)) {
+            s.progress?.let { p ->
+                item { ProgressCard(p, vm::setPaused, { vm.change { it.copy(askCancel = true) } }, vm::dismissProgress) }
+            }
+            if (!running) {
+                if (s.pending.isNotEmpty()) {
+                    item { Text(stringResource(R.string.pending_heading), style = MaterialTheme.typography.titleMedium) }
+                    items(s.pending, key = { it.id }) { row ->
+                        PendingRow(row, { vm.recover(row) }, { vm.change { it.copy(discardRequest = row) } })
+                    }
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.upload_local), Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleMedium)
+                            IconButton({ pickHelp = true }) {
+                                Icon(painterResource(R.drawable.ic_profile_info), stringResource(R.string.work_choose_source))
+                            }
+                        }
+                        s.selection?.let { UploadSummary(it, { editing = true }, vm::invertUpload) }
+                        UploadPicker(vm::launchPicker, vm::local)
+                    }
+                }
+                item { TargetRow(s.destination) { vm.picker(Pick.UPLOAD) } }
+                if (s.selection != null) item {
+                    ParallelChoice(true, s.selection.smallFiles, s.parallel, s.uploadRate,
+                        { parallelDetails = true }, { enabled -> vm.change { it.copy(parallel = enabled) } },
+                        vm::setUploadRate)
+                }
+            }
+            item {
+                InfoRow(stringResource(R.string.job_history), stringResource(R.string.work_history_count, s.history.entries.size),
+                    R.drawable.ic_history, vm::jobs)
+            }
         }
-        if (!running) {
-            if (s.pending.isNotEmpty()) {
-                item { Text(stringResource(R.string.pending_heading), style = MaterialTheme.typography.titleMedium) }
-                items(s.pending, key = { it.id }) { row ->
-                    PendingRow(row, { vm.recover(row) }, { vm.change { it.copy(discardRequest = row) } })
-                }
-            }
-            item {
-                Text(stringResource(R.string.upload_local), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(Space.xs))
-                if (s.selection == null) {
-                    Text(stringResource(R.string.upload_choose), style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    UploadSummary(s.selection, { editing = true }, vm::invertUpload)
-                }
-                UploadPicker(vm::launchPicker, vm::local)
-            }
-            item { TargetRow(s.destination) { vm.picker(Pick.UPLOAD) } }
-            item {
-                ParallelChoice(true, s.selection?.smallFiles ?: 0, s.parallel, s.uploadRate,
-                    { parallelDetails = true }, { enabled -> vm.change { it.copy(parallel = enabled) } },
-                    vm::setUploadRate)
-            }
-            item {
-                Button(vm::reviewUpload, Modifier.fillMaxWidth(), enabled = s.selection?.ready == true && s.destination != null) {
-                    Text(stringResource(R.string.preview))
-                }
-            }
+        if (!running) Button(vm::reviewUpload,
+            Modifier.fillMaxWidth().heightIn(min = Space.minTarget),
+            enabled = s.selection?.ready == true && s.destination != null) {
+            Text(stringResource(R.string.preview))
         }
-        item { LatestJob(s.history, s.progress, vm::jobs) }
+    }
+    if (pickHelp) WorkDetails(stringResource(R.string.work_choose_source), stringResource(R.string.upload_choose)) {
+        pickHelp = false
     }
     if (parallelDetails) ParallelDetails { parallelDetails = false }
     if (editing && s.selection != null) {
@@ -129,60 +139,6 @@ internal fun UploadScreen(s: UploadPageState, vm: AppModel) {
             else -> R.string.job_cancel_body
         }),
         R.string.job_cancel, vm::back, vm::cancel)
-}
-
-@Composable
-fun Review(plan: Plan, approve: () -> Unit, selectRename: (String?) -> Unit,
-           allowLargeArchive: (Boolean) -> Unit, controls: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { approve() }
-    val ask = plan is TransferPlan && Build.VERSION.SDK_INT >= 33 &&
-        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-    Column {
-        PageList(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            item { Text(stringResource(R.string.review_heading, plan.title), style = MaterialTheme.typography.titleMedium) }
-            if (plan is RestorePlan) item { RestoreSummary(plan) }
-            if (plan is DrivePlan) item { controls() }
-            if (plan is ArchivePlan) item { ArchiveNotice(plan, allowLargeArchive) }
-            if (plan is UploadPlan) item {
-                Text(if (plan.rate > 1) stringResource(R.string.parallel_enabled, plan.rate)
-                     else stringResource(R.string.normal_review),
-                    style = MaterialTheme.typography.bodyMedium)
-            }
-            if (ask) item { Text(stringResource(R.string.post_explain), style = MaterialTheme.typography.bodySmall) }
-            if (plan is SyncPlan && plan.candidates.isNotEmpty()) {
-                item {
-                    Text(stringResource(R.string.sync_candidates_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.sync_candidates_hint), style = MaterialTheme.typography.bodySmall)
-                    Candidate(stringResource(R.string.sync_keep_names), plan.selected == null) { selectRename(null) }
-                }
-                items(plan.candidates, key = { it.id }) { choice ->
-                    Candidate(stringResource(R.string.pair_route, choice.from, choice.to), plan.selected == choice.id) {
-                        selectRename(choice.id)
-                    }
-                }
-            }
-            if (!plan.actionable && plan !is ArchivePlan) item { Text(stringResource(R.string.review_empty)) }
-            items(plan.lines.size, key = { it }) { i ->
-                val line = plan.lines[i]
-                val message = stringResource(line.label) + if (line.note.isEmpty()) "" else " · " + line.note
-                val candidate = line.duplicate?.let { stringResource(R.string.duplicates_candidate, it) }
-                DetailRow(line.title, listOfNotNull(message, candidate).joinToString("\n"),
-                    if (candidate != null) R.drawable.ic_warning
-                    else if (line.skipped) R.drawable.ic_more else R.drawable.ic_check)
-            }
-        }
-        Button({
-            if (Build.VERSION.SDK_INT >= 33 && ask) notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else approve()
-        }, Modifier.fillMaxWidth(), enabled = plan.actionable) {
-            Text(stringResource(when {
-                plan is ConfigPlan && plan.edit == Edit.REMOVE -> R.string.config_remove
-                plan is RestorePlan && plan.finishing -> R.string.restore_finish
-                else -> R.string.apply
-            }))
-        }
-    }
 }
 
 private val JobEntry.label get() = when (kind) {
@@ -200,18 +156,17 @@ private val JobEntry.statusText get() = when (status) {
 }
 
 @Composable
-private fun JobEntry.summary(statusOverride: Int? = null): String {
-    val timeText = remember(time) {
-        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag("id-ID")).format(Date(time))
-    }
-    return stringResource(statusOverride ?: statusText) + " · " + timeText + (error?.let { "\n$it" } ?: "")
+private fun JobEntry.timeLabel(): String = remember(time) {
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag("id-ID")).format(Date(time))
 }
 
 @Composable
 fun LatestJob(history: History, progress: Progress?, open: () -> Unit) {
     val job = progress?.job ?: history.entries.firstOrNull()
-    InfoRow(stringResource(R.string.job_history), if (job == null) stringResource(R.string.job_empty)
-        else stringResource(job.label) + " · " + job.summary(progress?.statusOverride), R.drawable.ic_history, open)
+    val summary = if (job == null) stringResource(R.string.job_empty)
+        else stringResource(R.string.work_status_note, stringResource(job.label),
+            stringResource(progress?.statusOverride ?: job.statusText))
+    InfoRow(stringResource(R.string.job_history), summary, R.drawable.ic_history, open)
 }
 
 @Composable
@@ -223,6 +178,7 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
     val account = s.registry.active ?: return
     var choosing by rememberSaveable(account) { mutableStateOf(false) }
     var clearing by rememberSaveable(account) { mutableStateOf(false) }
+    var detail by remember(account) { mutableStateOf<JobEntry?>(null) }
     val running = s.progress?.takeIf { it.job.status == "running" }
     val list = s.history.entries.filterNot { it.status == "running" }
     PageList(verticalArrangement = Arrangement.spacedBy(Space.xs), contentPadding = PaddingValues(bottom = Space.md)) {
@@ -232,7 +188,7 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
                     R.drawable.ic_history) { choosing = true }
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(pluralStringResource(R.plurals.history_limit, History.LIMIT, History.LIMIT), style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(R.string.work_history_count, list.size), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton({ clearing = true }, enabled = list.isNotEmpty(),
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
@@ -242,7 +198,6 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
             } else {
                 InfoRow(stringResource(running.job.label), stringResource(running.statusOverride ?: R.string.job_running),
                     R.drawable.ic_upload, open)
-                Text(stringResource(R.string.history_locked), style = MaterialTheme.typography.bodySmall)
             }
         }
         if (list.isEmpty() && running == null) item {
@@ -254,8 +209,14 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
                 "success" -> R.drawable.ic_check
                 else -> R.drawable.ic_history
             }
-            InfoRow(stringResource(job.label), job.summary(), icon)
+            val status = stringResource(job.statusText)
+            WorkRow(stringResource(job.label), stringResource(R.string.work_status_note, status, job.timeLabel()),
+                icon, warning = job.status == "failed") { detail = job }
         }
+    }
+    detail?.let { job ->
+        val facts = listOfNotNull(stringResource(job.statusText), job.timeLabel(), job.error)
+        WorkDetails(stringResource(job.label), facts.joinToString("\n\n")) { detail = null }
     }
     if (running == null && clearing) {
         Confirm(stringResource(R.string.history_clear_title, s.registry.display(account)), stringResource(R.string.history_clear_body),
@@ -268,7 +229,8 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
             title = { Text(stringResource(R.string.history_auto)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.history_policy_hint))
+                    Text(stringResource(R.string.history_policy_hint), style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(Space.xs))
                     Retention.entries.forEach { option ->
                         Candidate(retentionLabel(option), selected == option) { selected = option }
                     }
@@ -287,55 +249,87 @@ fun Jobs(s: UiState, setRetention: (Retention) -> Unit, clear: () -> Unit, open:
 @Composable
 private fun ProgressCard(p: Progress, setPaused: (Boolean) -> Unit, cancel: () -> Unit, dismiss: () -> Unit) {
     val context = LocalContext.current
-    var enabled by remember { mutableStateOf(true) }
+    var notify by remember { mutableStateOf(true) }
+    var details by rememberSaveable(p.account, p.job.time) { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
-        enabled = context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
+        notify = context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
         onPauseOrDispose { }
     }
-    Panel(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            Text(stringResource(p.job.label), style = MaterialTheme.typography.titleLarge)
-            Text(p.job.summary(p.statusOverride))
-            if (p.job.status == "running") {
-                if (p.file.isNotEmpty()) Gauge(p.file, p.sent, p.size, p.paused)
-                if (p.total > 0 && p.totalSent >= p.total && !p.waiting && !p.paused) {
-                    Text(stringResource(R.string.job_finishing), style = MaterialTheme.typography.titleMedium)
+    val running = p.job.status == "running"
+    val finishing = running && p.total > 0 && p.totalSent >= p.total && !p.waiting && !p.paused
+    val status = stringResource(if (finishing) R.string.job_finishing else p.statusOverride ?: p.job.statusText)
+    val icon = when {
+        running && p.paused -> R.drawable.ic_pause
+        running && p.job.kind == "restore" -> R.drawable.ic_restore
+        running -> R.drawable.ic_upload
+        p.job.status == "success" -> R.drawable.ic_check
+        p.job.status == "failed" -> R.drawable.ic_warning
+        else -> R.drawable.ic_history
+    }
+
+    WorkSummary(stringResource(p.job.label), status, icon, warning = p.job.status == "failed") {
+        if (running) {
+            val max = if (p.total > 0) p.total else p.size
+            val sent = if (p.total > 0) p.totalSent else p.sent
+            Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                if (finishing || max <= 0 && !p.paused && !p.waiting) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.job_finish_hint), style = MaterialTheme.typography.bodySmall)
-                } else Gauge(stringResource(R.string.job_total), p.totalSent, p.total, p.paused)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Button({ setPaused(!p.paused) }, Modifier.heightIn(min = Space.minTarget)) {
-                        Icon(painterResource(if (p.paused) R.drawable.ic_resume else R.drawable.ic_pause), null)
-                        Spacer(Modifier.width(Space.xs))
-                        Text(stringResource(p.pauseAction))
-                    }
-                    OutlinedButton(cancel, Modifier.heightIn(min = Space.minTarget)) {
-                        Text(stringResource(R.string.job_cancel))
-                    }
+                } else {
+                    LinearProgressIndicator(progress = {
+                        if (max <= 0) 0f else (sent.toFloat() / max).coerceIn(0f, 1f)
+                    }, modifier = Modifier.fillMaxWidth())
                 }
-                if (!enabled) {
-                    Text(stringResource(R.string.post_denied), style = MaterialTheme.typography.bodySmall)
-                    TextButton({
-                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        try {
-                            context.startActivity(intent)
-                        } catch (_: android.content.ActivityNotFoundException) {
-                            context.startActivity(Intent(Settings.ACTION_SETTINGS))
-                        }
-                    }) { Text(stringResource(R.string.post_settings)) }
+                if (max > 0) Text(stringResource(R.string.job_bytes, formatBytes(sent), formatBytes(max)),
+                    style = MaterialTheme.typography.labelLarge)
+                if (p.file.isNotBlank() && !finishing) {
+                    Text(p.file, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            } else TextButton(dismiss) { Text(stringResource(R.string.close)) }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs),
+                verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Button({ setPaused(!p.paused) }, Modifier.heightIn(min = Space.minTarget)) {
+                    Icon(painterResource(if (p.paused) R.drawable.ic_resume else R.drawable.ic_pause), null)
+                    Spacer(Modifier.width(Space.xs))
+                    Text(stringResource(p.pauseAction))
+                }
+                OutlinedButton(cancel, Modifier.heightIn(min = Space.minTarget)) { Text(stringResource(R.string.cancel)) }
+                IconButton({ details = true }) {
+                    Icon(painterResource(R.drawable.ic_profile_info), stringResource(R.string.work_transfer_details))
+                }
+            }
+            if (!notify) TextButton({ context.openNotificationSettings() }) { Text(stringResource(R.string.post_settings)) }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                OutlinedButton(dismiss) { Text(stringResource(R.string.close)) }
+                TextButton({ details = true }) {
+                    Text(stringResource(if (p.job.error != null) R.string.work_result_error else R.string.work_details))
+                }
+            }
         }
+    }
+    if (details) {
+        val facts = buildList {
+            add(status)
+            add(p.job.timeLabel())
+            if (p.file.isNotBlank()) {
+                add(p.file)
+                if (p.size > 0) add(stringResource(R.string.job_bytes, formatBytes(p.sent), formatBytes(p.size)))
+            }
+            if (finishing) add(stringResource(R.string.job_finish_hint))
+            if (running && !notify) add(stringResource(R.string.post_denied))
+            p.job.error?.let(::add)
+        }
+        WorkDetails(stringResource(R.string.work_transfer_details), facts.joinToString("\n\n")) { details = false }
     }
 }
 
-@Composable
-private fun Gauge(label: String, sent: Long, size: Long, paused: Boolean) {
-    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    if (size > 0) {
-        LinearProgressIndicator(progress = { (sent.toFloat() / size).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-        Text(stringResource(R.string.job_bytes, formatBytes(sent), formatBytes(size)), style = MaterialTheme.typography.bodySmall)
-    } else if (paused) LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
-    else LinearProgressIndicator(Modifier.fillMaxWidth())
+private fun android.content.Context.openNotificationSettings() {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+    try {
+        startActivity(intent)
+    } catch (_: android.content.ActivityNotFoundException) {
+        startActivity(Intent(Settings.ACTION_SETTINGS))
+    }
 }

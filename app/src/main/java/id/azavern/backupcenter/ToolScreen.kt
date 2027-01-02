@@ -4,11 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun ToolList(open: (Tool) -> Unit, backup: (Backup) -> Unit, settings: () -> Unit, restore: () -> Unit,
@@ -35,9 +34,10 @@ fun ToolList(open: (Tool) -> Unit, backup: (Backup) -> Unit, settings: () -> Uni
 }
 
 @Composable
-fun Field(label: Int, value: String, edit: (String) -> Unit) {
+fun Field(label: Int, value: String, hint: Int? = null, edit: (String) -> Unit) {
     OutlinedTextField(value, edit, Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text(stringResource(label)) })
+        label = { Text(stringResource(label)) },
+        supportingText = if (hint == null) null else { { Text(stringResource(hint)) } })
 }
 
 @Composable
@@ -45,9 +45,9 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
     val rename = form.type == Tool.RENAME
     val pickFile = rename && form.renameMode == RenameMode.ONE
     fun update(value: ToolForm) = vm.change { it.copy(tool = value) }
+    var guidance by rememberSaveable(form.type) { mutableStateOf(false) }
     if (form.type == Tool.CLONE) SharedFolderDialog(form, vm)
     PageList(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.lg)) {
-        item { Text(stringResource(form.type.subtitle), style = MaterialTheme.typography.bodyMedium) }
         if (rename) item {
             ToolOptions(R.string.naming_method, form.renameMode, RenameMode.ONE to R.string.tool_one,
                 RenameMode.REPLACE to R.string.tool_many, RenameMode.PATTERN to R.string.naming_pattern) {
@@ -56,14 +56,10 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
         }
         if (form.type == Tool.ANIME) item {
             ToolOptions(R.string.organize_by, form.grouping, Grouping.TYPE to R.string.organize_type,
-                Grouping.EXTENSION to R.string.organize_extension, Grouping.ANIME to R.string.organize_anime) {
+                Grouping.EXTENSION to R.string.organize_extension, Grouping.ANIME to R.string.organize_anime,
+                help = { guidance = true }) {
                 update(form.copy(grouping = it))
             }
-            Text(stringResource(when (form.grouping) {
-                Grouping.TYPE -> R.string.organize_type_hint
-                Grouping.EXTENSION -> R.string.organize_extension_hint
-                Grouping.ANIME -> R.string.organize_anime_hint
-            }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
             InfoRow(stringResource(R.string.tool_src), form.source?.name ?:
@@ -83,7 +79,7 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
             }
             if (form.renameMode == RenameMode.REPLACE) {
                 item { Field(R.string.tool_find, form.find) { update(form.copy(find = it)) } }
-                item { Field(R.string.tool_replacement, form.replacement) { update(form.copy(replacement = it)) } }
+                item { Field(R.string.tool_replacement, form.replacement, R.string.work_empty_replacement) { update(form.copy(replacement = it)) } }
             } else if (pickFile) item { Field(R.string.tool_input, form.name) { update(form.copy(name = it)) } }
         } else {
             item { TargetRow(form.target) { vm.picker(Pick.TARGET) } }
@@ -91,7 +87,6 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
         if (form.type == Tool.CLONE) item { SharedFolderFields(form, vm) }
         if (form.type == Tool.ANIME && form.grouping == Grouping.ANIME) {
             item { Field(R.string.tool_threshold, form.threshold) { update(form.copy(threshold = it)) } }
-            item { Text(stringResource(R.string.tool_threshold_hint), style = MaterialTheme.typography.bodySmall) }
             item { Field(R.string.tool_movie, form.movie) { update(form.copy(movie = it)) } }
             item { Field(R.string.tool_films, form.group) { update(form.copy(group = it)) } }
             item { Field(R.string.tool_numbers, form.digits) { update(form.copy(digits = it)) } }
@@ -110,23 +105,60 @@ fun ToolScreen(form: ToolForm, vm: AppModel) {
             Button(vm::reviewTool, Modifier.fillMaxWidth(), enabled = form.ready) { Text(stringResource(R.string.preview)) }
         }
     }
+    if (guidance) {
+        val message = when (form.grouping) {
+            Grouping.TYPE -> stringResource(R.string.organize_type_hint)
+            Grouping.EXTENSION -> stringResource(R.string.organize_extension_hint)
+            Grouping.ANIME -> stringResource(R.string.organize_anime_hint) + "\n\n" + stringResource(R.string.tool_threshold_hint)
+        }
+        WorkDetails(stringResource(R.string.tool_anime), message) { guidance = false }
+    }
 }
 
 @Composable
 fun ResultScreen(result: Outcome, back: () -> Unit) {
-    val skips = remember(result) { result.plan.lines.filter { it.skipped } }
-    PageList(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        item { Text(result.plan.title, style = MaterialTheme.typography.titleMedium) }
-        item { Text(stringResource(if (result.error == null) R.string.tool_outcome else R.string.tool_partial, result.count), style = MaterialTheme.typography.headlineSmall) }
-        result.error?.let { error ->
-            item { Text(stringResource(R.string.tool_stopped, serviceMessage(error, result.advice)), color = MaterialTheme.colorScheme.error) }
-        }
-        item { Button(back, Modifier.fillMaxWidth()) { Text(stringResource(R.string.tool_done)) } }
-        if (skips.isNotEmpty()) {
-            item { Text(stringResource(R.string.tool_skips, skips.size)) }
-            items(skips) { line ->
-                DetailRow(line.title, stringResource(line.label) + " " + line.note, R.drawable.ic_more)
+    val skips = remember(result) { result.plan.lines.filter(PreviewLine::skipped) }
+    var expanded by rememberSaveable(result.plan.account, result.plan.title) { mutableStateOf(false) }
+    var detail by remember(result) { mutableStateOf<PreviewLine?>(null) }
+    var failure by rememberSaveable(result.plan.account, result.plan.title) { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        PageList(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Space.sm)) {
+            item {
+                WorkSummary(
+                    title = stringResource(when {
+                        result.error != null -> R.string.work_result_partial
+                        result.count == 0 -> R.string.review_empty
+                        else -> R.string.job_done
+                    }),
+                    caption = result.plan.title,
+                    icon = if (result.error == null) R.drawable.ic_check else R.drawable.ic_warning,
+                    warning = result.error != null
+                ) {
+                    if (result.count > 0 || result.error != null) {
+                        WorkBadge(pluralStringResource(R.plurals.work_result_changed, result.count, result.count))
+                    }
+                    if (result.error != null) TextButton({ failure = true }) {
+                        Text(stringResource(R.string.work_result_error))
+                    }
+                }
+                Spacer(Modifier.height(Space.sm))
+            }
+            if (skips.isNotEmpty()) {
+                item {
+                    InfoRow(stringResource(R.string.work_review_skipped, skips.size),
+                        stringResource(if (expanded) R.string.work_hide_details else R.string.work_details),
+                        R.drawable.ic_more) { expanded = !expanded }
+                }
+                if (expanded) items(skips) { line -> PlanRow(line) { detail = line } }
             }
         }
+        Button(back, Modifier.fillMaxWidth().heightIn(min = Space.minTarget)) {
+            Text(stringResource(R.string.tool_done))
+        }
+    }
+    detail?.let { PlanLineDetails(it) { detail = null } }
+    result.error?.takeIf { failure }?.let { error ->
+        WorkDetails(stringResource(R.string.work_result_partial), serviceMessage(error, result.advice)) { failure = false }
     }
 }

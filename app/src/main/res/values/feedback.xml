@@ -1,6 +1,5 @@
 <resources>
     <string name="action_working">Sedang memproses</string>
-    <string name="action_checking">Memeriksa perubahan</string>
     <string name="action_rename">Mengganti nama</string>
     <string name="action_copy">Menyalin berkas</string>
     <string name="action_move">Merapikan berkas</string>
@@ -17,7 +16,6 @@
     <string name="action_saved_history">Riwayat diperbarui</string>
     <string name="action_completed">%1$d dari %2$d selesai</string>
     <string name="action_clock">%1$d:%2$02d</string>
-    <string name="action_last">Terakhir selesai</string>
     <string name="action_updated">Data diperbarui</string>
     <string name="action_updating">Memuat ulang</string>
     <string name="action_started">Memulai transfer</string>
@@ -30,7 +28,6 @@
     <string name="parallel_tools">Mode paralel</string>
     <string name="parallel_min">Minimal %1$d berkas</string>
     <string name="parallel_min_small">Minimal %1$d berkas kecil</string>
-    <string name="parallel_selected">%1$d berkas memenuhi syarat</string>
     <string name="parallel_speed">%1$d</string>
     <string name="parallel_choice">Berkas bersamaan</string>
     <string name="parallel_explain">Pilih 2–16 berkas sekaligus. Folder diproses sesuai urutan. Jika Drive menolak, pekerjaan dihentikan.</string>

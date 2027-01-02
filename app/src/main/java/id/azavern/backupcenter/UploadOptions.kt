@@ -40,7 +40,7 @@ internal fun ParallelChoice(
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(if (upload) R.string.parallel_title else R.string.parallel_tools),
                             style = MaterialTheme.typography.titleMedium)
-                        val hint = if (available) stringResource(R.string.parallel_selected, eligible)
+                        val hint = if (available) stringResource(R.string.work_parallel_count, eligible)
                             else stringResource(if (upload) R.string.parallel_min_small else R.string.parallel_min,
                                 MIN_PARALLEL_FILES)
                         Text(hint, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -92,9 +92,10 @@ internal fun PendingRow(row: PendingUpload, review: () -> Unit, forget: () -> Un
     }
     Panel(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            Text(stringResource(R.string.review_heading, row.targetName), style = MaterialTheme.typography.titleMedium)
-            Text(started, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.pending_count, row.completed, row.total), style = MaterialTheme.typography.bodyMedium)
+            Text(row.targetName, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.work_status_note,
+                stringResource(R.string.pending_count, row.completed, row.total), started),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Button(review) { Text(stringResource(R.string.pending_resume)) }
                 TextButton(forget, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {

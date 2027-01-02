@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -43,11 +44,17 @@ fun BackupScreen(form: BackupForm, vm: AppModel) {
     val sync = form.type == Backup.SYNC
     val config = form.type == Backup.CONFIG
     val list = config && !form.editing
+    var help by rememberSaveable(form.type) { mutableStateOf(false) }
     PageList(verticalArrangement = Arrangement.spacedBy(Space.sm), contentPadding = PaddingValues(bottom = Space.lg)) {
-        item { Text(stringResource(form.type.hint), style = MaterialTheme.typography.bodyMedium) }
         if (form.type == Backup.QUARTERLY) {
             item {
-                Text(stringResource(R.string.archive_period), style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.archive_period), Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium)
+                    IconButton({ help = true }) {
+                        Icon(painterResource(R.drawable.ic_profile_info), stringResource(R.string.work_backup_help))
+                    }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                     ArchivePeriod.entries.forEach { period ->
                         FilterChip(selected = form.period == period, onClick = { vm.editBackup(form.copy(period = period)) },
@@ -71,7 +78,15 @@ fun BackupScreen(form: BackupForm, vm: AppModel) {
             Scopes(form.scope, sync) { vm.editBackup(form.copy(scope = it)) }
         }
         if (list || sync) {
-            item { Text(stringResource(R.string.config_pairs), style = MaterialTheme.typography.titleMedium) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.config_pairs), Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium)
+                    IconButton({ help = true }) {
+                        Icon(painterResource(R.drawable.ic_profile_info), stringResource(R.string.work_backup_help))
+                    }
+                }
+            }
             val rows = form.settings.entries.filter { list || form.scope == "all" || form.scope == it.scope }
             if (rows.isEmpty()) item {
                 Text(stringResource(R.string.config_empty))
@@ -104,38 +119,43 @@ fun BackupScreen(form: BackupForm, vm: AppModel) {
             Button(vm::reviewBackup, Modifier.fillMaxWidth(), enabled = form.ready) { Text(stringResource(R.string.preview)) }
         }
     }
+    if (help) WorkDetails(stringResource(form.type.title), stringResource(form.type.hint)) { help = false }
 }
 
 @Composable
 internal fun ArchiveNotice(plan: ArchivePlan, allowLarge: (Boolean) -> Unit) {
+    var details by rememberSaveable(plan.account, plan.title) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    Panel(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            Text(stringResource(R.string.archive_estimate, archiveSizeLabel(plan.size.zip)),
-                style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.archive_total, plan.size.zip, archiveSizeLabel(plan.size.contents)),
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            HorizontalDivider(color = colors.outlineVariant)
-            Text(stringResource(R.string.archive_device_free, archiveSizeLabel(plan.space.device)),
-                style = MaterialTheme.typography.bodyMedium)
-            Text(plan.space.drive?.let { stringResource(R.string.archive_drive_free, archiveSizeLabel(it)) }
-                ?: stringResource(R.string.archive_drive_unknown), style = MaterialTheme.typography.bodyMedium)
-            when {
-                plan.issue != null -> Text(stringResource(plan.issue), style = MaterialTheme.typography.titleSmall,
+    WorkSummary(archiveSizeLabel(plan.size.zip), stringResource(R.string.work_archive_title), R.drawable.ic_archive,
+        warning = plan.issue != null) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.lg),
+            verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            WorkMetric(stringResource(R.string.work_archive_device), archiveSizeLabel(plan.space.device))
+            WorkMetric(stringResource(R.string.work_archive_drive),
+                plan.space.drive?.let(::archiveSizeLabel) ?: stringResource(R.string.work_unknown))
+        }
+        when {
+            plan.issue != null -> Text(stringResource(plan.issue), style = MaterialTheme.typography.titleSmall,
+                color = colors.error)
+            plan.requiresOverride -> {
+                Text(stringResource(R.string.archive_large_warning), style = MaterialTheme.typography.bodyMedium,
                     color = colors.error)
-                plan.requiresOverride -> {
-                    Text(stringResource(R.string.archive_large_warning), style = MaterialTheme.typography.titleSmall,
-                        color = colors.error)
-                    Row(Modifier.fillMaxWidth().toggleable(plan.allowLarge, role = Role.Checkbox,
-                        onValueChange = allowLarge).heightIn(min = Space.minTarget),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Checkbox(plan.allowLarge, onCheckedChange = null)
-                        Text(stringResource(R.string.archive_allow_large), style = MaterialTheme.typography.labelLarge)
-                    }
+                Row(Modifier.fillMaxWidth().toggleable(plan.allowLarge, role = Role.Checkbox,
+                    onValueChange = allowLarge).heightIn(min = Space.minTarget),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Checkbox(plan.allowLarge, onCheckedChange = null)
+                    Text(stringResource(R.string.archive_allow_large), style = MaterialTheme.typography.labelLarge)
                 }
-                else -> Text(stringResource(R.string.archive_limits), style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant)
             }
         }
+        TextButton({ details = true }) { Text(stringResource(R.string.work_details)) }
+    }
+    if (details) {
+        val facts = buildList {
+            add(stringResource(R.string.archive_total, plan.size.zip, archiveSizeLabel(plan.size.contents)))
+            add(stringResource(R.string.archive_limits))
+            if (plan.space.drive == null) add(stringResource(R.string.archive_drive_unknown))
+        }
+        WorkDetails(stringResource(R.string.work_archive_title), facts.joinToString("\n\n")) { details = false }
     }
 }

@@ -9,8 +9,6 @@
     </plurals>
     <string name="upload_edit">Pilah isi</string>
     <string name="upload_others">Pilih sisanya (%1$d)</string>
-    <string name="upload_others_hint">Setelah selesai, pilih tujuan sisanya.</string>
-    <string name="upload_edit_hint">Ketuk folder untuk memilah isinya.</string>
     <string name="upload_clear">Kosongkan</string>
     <string name="upload_all">Pilih semua</string>
     <string name="upload_empty_folder">Folder kosong</string>
@@ -30,7 +28,7 @@
     <string name="reuse_folder">Gunakan folder yang ada</string>
     <string name="create_folder">Buat folder</string>
     <string name="send_file">Unggah berkas</string>
-    <string name="verify_file">Isi sama? Lewati. Berbeda? Hentikan.</string>
+    <string name="verify_file">Periksa isi berkas lama</string>
     <string name="preview_changed">Data berubah. Ulangi pratinjau.</string>
     <string name="job_busy">Pekerjaan lain belum selesai.</string>
     <string name="job_history">Riwayat</string>
@@ -44,7 +42,6 @@
     <string name="job_upload">Unggahan</string>
     <string name="job_sync">Sinkronisasi</string>
     <string name="job_archive">Arsip berkala</string>
-    <string name="job_total">Total</string>
     <string name="job_bytes">%1$s dari %2$s</string>
     <string name="job_cancel">Batalkan pekerjaan</string>
     <string name="job_cancel_title">Batalkan pekerjaan ini?</string>
@@ -55,10 +52,6 @@
     <string name="job_finishing">Menyelesaikan pekerjaan…</string>
     <string name="job_finish_hint">Tunggu pemeriksaan berkas dan folder.</string>
     <string name="history_read_error">Riwayat tak terbaca. Data tersimpan.</string>
-    <plurals name="history_limit">
-        <item quantity="one">%1$d pekerjaan terakhir per akun.</item>
-        <item quantity="other">%1$d pekerjaan terakhir per akun.</item>
-    </plurals>
     <string name="history_now">Hapus sekarang</string>
     <string name="history_auto">Hapus otomatis</string>
     <string name="history_off">Nonaktif</string>
@@ -70,5 +63,4 @@
     <string name="history_clear_title">Hapus riwayat %1$s?</string>
     <string name="history_clear_body">Riwayat akun ini di perangkat akan dihapus permanen. Berkas di HP dan Drive, pengaturan, serta catatan pemulihan unggahan tetap ada.</string>
     <string name="history_save">Simpan</string>
-    <string name="history_locked">Atur riwayat setelah pekerjaan selesai.</string>
 </resources>
